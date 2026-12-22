@@ -33,11 +33,26 @@ const economics = z.object({
   costMissing: z.boolean(),
 });
 
+const codFix = z.object({
+  parcel: z.number(),
+  due: z.number(),
+  tracking: z.string(),
+  courierName: z.string(),
+  /** What the customer seems to have paid already, when the parcel collects less than is unpaid. */
+  paidAhead: amount,
+});
+
 export const detailReply = z.object({
   storeId: z.string().optional(),
   order,
   stage: z.string(),
   booked: z.boolean().nullish(),
+  fulfilled: z.boolean().nullish(),
+  confirmed: z.boolean().nullish(),
+  /** The server's check of the address; null once it no longer matters. */
+  address: z.object({ ok: z.boolean(), reasons: z.array(z.string()) }).nullish(),
+  /** Set while a booked parcel collects something other than what is unpaid. */
+  codFix: codFix.nullish(),
   flags: z.array(z.object({ tone: z.string(), text: z.string() })),
   tracking: text,
   courierName: text,

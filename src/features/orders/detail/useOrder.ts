@@ -5,15 +5,21 @@ import { ordersApi } from '../api';
 import { useSampleCheck } from '../useSampleCheck';
 import type { OrderDetail } from './schemas';
 
-/** One order, or `null` when the store has no Shopify and the server would invent one. */
-export function useOrder(storeId: string, id: string) {
+export const orderKey = (storeId: string, id: string) => ['order', storeId, id];
+
+/** Reads one order, or `null` when the store has no Shopify and the server would invent one. */
+export function useReadOrder(storeId: string, id: string) {
   const token = useToken();
   const ofThisStore = useStoreCheck(storeId);
   const isSample = useSampleCheck(storeId);
 
-  return useReloadable<OrderDetail | null>(['order', storeId, id], async () => {
+  return async (): Promise<OrderDetail | null> => {
     // The cached dashboard is enough to know this, and rebuilding it is slower than reading the order.
     if (await isSample(false)) return null;
     return ofThisStore(await ordersApi.detail(token, id));
-  });
+  };
+}
+
+export function useOrder(storeId: string, id: string) {
+  return useReloadable(orderKey(storeId, id), useReadOrder(storeId, id));
 }

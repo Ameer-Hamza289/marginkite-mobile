@@ -1,3 +1,5 @@
+import type { ReactNode } from 'react';
+
 import { Button } from '@/shared/ui';
 
 import { callUrl, openLink, whatsAppUrl } from './contact';
@@ -16,7 +18,9 @@ function Contact({ phone, country }: { phone: string; country?: string | null })
   );
 }
 
-export function CustomerSection({ address }: { address: OrderDetail['order']['address'] }) {
+type Props = { address: OrderDetail['order']['address']; children?: ReactNode };
+
+export function CustomerSection({ address, children }: Props) {
   const { name, phone, address1, address2, city, province, country } = address;
   const where = [address1, address2, city, province].filter(Boolean).join(', ');
 
@@ -26,6 +30,7 @@ export function CustomerSection({ address }: { address: OrderDetail['order']['ad
       {phone ? <Line>{phone}</Line> : null}
       <Line tone="muted">{where || 'No address'}</Line>
       {phone ? <Contact phone={phone} country={country} /> : null}
+      {children}
     </Section>
   );
 }

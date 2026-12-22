@@ -1,0 +1,105 @@
+import {
+  type QueryClient,
+  useIsMutating,
+  useMutation,
+  useMutationState,
+  useQueryClient,
+} from '@tanstack/react-query';
+
+import { useToken } from '@/features/auth';
+import { ApiError } from '@/shared/api';
+
+import type { OrderContext } from '../OrderView';
+import type { OrderDetail } from '../schemas';
+import { orderKey, useReadOrder } from '../useOrder';
+import { orderActionsApi } from './api';
+import { approve } from './approve';
+import { autoBookingWarning } from './autoBooking';
+import type { Change } from './changes';
+import { notDone, type Outcome, outcomeOfFailure } from './outcome';
+import { whatChanged } from './whatChanged';
+
+const changeKey = (storeId: string, id: string) => ['order-change', storeId, id];
+
+/** Whether the person agrees, asking only when there is something to say. */
+async function isApproved({ question, alwaysAsk, mayAutoBook }: Change, token: string) {
+  const warning = mayAutoBook ? await autoBookingWarning(token) : null;
+  if (!alwaysAsk && !warning) return true;
+  return approve({ ...question, text: [question.text, warning].filter(Boolean).join('\n\n') });
+}
+
+/** Reads the order again; an outcome means it is not safe to go on. */
+async function reasonToStop(
+  seen: OrderDetail,
+  readAgain: () => Promise<OrderDetail | null>,
+): Promise<Outcome | null> {
+  try {
+    const now = await readAgain();
+    if (!now) return notDone('Shopify is no longer connected. Nothing was sent.');
+    const changes = whatChanged(seen, now);
+    if (!changes.length) return null;
+    return notDone(
+      `This order changed while you were looking: ${changes.join(', ')}. Nothing was sent. Check it and try again.`,
+    );
+  } catch (error) {
+    if (!(error instanceof ApiError) || error.kind === 'unauthorized') throw error;
+    return notDone(`Nothing was sent, as the order could not be checked first. ${error.message}`);
+  }
+}
+
+/** The order is read again before the change counts as finished; lists follow in their own time. */
+async function readEverythingAgain(queryClient: QueryClient, storeId: string, id: string) {
+  for (const list of ['orders', 'dashboard', 'task-counts']) {
+    void queryClient.invalidateQueries({ queryKey: [list, storeId] });
+  }
+  await queryClient.invalidateQueries({ queryKey: orderKey(storeId, id) });
+}
+
+/**
+ * Makes changes to an order, one at a time. A change runs from the first question until the order has
+ * been read again, and keeps running if its screen is closed.
+ */
+export function useOrderChange({ storeId, id, order, ready }: OrderContext) {
+  const token = useToken();
+  const queryClient = useQueryClient();
+  const readOrder = useReadOrder(storeId, id);
+  const mutationKey = changeKey(storeId, id);
+  const running = useIsMutating({ mutationKey }) > 0;
+
+  const mutation = useMutation({
+    mutationKey,
+    mutationFn: async (change: Change): Promise<Outcome | null> => {
+      if (!(await isApproved(change, token))) return null;
+      const readAgain = () =>
+        queryClient.fetchQuery({
+          queryKey: orderKey(storeId, id),
+          queryFn: readOrder,
+          retry: false,
+        });
+      const stop = change.recheck ? await reasonToStop(order, readAgain) : null;
+      if (stop) return stop;
+      const outcome = await change.send(orderActionsApi(token, id)).catch(outcomeOfFailure);
+      await readEverythingAgain(queryClient, storeId, id);
+      return outcome;
+    },
+  });
+
+  /** Resolves with the outcome, or null when nothing was sent because the person said no. */
+  const make = async (change: Change): Promise<Outcome | null> => {
+    // Asked of the client, not of the last render: a second tap can come before the next one.
+    if (queryClient.isMutating({ mutationKey }) > 0) return null;
+    // Failures come back as outcomes. Only an ended session throws, and that opens the login.
+    return mutation.mutateAsync(change).catch(() => null);
+  };
+
+  return { make, busy: mutation.isPending, disabled: !ready || running };
+}
+
+/** What became of the last change to this order, on whichever screen it was made. */
+export function useLastOutcome(storeId: string, id: string): Outcome | null {
+  const outcomes = useMutationState({
+    filters: { mutationKey: changeKey(storeId, id) },
+    select: ({ state }) => (state.data as Outcome | null | undefined) ?? null,
+  });
+  return outcomes.at(-1) ?? null;
+}

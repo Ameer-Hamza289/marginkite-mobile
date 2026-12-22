@@ -1,10 +1,8 @@
-import { RefreshControl, ScrollView, StyleSheet } from 'react-native';
-
 import { whenText } from '@/shared/format';
-import { spacing, useColors } from '@/shared/theme';
 import { Button, ErrorText } from '@/shared/ui';
 
 import { openLink } from './contact';
+import { OrderScroll } from './OrderScroll';
 import { type OrderContext, OrderView } from './OrderView';
 import type { OrderDetail } from './schemas';
 import { Line, Section } from './Section';
@@ -24,17 +22,12 @@ function ScanList({ info, timezone }: { info: OrderDetail['trackingInfo']; timez
   ));
 }
 
-function Scans({ order, timezone, refreshing, onRefresh }: OrderContext) {
-  const colors = useColors();
+function Scans(context: OrderContext) {
+  const { order, timezone, onRefresh } = context;
   const { trackingInfo, trackUrl } = order;
 
   return (
-    <ScrollView
-      contentContainerStyle={styles.content}
-      refreshControl={
-        <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.brand} />
-      }
-    >
+    <OrderScroll context={context}>
       {trackingInfo?.error ? (
         <>
           <ErrorText message={`The courier did not answer: ${trackingInfo.error}`} />
@@ -46,14 +39,10 @@ function Scans({ order, timezone, refreshing, onRefresh }: OrderContext) {
       {trackUrl?.startsWith('https://') ? (
         <Button label="Open courier page" onPress={() => openLink(trackUrl)} />
       ) : null}
-    </ScrollView>
+    </OrderScroll>
   );
 }
 
 export function TrackingScreen() {
   return <OrderView title="Tracking">{(context) => <Scans {...context} />}</OrderView>;
 }
-
-const styles = StyleSheet.create({
-  content: { padding: spacing.lg, gap: spacing.md },
-});
