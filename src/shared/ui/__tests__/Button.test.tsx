@@ -1,0 +1,45 @@
+import { fireEvent, render, screen } from '@testing-library/react-native';
+
+import { Button } from '@/shared/ui';
+
+const button = () => screen.getByRole('button', { name: 'Book courier' });
+
+describe('Button', () => {
+  it('runs its action when pressed', async () => {
+    const onPress = jest.fn();
+    await render(<Button label="Book courier" onPress={onPress} />);
+
+    await fireEvent.press(button());
+
+    expect(onPress).toHaveBeenCalledTimes(1);
+  });
+
+  it('cannot be pressed while disabled', async () => {
+    const onPress = jest.fn();
+    await render(<Button label="Book courier" onPress={onPress} disabled />);
+
+    await fireEvent.press(button());
+
+    expect(onPress).not.toHaveBeenCalled();
+    expect(button()).toBeDisabled();
+  });
+
+  it('ignores presses while its action is running, and says it is busy', async () => {
+    const onPress = jest.fn();
+    await render(<Button label="Book courier" onPress={onPress} loading />);
+
+    await fireEvent.press(button());
+
+    expect(onPress).not.toHaveBeenCalled();
+    expect(button()).toBeBusy();
+  });
+
+  it.each(['primary', 'secondary', 'danger'] as const)(
+    'is at least 44 points tall (%s)',
+    async (variant) => {
+      await render(<Button label="Book courier" onPress={jest.fn()} variant={variant} />);
+
+      expect(button()).toHaveStyle({ minHeight: 44 });
+    },
+  );
+});

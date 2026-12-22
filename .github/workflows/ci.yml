@@ -77,10 +77,18 @@ jobs:
           target: google_apis
           script: |
             adb install android/app/build/outputs/apk/release/app-release.apk
-            maestro test .maestro
+            maestro test --test-output-dir e2e-output -e SCHEME=light .maestro
+            adb shell cmd uimode night yes
+            maestro test --test-output-dir e2e-output -e SCHEME=dark .maestro
+      - uses: actions/upload-artifact@v7
+        if: success()
+        with:
+          name: android-screenshots
+          path: e2e-output/**/*.png
+          if-no-files-found: error
       - uses: actions/upload-artifact@v7
         if: failure()
         with:
           name: android-e2e-report
-          path: ~/.maestro/tests
+          path: e2e-output
           include-hidden-files: true
