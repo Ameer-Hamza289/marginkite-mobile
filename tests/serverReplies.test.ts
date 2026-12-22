@@ -1,0 +1,97 @@
+import { z } from 'zod';
+
+import { loginReply, meReply, okReply } from '@/features/auth/schemas';
+import { dashboardReply, taskCountsReply } from '@/features/home/schemas';
+import * as actions from '@/features/orders/detail/actions/api';
+import { citiesReply } from '@/features/orders/detail/booking/schemas';
+import { detailReply } from '@/features/orders/detail/schemas';
+import { ordersReply, shopifyReply } from '@/features/orders/schemas';
+
+import recorded from './serverReplies.json';
+
+type Reply = { status: number; body: unknown };
+const replies: Record<string, Reply> = recorded;
+
+type Reader = { reads: RegExp; schema: z.ZodType };
+
+/** What the app reads each reply with, by the names the recorder gives them. */
+const readers: Record<string, Reader> = {
+  login: { reads: /^login$/, schema: loginReply },
+  me: { reads: /^me$/, schema: meReply },
+  ok: { reads: /^(switch store|log out)$/, schema: okReply },
+  dashboard: { reads: /\bdashboard\b/, schema: dashboardReply },
+  'dashboard for the order list': { reads: /\bdashboard\b/, schema: shopifyReply },
+  orders: { reads: /\borders\b/, schema: ordersReply },
+  'order counts': { reads: /\borders\b/, schema: taskCountsReply },
+  order: { reads: /\border\b/, schema: detailReply },
+  service: { reads: /^service$/, schema: actions.serviceReply },
+  cities: { reads: /^cities$/, schema: citiesReply },
+  confirm: { reads: /^(confirm|unconfirm|address ok)$/, schema: actions.done },
+  address: { reads: /^address$/, schema: actions.addressReply },
+  advance: { reads: /^advance/, schema: actions.advanceReply },
+  book: { reads: /^book$/, schema: actions.bookReply },
+  fulfill: { reads: /^fulfill$/, schema: actions.fulfillReply },
+  rebook: { reads: /^rebook$/, schema: actions.rebookReply },
+  reattempt: { reads: /^reattempt$/, schema: actions.reattemptReply },
+  cancel: { reads: /^cancel$/, schema: actions.cancelReply },
+  refusal: { reads: /^refusal$/, schema: z.object({ error: z.string() }) },
+};
+
+/** Fields that no recorded reply has yet, each with the reason. */
+const notRecorded = [
+  'order: draft.limits', // Comes with tehreer-dashboard PR 16.
+  'order: storeId', // The server says it for lists, but not yet for a single order.
+];
+
+/** Every field a schema knows, such as `order.lines[].title`, that is missing from all of `values`. */
+function missingFields(schema: z.ZodType, values: unknown[], path = ''): string[] {
+  if (schema instanceof z.ZodOptional || schema instanceof z.ZodNullable) {
+    return missingFields(schema.unwrap() as z.ZodType, values, path);
+  }
+  if (schema instanceof z.ZodArray) {
+    return missingFields(schema.element as z.ZodType, values.flat(), `${path}[]`);
+  }
+  if (!(schema instanceof z.ZodObject)) return [];
+  const objects = values.filter((value) => value !== null && typeof value === 'object');
+  return Object.entries(schema.shape as Record<string, z.ZodType>).flatMap(([field, type]) => {
+    const name = path ? `${path}.${field}` : field;
+    const found = objects.flatMap((value) => {
+      const content = (value as Record<string, unknown>)[field];
+      return content === undefined ? [] : [content];
+    });
+    return found.length ? missingFields(type, found, name) : [name];
+  });
+}
+
+describe('the replies of the real server', () => {
+  it.each(Object.keys(replies))('can be read: %s', (name) => {
+    const fitting = Object.values(readers).filter(({ reads }) => reads.test(name));
+    expect(fitting).not.toHaveLength(0);
+    for (const { schema } of fitting) {
+      expect(schema.safeParse(replies[name]?.body).error?.issues ?? []).toEqual([]);
+    }
+  });
+
+  // The app treats most fields as optional, so one that the server renamed would just seem empty. The sample
+  // store is left out: its orders are made up elsewhere, and could still have what real ones have lost.
+  it('have every field the app looks for', () => {
+    const names = Object.keys(replies).filter((name) => !name.startsWith('sample'));
+    const missing = Object.entries(readers).flatMap(([reader, { reads, schema }]) => {
+      const bodies = names.filter((name) => reads.test(name)).map((name) => replies[name]?.body);
+      return missingFields(schema, bodies).map((field) => `${reader}: ${field}`);
+    });
+    expect(missing.sort()).toEqual(notRecorded.sort());
+  });
+
+  it('refuse with a status the app takes for a failure', () => {
+    // 400 tells the app that nothing happened. It is 500 until tehreer-dashboard PR 16 is live.
+    expect([400, 500]).toContain(replies.refusal?.status);
+  });
+
+  it('would show a renamed field', () => {
+    const schema = z.object({ parcels: z.array(z.object({ tracking: z.string().nullish() })) });
+    expect(missingFields(schema, [{ parcels: [{ trackingNumber: 'PX-1' }] }])).toEqual([
+      'parcels[].tracking',
+    ]);
+  });
+});
