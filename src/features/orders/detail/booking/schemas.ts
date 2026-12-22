@@ -27,5 +27,7 @@ export const bookingDraft = z.object({
 
 export type BookingDraft = z.infer<typeof bookingDraft>;
 
+export const citiesReply = z.array(z.string());
+
 export const couriersReply = z.array(z.object({ id: z.string(), name: z.string() }));
 export type Courier = z.infer<typeof couriersReply>[number];

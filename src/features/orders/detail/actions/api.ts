@@ -10,17 +10,17 @@ import type { Cancellation } from '../cancel/changes';
 const ACTION_TIMEOUT_MS = 90_000;
 
 const codFix = z.object({ courierName: z.string(), parcel: z.number() }).nullish();
-const done = z.object({ ok: z.literal(true) });
-const advanceReply = z.object({ outstanding: z.number(), codFix });
-const rebookReply = z.object({
+export const done = z.object({ ok: z.literal(true) });
+export const advanceReply = z.object({ outstanding: z.number(), codFix });
+export const rebookReply = z.object({
   tracking: z.string(),
   cod: z.number(),
   fulfillError: z.string().nullish(),
 });
-const addressReply = z.object({
+export const addressReply = z.object({
   check: z.object({ ok: z.boolean(), reasons: z.array(z.string()) }).nullish(),
 });
-const serviceReply = z.object({
+export const serviceReply = z.object({
   autoBook: z.boolean(),
   settings: z.object({ notifyCustomer: z.boolean().nullish() }).nullish(),
 });
@@ -31,19 +31,19 @@ const serviceReply = z.object({
  */
 const onceOnly = () => ({ 'Idempotency-Key': randomUUID() });
 
-const bookReply = z.object({
+export const bookReply = z.object({
   tracking: z.string(),
   courierName: z.string(),
   fulfilled: z.boolean(),
   fulfillError: z.string().nullish(),
 });
-const fulfillReply = z.object({ tracking: z.string() });
-const cancelReply = z.object({
+export const fulfillReply = z.object({ tracking: z.string() });
+export const cancelReply = z.object({
   results: z.array(z.string()),
   /** Shopify has not finished cancelling yet. */
   pending: z.boolean().nullish(),
 });
-const reattemptReply = z.object({ tracking: z.string(), warning: z.string().nullish() });
+export const reattemptReply = z.object({ tracking: z.string(), warning: z.string().nullish() });
 
 export type Booking = Parcel & {
   courier: string;
