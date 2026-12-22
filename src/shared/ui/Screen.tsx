@@ -4,16 +4,25 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { useColors } from '@/shared/theme';
 
+import { Button } from './Button';
+
 type Props = {
   title: string;
+  /** Shows a way back, for a screen opened over another. */
+  onBack?: () => void;
   children?: ReactNode;
 };
 
-export function Screen({ title, children }: Props) {
+export function Screen({ title, onBack, children }: Props) {
   const colors = useColors();
 
   return (
     <SafeAreaView edges={['top']} style={[styles.fill, { backgroundColor: colors.background }]}>
+      {onBack ? (
+        <View style={styles.back}>
+          <Button label="Back" variant="secondary" onPress={onBack} />
+        </View>
+      ) : null}
       <Text
         accessibilityRole="header"
         testID={`screen-title-${title.toLowerCase()}`}
@@ -28,5 +37,6 @@ export function Screen({ title, children }: Props) {
 
 const styles = StyleSheet.create({
   fill: { flex: 1 },
+  back: { alignSelf: 'flex-start', paddingHorizontal: 16, paddingTop: 8 },
   title: { fontSize: 28, fontWeight: '700', paddingHorizontal: 16, paddingVertical: 12 },
 });

@@ -50,3 +50,14 @@ export function isKnownTimezone(timezone: string): boolean {
     return false;
   }
 }
+
+/**
+ * A time as a courier or the server wrote it. One with a zone is shown on the store's clock; one without
+ * is already the courier's local time, and anything unreadable is shown as it came.
+ */
+export function whenText(timezone: string, written: string, now: Date): string {
+  const zoned = /(Z|[+-]\d{2}:?\d{2})$/.test(written);
+  const instant = new Date(written);
+  if (!zoned || Number.isNaN(instant.getTime())) return written;
+  return momentIn(timezone, instant, now);
+}

@@ -1,0 +1,70 @@
+import { whenText } from '@/shared/format';
+import { Button, FigureRow } from '@/shared/ui';
+
+import type { OrderDetail } from './schemas';
+import { Line, Section } from './Section';
+
+const riskTitles: Record<string, string> = { high: 'High return risk', medium: 'Return risk' };
+
+export function RiskSection({ risk }: { risk: OrderDetail['risk'] }) {
+  const title = risk && riskTitles[risk.level];
+  if (!risk || !title) return null;
+  return (
+    <Section title={title}>
+      {risk.reasons.map((reason) => (
+        <Line key={reason.text} tone="muted">
+          {reason.text}
+        </Line>
+      ))}
+    </Section>
+  );
+}
+
+export function WarningsSection({ flags }: { flags: OrderDetail['flags'] }) {
+  if (!flags.length) return null;
+  return (
+    <Section title="Needs a look">
+      {flags.map((flag) => (
+        <Line key={flag.text} tone="warning">
+          {flag.text}
+        </Line>
+      ))}
+    </Section>
+  );
+}
+
+export function ParcelSection({ order, onScans }: { order: OrderDetail; onScans: () => void }) {
+  if (!order.tracking) {
+    return (
+      <Section title="Parcel">
+        <Line tone="muted">Not booked with a courier</Line>
+      </Section>
+    );
+  }
+  return (
+    <Section title="Parcel">
+      <FigureRow
+        label={order.courierName || 'Courier'}
+        value={order.px?.status || 'No status yet'}
+      />
+      <Line tone="muted">{order.tracking}</Line>
+      <Button label="Courier scans" variant="secondary" onPress={onScans} />
+    </Section>
+  );
+}
+
+type ActivityProps = { activity: OrderDetail['activity']; timezone: string };
+
+export function ActivitySection({ activity, timezone }: ActivityProps) {
+  if (!activity.length) return null;
+  const now = new Date();
+  return (
+    <Section title="Activity">
+      {activity.map((entry) => (
+        <Section key={`${entry.at} ${entry.message}`} title={whenText(timezone, entry.at, now)}>
+          <Line>{entry.message}</Line>
+        </Section>
+      ))}
+    </Section>
+  );
+}

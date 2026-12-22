@@ -1,5 +1,6 @@
 import { request } from '@/shared/api';
 
+import { detailReply } from './detail/schemas';
 import { ordersReply, shopifyReply } from './schemas';
 
 // A cold read pages through Shopify and asks couriers about every parcel on the road, which takes a busy
@@ -10,6 +11,12 @@ export const ordersApi = {
   list: (token: string, { fresh }: { fresh?: boolean }) =>
     request(fresh ? '/api/ops/orders?refresh=1' : '/api/ops/orders', {
       schema: ordersReply,
+      token,
+      timeoutMs: LIST_TIMEOUT_MS,
+    }),
+  detail: (token: string, id: string, { fresh }: { fresh?: boolean }) =>
+    request(`/api/ops/orders/${id}${fresh ? '?refresh=1' : ''}`, {
+      schema: detailReply,
       token,
       timeoutMs: LIST_TIMEOUT_MS,
     }),

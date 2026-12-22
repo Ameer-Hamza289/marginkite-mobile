@@ -1,9 +1,8 @@
 import { RefreshControl, ScrollView, StyleSheet } from 'react-native';
 
 import { spacing, useColors } from '@/shared/theme';
-import { OfflineBanner, QueryCard } from '@/shared/ui';
+import { FigureRow, OfflineBanner, QueryCard } from '@/shared/ui';
 
-import { FigureRow } from './FigureRow';
 import { returnRateFigure, todayFigures } from './figures';
 import type { Store } from './queries';
 import { useHome } from './useHome';

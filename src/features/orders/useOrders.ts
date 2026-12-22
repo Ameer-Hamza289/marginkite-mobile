@@ -6,24 +6,20 @@ import { useReloadable, useStoreCheck } from '@/shared/api';
 
 import { ordersApi } from './api';
 import type { OrderRow } from './schemas';
+import { useSampleCheck } from './useSampleCheck';
 
 const STALE_MS = 60_000;
 
 type Orders = { sample: boolean; rows: OrderRow[]; generatedAt?: string };
 
-/**
- * One read of the store's orders. Without Shopify the server answers with the orders of its sample
- * store and may not say so, so the dashboard is asked first, every time.
- */
+/** One read of the store's orders. */
 function useReadOrders(storeId: string) {
   const token = useToken();
   const ofThisStore = useStoreCheck(storeId);
+  const isSample = useSampleCheck(storeId);
 
   return async (fresh: boolean): Promise<Orders> => {
-    const { connections } = ofThisStore(await ordersApi.shopify(token, { fresh }));
-    if ((connections.orders ?? connections.shopify).status === 'demo') {
-      return { sample: true, rows: [] };
-    }
+    if (await isSample(fresh)) return { sample: true, rows: [] };
     const reply = ofThisStore(await ordersApi.list(token, { fresh }));
     return { sample: reply.sample === true, rows: reply.rows, generatedAt: reply.generatedAt };
   };

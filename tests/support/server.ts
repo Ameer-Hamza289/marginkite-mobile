@@ -99,3 +99,48 @@ const signedInHandlers = [
 ];
 
 export const server = setupServer(...signedInHandlers);
+
+/** What `GET /api/ops/orders/:id` answers, cut down to the parts the app reads. */
+export const orderDetail = {
+  order: {
+    name: '#1042',
+    createdAt: '2026-01-15T09:00:00Z',
+    total: 4500,
+    outstanding: 4000,
+    advance: 500,
+    tags: ['confirmed'],
+    lines: [{ title: 'Pearl Watch', variant: 'Gold', qty: 1, price: 4500 }],
+    address: {
+      name: 'Ayesha Khan',
+      phone: '0300 1234567',
+      address1: 'House 12, Model Town',
+      address2: '',
+      city: 'Lahore',
+      province: 'Punjab',
+    },
+    customerOrders: 3,
+  },
+  stage: 'in_transit',
+  flags: [{ tone: 'warn', text: 'Delivery failed: Customer not answering' }],
+  tracking: 'PX-889',
+  courierName: 'PostEx',
+  px: { status: 'Delivery Under Review', amount: 4000 },
+  risk: { level: 'high', reasons: [{ text: 'Two returns before', points: 30 }] },
+  economics: {
+    outcome: 'pending',
+    final: false,
+    profit: null as number | null,
+    ifDelivered: 1800 as number | undefined,
+    ifReturned: -350 as number | undefined,
+    estimated: ['courier fees (usual fee for this courier)'],
+    costMissing: false,
+  },
+  trackingInfo: {
+    history: [
+      { message: 'Booked', at: '2026-01-15 14:03:11' },
+      { message: 'Attempt Made: CNA', at: '2026-01-17T06:00:00Z' },
+    ],
+  },
+  trackUrl: 'https://postex.pk/tracking?cn=PX-889',
+  activity: [{ at: '2026-01-15T10:00:00Z', message: '#1042 confirmed' }],
+};

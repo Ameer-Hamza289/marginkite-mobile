@@ -27,6 +27,22 @@ function useSearchTerm(task: string | undefined) {
   return [term, setTerm] as const;
 }
 
+function useOrderRow(currency: string, timezone: string) {
+  const router = useRouter();
+  const open = useCallback(
+    // The server wants the number at the end of Shopify's id.
+    (gid: string) =>
+      router.push({ pathname: '/order/[id]', params: { id: gid.split('/').pop()! } }),
+    [router],
+  );
+  return useCallback(
+    ({ item }: { item: OrderRow }) => (
+      <OrderCard order={item} currency={currency} timezone={timezone} onOpen={open} />
+    ),
+    [currency, timezone, open],
+  );
+}
+
 export function OrderList({ rows, currency, timezone, refreshing, onRefresh }: Props) {
   const colors = useColors();
   const router = useRouter();
@@ -37,12 +53,7 @@ export function OrderList({ rows, currency, timezone, refreshing, onRefresh }: P
   const [term, setTerm] = useSearchTerm(params.task);
   const searched = useDeferredValue(term);
   const shown = rows.filter((row) => inStage(row, stage) && matches(row, searched));
-  const renderOrder = useCallback(
-    ({ item }: { item: OrderRow }) => (
-      <OrderCard order={item} currency={currency} timezone={timezone} />
-    ),
-    [currency, timezone],
-  );
+  const renderOrder = useOrderRow(currency, timezone);
 
   return (
     <View style={styles.fill}>
