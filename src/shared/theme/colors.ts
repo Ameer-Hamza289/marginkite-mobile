@@ -5,7 +5,11 @@ export type Colors = {
   text: string;
   textMuted: string;
   brand: string;
-  ink: string;
+  onBrand: string;
+  danger: string;
+  onDanger: string;
+  warning: string;
+  onWarning: string;
 };
 
 export const lightColors: Colors = {
@@ -15,7 +19,11 @@ export const lightColors: Colors = {
   text: '#0f1d17',
   textMuted: '#5c6b63',
   brand: '#2f7d57',
-  ink: '#1f4d45',
+  onBrand: '#ffffff',
+  danger: '#b42318',
+  onDanger: '#ffffff',
+  warning: '#fdf0c3',
+  onWarning: '#5c4400',
 };
 
 export const darkColors: Colors = {
@@ -25,5 +33,9 @@ export const darkColors: Colors = {
   text: '#eef5f1',
   textMuted: '#9aaba2',
   brand: '#5bbd8b',
-  ink: '#8fd4b0',
+  onBrand: '#08140f',
+  danger: '#ff8a80',
+  onDanger: '#2b0a08',
+  warning: '#4a3a05',
+  onWarning: '#ffe9a3',
 };

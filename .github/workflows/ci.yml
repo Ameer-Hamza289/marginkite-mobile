@@ -70,7 +70,15 @@ jobs:
           target: google_apis
           script: |
             adb install android/app/build/outputs/apk/release/app-release.apk
-            maestro test .maestro
+            maestro test -e SCHEME=light .maestro
+            adb shell cmd uimode night yes
+            maestro test -e SCHEME=dark .maestro
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: android-screenshots
+          path: '*.png'
+          if-no-files-found: warn
       - uses: actions/upload-artifact@v7
         if: failure()
         with:

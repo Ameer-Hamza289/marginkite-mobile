@@ -1,4 +1,4 @@
-# The built app starts and every tab opens its own screen.
+# The built app starts and every tab opens its own screen. The screenshots are how a reviewer sees the app.
 appId: com.marginkite.app
 ---
 - launchApp:
@@ -7,11 +7,14 @@ appId: com.marginkite.app
     visible:
       id: screen-title-home
     timeout: 60000
+- takeScreenshot: ${SCHEME}-home
 - tapOn:
     id: tab-orders
 - assertVisible:
     id: screen-title-orders
+- takeScreenshot: ${SCHEME}-orders
 - tapOn:
     id: tab-account
 - assertVisible:
     id: screen-title-account
+- takeScreenshot: ${SCHEME}-account
