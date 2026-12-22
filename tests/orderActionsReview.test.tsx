@@ -165,3 +165,34 @@ describe('what the person is told before agreeing', () => {
     expect(screen.queryByRole('button', { name: /^Rebook/ })).not.toBeOnTheScreen();
   });
 });
+
+describe('a money action the network sends twice by itself', () => {
+  const uuid = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/;
+
+  it('gives each advance an id of its own, so the server can do it once', async () => {
+    answerQuestions(true);
+    const advance = action('advance', { error: 'Shopify timed out' }, 500);
+    await open('/order/1042', newOrder, advance.handler);
+    for (const amount of ['500', '600']) {
+      await press('Record an advance');
+      await type('Amount received', amount);
+      await press('Record payment');
+      await waitFor(() => expect(screen.queryByLabelText('Amount received')).toBeNull());
+    }
+
+    const [first, second] = advance.requestIds;
+    expect(first).toMatch(uuid);
+    expect(second).toMatch(uuid);
+    expect(second).not.toBe(first);
+  });
+
+  it('gives a rebooking an id', async () => {
+    answerQuestions(true);
+    const rebook = action('rebook', { tracking: 'PX-900', cod: 4000 });
+    await open('/order/1042', wrongCod, rebook.handler);
+
+    await press('Rebook to collect Rs 4,000');
+
+    await waitFor(() => expect(rebook.requestIds).toEqual([expect.stringMatching(uuid)]));
+  });
+});

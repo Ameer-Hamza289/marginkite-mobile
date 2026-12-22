@@ -44,12 +44,14 @@ export const service = (autoBook: boolean, notifyCustomer = false) =>
 /** Answers an action, notes what was sent, and applies what it changes on the server. */
 export function action(name: string, body: JsonBodyType, status = 200, becomes?: object) {
   const sent: unknown[] = [];
+  const requestIds: (string | null)[] = [];
   const handler = post(`/api/ops/orders/1042/${name}`, async ({ request }) => {
     sent.push(await request.json());
+    requestIds.push(request.headers.get('Idempotency-Key'));
     if (becomes) store.order = becomes;
     return HttpResponse.json(body, { status });
   });
-  return { sent, handler };
+  return { sent, requestIds, handler };
 }
 
 export async function open(

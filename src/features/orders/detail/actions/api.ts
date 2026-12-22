@@ -1,3 +1,4 @@
+import { randomUUID } from 'expo-crypto';
 import { z } from 'zod';
 
 import { request } from '@/shared/api';
@@ -21,23 +22,35 @@ const serviceReply = z.object({
   settings: z.object({ notifyCustomer: z.boolean().nullish() }).nullish(),
 });
 
+/**
+ * Android's network code may send a request again by itself when the connection drops. The server does a
+ * change with the same id once, and answers the repeat with the first result.
+ */
+const onceOnly = () => ({ 'Idempotency-Key': randomUUID() });
+
 export type Advance = { amount: number; method: string };
 export type NewAddress = { address1: string; address2: string; city: string };
 
 /** The changes one order can get. `id` is the number at the end of Shopify's id. */
 export function orderActionsApi(token: string, id: string) {
-  const change = <T>(name: string, schema: z.ZodType<T>, body: object = {}) =>
+  const change = <T>(
+    name: string,
+    schema: z.ZodType<T>,
+    body: object = {},
+    headers?: Record<string, string>,
+  ) =>
     request(`/api/ops/orders/${id}/${name}`, {
       schema,
       token,
       body,
+      headers,
       timeoutMs: ACTION_TIMEOUT_MS,
     });
 
   return {
     confirm: (on: boolean) => change('confirm', done, { on }),
-    advance: (advance: Advance) => change('advance', advanceReply, advance),
-    rebook: () => change('rebook', rebookReply),
+    advance: (advance: Advance) => change('advance', advanceReply, advance, onceOnly()),
+    rebook: () => change('rebook', rebookReply, {}, onceOnly()),
     address: (address: NewAddress) => change('address', addressReply, address),
     addressOk: () => change('address-ok', done),
   };
