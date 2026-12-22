@@ -28,33 +28,31 @@ function aboutTheCity({ order }: OrderDetail, { courier, parcel, draft: { city }
   return `${differs} Later ${courier.name} orders for "${wrote}" will go to ${cityName} too.`;
 }
 
-/** What the courier will get, where that is not what the form says. */
-function whatIsAltered({ courier, parcel, draft: { limits } }: Booking): string[] {
-  if (!limits) return [];
-  // The city goes to the courier on its own, so it is not part of what is cut.
-  const address = parcel.deliveryAddress.slice(0, limits.address);
-  return [
-    ...(address === parcel.deliveryAddress
-      ? []
-      : [
-          `${courier.name} takes only ${limits.address} characters of the address. The rider will see: ${address}`,
-        ]),
-    ...(parcel.bookingWeight < limits.minWeight
-      ? [`${courier.name} books this as ${limits.minWeight} kg, its least weight.`]
-      : []),
-  ];
+/** Shows the address as the rider will see it, when the courier cuts it. The city is sent on its own. */
+function aboutTheAddress({ courier, parcel, draft }: Booking) {
+  const longest = draft.limits?.address;
+  if (!longest || parcel.deliveryAddress.length <= longest) return null;
+  const seen = parcel.deliveryAddress.slice(0, longest);
+  return `${courier.name} takes only ${longest} characters of the address. The rider will see: ${seen}`;
+}
+
+function weightOf({ courier, parcel, draft }: Booking) {
+  const weight = `${parcel.bookingWeight} kg`;
+  const least = draft.limits?.minWeight;
+  if (!least || parcel.bookingWeight >= least) return weight;
+  return `${weight} (${courier.name} books it as ${least} kg, its minimum)`;
 }
 
 function describe(detail: OrderDetail, booking: Booking, due: string) {
   const { courier, parcel } = booking;
-  const { customerName, customerPhone, deliveryAddress, cityName, bookingWeight, items } = parcel;
+  const { customerName, customerPhone, deliveryAddress, cityName, items } = parcel;
   const note = parcel.transactionNotes;
   return [
     detail.confirmed ? null : 'The customer has not confirmed this order yet.',
     `${customerName}, ${customerPhone}\n${deliveryAddress}, ${cityName}`,
+    aboutTheAddress(booking),
     aboutTheCity(detail, booking),
-    `The rider will collect ${due}. ${bookingWeight} kg, ${items} ${items === 1 ? 'piece' : 'pieces'}.`,
-    ...whatIsAltered(booking),
+    `The rider will collect ${due}. ${weightOf(booking)}, ${items} ${items === 1 ? 'piece' : 'pieces'}.`,
     note ? `Note for the rider: ${note}` : null,
     `This books a real ${courier.name} parcel.`,
   ]

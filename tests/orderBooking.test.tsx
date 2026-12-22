@@ -141,7 +141,18 @@ describe('booking a courier', () => {
 
     await waitFor(() => expect(asked).toHaveLength(1));
     expect(asked[0]).toMatch(/only 20 characters.*The rider will see: House 12, Model Town$/m);
-    expect(asked[0]).toMatch(/books this as 0.5 kg/);
+    expect(asked[0]).toMatch(/0.3 kg \(PostEx books it as 0.5 kg, its minimum\), 1 piece/);
+  });
+
+  it('works with a courier that has only one of the limits', async () => {
+    const asked = answerQuestions(false);
+    await open('/order/1042/book', withDraft({ limits: { minWeight: 1 } }));
+
+    await press('Book with PostEx');
+
+    await waitFor(() => expect(asked).toHaveLength(1));
+    expect(asked[0]).toMatch(/PostEx books it as 1 kg/);
+    expect(asked[0]).not.toMatch(/characters/);
   });
 
   it('says nothing about limits the parcel stays within', async () => {
@@ -151,7 +162,7 @@ describe('booking a courier', () => {
     await press('Book with PostEx');
 
     await waitFor(() => expect(asked).toHaveLength(1));
-    expect(asked[0]).not.toMatch(/characters|least weight/);
+    expect(asked[0]).not.toMatch(/characters|minimum/);
   });
 
   it('says a failure may have booked a parcel, and shows the order as it is now', async () => {

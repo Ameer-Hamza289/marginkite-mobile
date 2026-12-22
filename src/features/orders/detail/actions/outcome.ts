@@ -12,8 +12,8 @@ export const done = (text: string): Outcome => ({ result: 'done', text });
 export const check = (text: string): Outcome => ({ result: 'check', text });
 export const notDone = (text: string): Outcome => ({ result: 'not-done', text });
 
-// The server gives these before it touches anything. It answers 500 both when it refuses and when it
-// stops halfway, so everything else leaves the outcome open.
+// The server gives these only when it is certain that nothing changed. Everything else, such as a 500,
+// can mean that it stopped halfway, so it leaves the outcome open.
 const nothingHappened = new Set(['refused', 'forbidden', 'rate-limited']);
 
 /** The server's messages often come without a full stop. */
