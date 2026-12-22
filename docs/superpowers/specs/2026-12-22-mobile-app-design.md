@@ -30,7 +30,7 @@ and cancelling a single parcel. Where an order needs one of these, the app says 
 | Decision | Choice |
 |---|---|
 | First release | Daily operations |
-| Repository | `Ameer-Hamza289/marginkite-mobile`, private; `aboubakarch` is a collaborator |
+| Repository | `Ameer-Hamza289/marginkite-mobile`, public since 2026-12-22 (free CI runners); `aboubakarch` is a collaborator |
 | Platforms | Android and iOS |
 | Merging | A person merges every pull request |
 
@@ -169,8 +169,8 @@ Coverage must stay at 85% or higher, and 95% for the rule functions.
 | Every pull request | Types, lint, format, unit and integration tests with coverage, Expo health check, dependency audit, secret scan, Android build and end-to-end tests |
 | Merge to `main` and on demand | The above plus iOS build and end-to-end tests |
 
-iOS runs less often because macOS minutes on a private repository count ten times. GitHub cannot *enforce* passing
-checks on a private repository on the free plan, so merging only on green is a rule the person merging follows.
+iOS runs less often because macOS runners are slow and scarce. GitHub does not yet *enforce* passing
+checks here (branch protection is not set up), so merging only on green is a rule the person merging follows.
 
 **Real orders are never touched by automated tests.** There is no test store with courier test keys, so CI proves
 actions against fakes only. Before a release that includes an action, a person tries it once on a real order they

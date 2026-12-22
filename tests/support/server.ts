@@ -42,8 +42,40 @@ export const dashboard = {
   kpis: { orders: 12, revenue: 45600, spend: 3000, returnRate: 0.125 },
 };
 
-/** What `GET /api/ops/orders` answers; the app's Home only reads the counts. */
-export const orderCounts = { counts: { to_confirm: 4, to_book: 2, flagged: 1 } };
+/** One row of `GET /api/ops/orders`, cut down to the parts the app reads. */
+export const order = {
+  gid: 'gid://shopify/Order/1042',
+  name: '#1042',
+  createdAt: '2026-01-15T09:00:00Z',
+  customer: 'Ayesha Khan',
+  city: 'Lahore',
+  phone: '+923001234567',
+  total: 4500,
+  payment: 'COD',
+  items: '1× Pearl Watch',
+  stage: 'to_confirm',
+  flags: [] as { tone: 'bad' | 'warn'; text: string }[],
+  tracking: null as string | null,
+};
+
+/** What `GET /api/ops/orders` answers: the rows and, for Home, the counts. */
+export const orderList = {
+  rows: [
+    order,
+    {
+      ...order,
+      gid: 'gid://shopify/Order/1041',
+      name: '#1041',
+      customer: 'Bilal Ahmed',
+      phone: '+923217654321',
+      city: 'Karachi',
+      stage: 'to_book',
+      payment: 'Prepaid',
+      flags: [{ tone: 'bad' as const, text: 'Auto-booking failed' }],
+    },
+  ],
+  counts: { to_confirm: 4, to_book: 2, flagged: 1 },
+};
 
 /** Answers like the server: dated with the days asked for and the moment it was made. */
 export const answerDashboard =
@@ -63,7 +95,7 @@ export const answerDashboard =
 const signedInHandlers = [
   get('/api/me', reply(me)),
   get('/api/dashboard', answerDashboard()),
-  get('/api/ops/orders', reply(orderCounts)),
+  get('/api/ops/orders', reply(orderList)),
 ];
 
 export const server = setupServer(...signedInHandlers);
