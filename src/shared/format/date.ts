@@ -1,6 +1,16 @@
+const formatters = new Map<string, Intl.DateTimeFormat>();
+
+// Building a formatter is costly, and a long list asks for the same few over and over.
+function formatter(options: Intl.DateTimeFormatOptions): Intl.DateTimeFormat {
+  const key = JSON.stringify(options);
+  const found = formatters.get(key) ?? new Intl.DateTimeFormat('en-US', options);
+  formatters.set(key, found);
+  return found;
+}
+
 /** The calendar day (YYYY-MM-DD) it is in the store's time zone. */
 export function dayIn(timezone: string, instant: Date): string {
-  const parts = new Intl.DateTimeFormat('en-US', {
+  const parts = formatter({
     timeZone: timezone,
     year: 'numeric',
     month: '2-digit',
@@ -12,7 +22,7 @@ export function dayIn(timezone: string, instant: Date): string {
 
 /** The time of day in the store's time zone. */
 export function timeIn(timezone: string, instant: Date): string {
-  return new Intl.DateTimeFormat('en-US', {
+  return formatter({
     timeZone: timezone,
     hour: 'numeric',
     minute: '2-digit',
@@ -22,7 +32,7 @@ export function timeIn(timezone: string, instant: Date): string {
 /** When something happened: the time alone for today, with the date for any other day. */
 export function momentIn(timezone: string, instant: Date, now: Date): string {
   if (dayIn(timezone, instant) === dayIn(timezone, now)) return timeIn(timezone, instant);
-  return new Intl.DateTimeFormat('en-US', {
+  return formatter({
     timeZone: timezone,
     month: 'short',
     day: 'numeric',
@@ -34,7 +44,7 @@ export function momentIn(timezone: string, instant: Date, now: Date): string {
 /** Whether this phone can tell the time in a zone. The server may know zones an older phone does not. */
 export function isKnownTimezone(timezone: string): boolean {
   try {
-    new Intl.DateTimeFormat('en-US', { timeZone: timezone });
+    formatter({ timeZone: timezone });
     return true;
   } catch {
     return false;

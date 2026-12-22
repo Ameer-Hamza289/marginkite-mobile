@@ -7,7 +7,7 @@ refetchWhenAppReturns();
 
 export const queryDefaults = { retryDelay: 1000 };
 
-const worthRetrying = new Set(['network', 'timeout', 'server']);
+const worthRetrying = new Set(['network', 'server']);
 
 /** Reads are retried twice when trying again could help. Changes are never retried. */
 export function createQueryClient(onUnauthorized: () => void) {

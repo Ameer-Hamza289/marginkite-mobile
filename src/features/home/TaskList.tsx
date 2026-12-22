@@ -18,7 +18,9 @@ export function TaskList({ counts }: { counts: TaskCounts }) {
       key={stage}
       label={`${label}: ${counts[stage]}`}
       variant="secondary"
-      onPress={() => router.push({ pathname: '/orders', params: { stage } })}
+      onPress={() =>
+        router.push({ pathname: '/orders', params: { stage, task: String(Date.now()) } })
+      }
     />
   ));
 }
