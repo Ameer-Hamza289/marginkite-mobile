@@ -11,7 +11,7 @@ import {
   service,
   store,
 } from './support/orderActions';
-import { get, post, reply, server } from './support/server';
+import { get, post, reply } from './support/server';
 
 const tap = { stopPropagation: () => undefined, preventDefault: () => undefined };
 const confirmed = { ...newOrder, stage: 'to_book', confirmed: true };
@@ -120,14 +120,13 @@ describe('when a change does not clearly succeed', () => {
   });
 
   it('keeps actions off until the order has been read again', async () => {
-    const confirm = action('confirm', { error: 'Shopify timed out' }, 500);
+    const unreadable = { broken: true };
+    const confirm = action('confirm', { error: 'Shopify timed out' }, 500, unreadable);
     await open('/order/1042', newOrder, confirm.handler);
-    await button('Confirm order');
-    server.use(get('/api/ops/orders/1042', reply({ error: 'Still down' }, 500)));
 
     await press('Confirm order');
 
-    expect(await screen.findByText(/Still down/)).toBeOnTheScreen();
+    expect(await screen.findByText(/does not understand/)).toBeOnTheScreen();
     expect(await button('Confirm order')).toBeDisabled();
   });
 
@@ -165,7 +164,7 @@ describe('when a change does not clearly succeed', () => {
     await press(/^Order #1042/);
 
     // Reading the order again also switches actions off, so that has to be over first.
-    await waitFor(() => expect(store.reads).toBe(2));
+    await waitFor(() => expect(store.reads).toBe(3));
     await act(() => jest.advanceTimersByTimeAsync(500));
     expect(await button('Confirm order')).toBeDisabled();
 

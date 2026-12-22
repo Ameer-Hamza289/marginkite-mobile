@@ -32,7 +32,7 @@ export const wrongCod = {
   tracking: 'PX-889',
   px: { status: 'Booked', group: 'unbooked', amount: 4500 },
   address: null,
-  codFix: { parcel: 4500, due: 4000, tracking: 'PX-889', courierName: 'PostEx' },
+  codFix: { parcel: 4500, due: 4000, tracking: 'PX-889', courier: 'postex', courierName: 'PostEx' },
 };
 
 /** The order the server holds; tests change it the way an action or another person would. */

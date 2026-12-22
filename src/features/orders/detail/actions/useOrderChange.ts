@@ -2,7 +2,6 @@ import {
   type QueryClient,
   useIsMutating,
   useMutation,
-  useMutationState,
   useQueryClient,
 } from '@tanstack/react-query';
 
@@ -17,6 +16,7 @@ import { approve } from './approve';
 import { autoBookingWarning } from './autoBooking';
 import type { Change } from './changes';
 import { notDone, type Outcome, outcomeOfFailure } from './outcome';
+import { useReportOutcome } from './useOutcome';
 import { whatChanged } from './whatChanged';
 
 const changeKey = (storeId: string, id: string) => ['order-change', storeId, id];
@@ -55,6 +55,10 @@ async function readEverythingAgain(queryClient: QueryClient, storeId: string, id
   await queryClient.invalidateQueries({ queryKey: orderKey(storeId, id) });
 }
 
+/** Whether a change to this order is under way, on whichever screen it was started. */
+export const useIsChanging = (storeId: string, id: string) =>
+  useIsMutating({ mutationKey: changeKey(storeId, id) }) > 0;
+
 /**
  * Makes changes to an order, one at a time. A change runs from the first question until the order has
  * been read again, and keeps running if its screen is closed.
@@ -64,10 +68,15 @@ export function useOrderChange({ storeId, id, order, ready }: OrderContext) {
   const queryClient = useQueryClient();
   const readOrder = useReadOrder(storeId, id);
   const mutationKey = changeKey(storeId, id);
-  const running = useIsMutating({ mutationKey }) > 0;
+  const running = useIsChanging(storeId, id);
+  const report = useReportOutcome(storeId, id);
 
   const mutation = useMutation({
     mutationKey,
+    // Here rather than where it was started: that screen may be gone by the time it ends.
+    onSuccess: (outcome) => {
+      if (outcome) report(outcome);
+    },
     mutationFn: async (change: Change): Promise<Outcome | null> => {
       if (!(await isApproved(change, token))) return null;
       const readAgain = () =>
@@ -76,7 +85,7 @@ export function useOrderChange({ storeId, id, order, ready }: OrderContext) {
           queryFn: readOrder,
           retry: false,
         });
-      const stop = change.recheck ? await reasonToStop(order, readAgain) : null;
+      const stop = await reasonToStop(order, readAgain);
       if (stop) return stop;
       const outcome = await change.send(orderActionsApi(token, id)).catch(outcomeOfFailure);
       await readEverythingAgain(queryClient, storeId, id);
@@ -93,13 +102,4 @@ export function useOrderChange({ storeId, id, order, ready }: OrderContext) {
   };
 
   return { make, busy: mutation.isPending, disabled: !ready || running };
-}
-
-/** What became of the last change to this order, on whichever screen it was made. */
-export function useLastOutcome(storeId: string, id: string): Outcome | null {
-  const outcomes = useMutationState({
-    filters: { mutationKey: changeKey(storeId, id) },
-    select: ({ state }) => (state.data as Outcome | null | undefined) ?? null,
-  });
-  return outcomes.at(-1) ?? null;
 }

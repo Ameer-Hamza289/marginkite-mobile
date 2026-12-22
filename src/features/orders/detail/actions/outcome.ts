@@ -16,11 +16,14 @@ export const notDone = (text: string): Outcome => ({ result: 'not-done', text })
 // stops halfway, so everything else leaves the outcome open.
 const nothingHappened = new Set(['refused', 'forbidden', 'rate-limited']);
 
+/** The server's messages often come without a full stop. */
+const asSentence = (text: string) => (/[.!?]$/.test(text) ? text : `${text}.`);
+
 /** Reads a failed change. An ended session is passed on, as it sends the person to the login. */
 export function outcomeOfFailure(error: unknown): Outcome {
   if (!(error instanceof ApiError) || error.kind === 'unauthorized') throw error;
   if (nothingHappened.has(error.kind)) return notDone(error.message);
   return check(
-    `${error.message} It may still have gone through, so check the order before you try again.`,
+    `${asSentence(error.message)} It may still have gone through, so check the order before you try again.`,
   );
 }

@@ -1,28 +1,21 @@
 import { StyleSheet, View } from 'react-native';
 
 import { spacing } from '@/shared/theme';
-import { useAnnounce } from '@/shared/ui';
+import { Button } from '@/shared/ui';
 
 import { Line, Section } from '../Section';
-import type { Outcome } from './outcome';
-import { useLastOutcome } from './useOrderChange';
-
-const titles: Record<Outcome['result'], string> = {
-  done: 'Done',
-  check: 'Check this order',
-  'not-done': 'Not done',
-};
+import { outcomeTitles, useLastOutcome } from './useOutcome';
 
 /** Says what became of the last change, above the order it was made to. */
 export function OutcomeNotice({ storeId, id }: { storeId: string; id: string }) {
-  const outcome = useLastOutcome(storeId, id);
-  useAnnounce(outcome ? `${titles[outcome.result]}. ${outcome.text}` : undefined);
+  const { outcome, dismiss } = useLastOutcome(storeId, id);
   if (!outcome) return null;
 
   return (
     <View style={styles.notice}>
-      <Section title={titles[outcome.result]}>
+      <Section title={outcomeTitles[outcome.result]}>
         <Line tone={outcome.result === 'done' ? undefined : 'warning'}>{outcome.text}</Line>
+        <Button label="Dismiss" variant="secondary" onPress={dismiss} />
       </Section>
     </View>
   );

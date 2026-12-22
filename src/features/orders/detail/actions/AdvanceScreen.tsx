@@ -7,6 +7,7 @@ import { type OrderContext, OrderView } from '../OrderView';
 import { OrderScroll } from '../OrderScroll';
 import { Line, Section } from '../Section';
 import { readAmount } from './amount';
+import { ChangeForm } from './ChangeForm';
 import { recordAdvance } from './changes';
 import { useSubmit } from './useSubmit';
 
@@ -48,7 +49,7 @@ function AdvanceForm(context: OrderContext) {
   };
 
   return (
-    <OrderScroll context={context}>
+    <>
       <Section title={order.order.name}>
         <FigureRow label="Unpaid" value={unpaid} />
         <TextField
@@ -61,7 +62,7 @@ function AdvanceForm(context: OrderContext) {
       </Section>
       <MethodPicker chosen={method} onChoose={setMethod} />
       <Button label="Record payment" loading={busy} disabled={disabled} onPress={record} />
-    </OrderScroll>
+    </>
   );
 }
 
@@ -70,7 +71,7 @@ export function AdvanceScreen() {
     <OrderView title="Advance">
       {(context) =>
         context.order.order.outstanding > 0.5 && !context.order.order.cancelled ? (
-          <AdvanceForm {...context} />
+          <ChangeForm context={context} form={AdvanceForm} />
         ) : (
           <OrderScroll context={context}>
             <Line>Nothing is left to pay on this order.</Line>

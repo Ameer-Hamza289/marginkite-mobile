@@ -6,6 +6,7 @@ import { type OrderContext, OrderView } from '../OrderView';
 import { OrderScroll } from '../OrderScroll';
 import { Line, Section } from '../Section';
 import type { NewAddress } from './api';
+import { ChangeForm } from './ChangeForm';
 import { saveAddress } from './changes';
 import { useSubmit } from './useSubmit';
 
@@ -36,7 +37,7 @@ function AddressForm(context: OrderContext) {
   };
 
   return (
-    <OrderScroll context={context}>
+    <>
       <Section title={order.order.name}>
         <TextField
           label="House, street, area"
@@ -49,7 +50,7 @@ function AddressForm(context: OrderContext) {
         <TextField label="City" value={city} onChangeText={setCity} error={problems.city} />
       </Section>
       <Button label="Save address" loading={busy} disabled={disabled} onPress={save} />
-    </OrderScroll>
+    </>
   );
 }
 
@@ -58,7 +59,7 @@ export function AddressScreen() {
     <OrderView title="Address">
       {(context) =>
         context.order.address ? (
-          <AddressForm {...context} />
+          <ChangeForm context={context} form={AddressForm} />
         ) : (
           <OrderScroll context={context}>
             <Line>

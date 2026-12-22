@@ -37,6 +37,7 @@ const codFix = z.object({
   parcel: z.number(),
   due: z.number(),
   tracking: z.string(),
+  courier: z.string(),
   courierName: z.string(),
   /** What the customer seems to have paid already, when the parcel collects less than is unpaid. */
   paidAhead: amount,
@@ -56,7 +57,7 @@ export const detailReply = z.object({
   flags: z.array(z.object({ tone: z.string(), text: z.string() })),
   tracking: text,
   courierName: text,
-  px: z.object({ status: text }).nullish(),
+  px: z.object({ status: text, amount }).nullish(),
   risk: z
     .object({ level: z.string(), reasons: z.array(z.object({ text: z.string(), points: amount })) })
     .nullish(),
