@@ -1,0 +1,54 @@
+# Separate from CI because macOS minutes on a private repository are billed at ten times the Linux rate.
+name: iOS
+
+on:
+  push:
+    branches: [main]
+    paths-ignore: ['docs/**', '**.md']
+  pull_request:
+    paths: ['.github/workflows/ios.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ios-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  ios:
+    runs-on: macos-26
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - uses: ./.github/actions/install-maestro
+      - run: npm ci --no-audit --no-fund
+      - run: npx expo prebuild --platform ios
+      - name: Build for the simulator
+        run: |
+          set -o pipefail
+          xcodebuild -workspace ios/MarginKite.xcworkspace -scheme MarginKite -configuration Release \
+            -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO -quiet
+      - name: End-to-end tests
+        run: |
+          device=$(xcrun simctl list devices available -j | node -e '
+            const list = JSON.parse(require("fs").readFileSync(0, "utf8")).devices;
+            const iphone = Object.entries(list).filter(([os]) => os.includes("iOS"))
+              .flatMap(([, devices]) => devices).find((d) => d.name.startsWith("iPhone"));
+            console.log(iphone.udid);')
+          xcrun simctl boot "$device"
+          xcrun simctl bootstatus "$device"
+          xcrun simctl install "$device" build/Build/Products/Release-iphonesimulator/MarginKite.app
+          maestro --device "$device" test .maestro
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with:
+          name: ios-e2e-report
+          path: ~/.maestro/tests
+          include-hidden-files: true

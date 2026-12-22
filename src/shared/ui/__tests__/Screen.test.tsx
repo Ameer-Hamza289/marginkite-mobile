@@ -12,6 +12,7 @@ describe('Screen', () => {
     );
 
     expect(screen.getByRole('header', { name: 'Orders' })).toBeOnTheScreen();
+    expect(screen.getByTestId('screen-title-orders')).toBeOnTheScreen();
     expect(screen.getByText('content')).toBeOnTheScreen();
   });
 });

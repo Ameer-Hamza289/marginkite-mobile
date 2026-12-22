@@ -14,7 +14,11 @@ export function Screen({ title, children }: Props) {
 
   return (
     <SafeAreaView edges={['top']} style={[styles.fill, { backgroundColor: colors.background }]}>
-      <Text accessibilityRole="header" style={[styles.title, { color: colors.text }]}>
+      <Text
+        accessibilityRole="header"
+        testID={`screen-title-${title.toLowerCase()}`}
+        style={[styles.title, { color: colors.text }]}
+      >
         {title}
       </Text>
       <View style={styles.fill}>{children}</View>

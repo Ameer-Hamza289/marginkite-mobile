@@ -1,0 +1,15 @@
+name: Install Maestro
+description: Java 17 and a pinned Maestro, used to drive the built app.
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-java@v6
+      with:
+        distribution: temurin
+        java-version: 17
+    - shell: bash
+      env:
+        MAESTRO_VERSION: 2.14.0
+      run: |
+        curl -fsSL https://get.maestro.mobile.dev | bash
+        echo "$HOME/.maestro/bin" >> "$GITHUB_PATH"
