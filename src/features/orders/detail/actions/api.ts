@@ -38,7 +38,11 @@ const bookReply = z.object({
   fulfillError: z.string().nullish(),
 });
 const fulfillReply = z.object({ tracking: z.string() });
-const cancelReply = z.object({ results: z.array(z.string()) });
+const cancelReply = z.object({
+  results: z.array(z.string()),
+  /** Shopify has not finished cancelling yet. */
+  pending: z.boolean().nullish(),
+});
 const reattemptReply = z.object({ tracking: z.string(), warning: z.string().nullish() });
 
 export type Booking = Parcel & {
@@ -73,8 +77,9 @@ export function orderActionsApi(token: string, id: string) {
     book: (booking: Booking) => change('book', bookReply, booking, onceOnly()),
     fulfill: () => change('fulfill', fulfillReply, {}, onceOnly()),
     // `cancelPostex` is the server's name for cancelling the parcels, whichever courier has them.
-    cancel: (cancellation: Cancellation) =>
-      change('cancel', cancelReply, { ...cancellation, cancelPostex: true }, onceOnly()),
+    // It cancels nothing unless all of `parcels` can be.
+    cancel: (cancellation: Cancellation, parcels: string[]) =>
+      change('cancel', cancelReply, { ...cancellation, cancelPostex: true, parcels }, onceOnly()),
     reattempt: (remarks: string) => change('reattempt', reattemptReply, { remarks }, onceOnly()),
     address: (address: NewAddress) => change('address', addressReply, address),
     addressOk: () => change('address-ok', done),

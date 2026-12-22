@@ -35,10 +35,17 @@ describe('cancelling an order', () => {
     expect(asked[0]).toMatch(/cannot be undone/);
     expect(asked[0]).toMatch(/Parcel PX-1 is cancelled with PostEx first/);
     expect(asked[0]).not.toMatch(/PX-0/);
-    expect(asked[0]).toMatch(/Items go back into stock/);
+    expect(asked[0]).toMatch(/Shopify is asked to put the items back/);
     expect(asked[0]).toMatch(/customer is not emailed/);
     expect(cancel.sent).toEqual([
-      { reason: 'CUSTOMER', note: '', restock: true, notify: false, cancelPostex: true },
+      {
+        reason: 'CUSTOMER',
+        note: '',
+        restock: true,
+        notify: false,
+        cancelPostex: true,
+        parcels: ['PX-1'],
+      },
     ]);
     expect(cancel.requestIds[0]).toBeTruthy();
   });
@@ -56,7 +63,14 @@ describe('cancelling an order', () => {
 
     await waitFor(() =>
       expect(cancel.sent).toEqual([
-        { reason: 'FRAUD', note: 'Prank', restock: false, notify: true, cancelPostex: true },
+        {
+          reason: 'FRAUD',
+          note: 'Prank',
+          restock: false,
+          notify: true,
+          cancelPostex: true,
+          parcels: [],
+        },
       ]),
     );
     expect(asked[0]).toMatch(/Items do not go back into stock/);
@@ -104,7 +118,76 @@ describe('cancelling an order', () => {
     await press('Cancel #1042');
 
     expect(await screen.findByText(/Parcel PX-1 was not cancelled.*Ask PostEx/)).toBeOnTheScreen();
-    expect(asked[0]).toMatch(/Parcel PX-1 may not be cancelled/);
+    expect(asked[0]).toMatch(/Parcel PX-1 is not cancelled with the order/);
+  });
+
+  it('names each parcel with its own courier, and one that was left out', async () => {
+    const asked = answerQuestions(true);
+    const two = {
+      ...booked,
+      couriers: [
+        { id: 'postex', name: 'PostEx' },
+        { id: 'leopards', name: 'Leopards' },
+      ],
+      toCancel: [
+        { tracking: 'PX-1', courier: 'postex' },
+        { tracking: 'LE-2', courier: 'leopards' },
+      ],
+    };
+    const cancel = action('cancel', accepted, 200, cancelled);
+    await open('/order/1042/cancel', two, cancel.handler);
+
+    await press('Cancel #1042');
+
+    expect(await screen.findByText(/LE-2 was not cancelled. Ask Leopards/)).toBeOnTheScreen();
+    expect(asked[0]).toMatch(
+      /PX-1 is cancelled with PostEx first.*LE-2 is cancelled with Leopards/,
+    );
+  });
+
+  it('asks to check a parcel that has no number', async () => {
+    const asked = answerQuestions(true);
+    const cancel = action('cancel', { results: ['Shopify order cancelled'] }, 200, cancelled);
+    const numberless = { ...booked, tracking: null, pxAll: [], toCancel: [] };
+    await open('/order/1042/cancel', numberless, cancel.handler);
+
+    await press('Cancel #1042');
+
+    expect(await screen.findByText(/The booked parcel was not cancelled/)).toBeOnTheScreen();
+    expect(screen.getByText('Check this order')).toBeOnTheScreen();
+    expect(asked[0]).toMatch(/The booked parcel is not cancelled with the order/);
+  });
+
+  it('says when Shopify has not finished', async () => {
+    answerQuestions(true);
+    const slow = { results: ['Shopify is still cancelling the order'], pending: true };
+    await open('/order/1042/cancel', newOrder, action('cancel', slow).handler);
+
+    await press('Cancel #1042');
+
+    expect(await screen.findByText(/still cancelling.*do not book it meanwhile/)).toBeOnTheScreen();
+    expect(screen.getByText('Check this order')).toBeOnTheScreen();
+  });
+
+  it('says nothing about a parcel that already came back', async () => {
+    const asked = answerQuestions(true);
+    const cancel = action('cancel', { results: ['Shopify order cancelled'] }, 200, cancelled);
+    const px = { status: 'Returned', group: 'returned', amount: 4500 };
+    const returned = { ...booked, stage: 'to_fulfill', px, toCancel: [] };
+    await open('/order/1042/cancel', returned, cancel.handler);
+
+    await press('Cancel #1042');
+
+    expect(await screen.findByText('Shopify order cancelled.')).toBeOnTheScreen();
+    expect(asked[0]).not.toMatch(/[Pp]arcel/);
+  });
+
+  it('is not offered when the parcel was delivered but Shopify does not know', async () => {
+    const px = { status: 'Delivered', group: 'delivered', amount: 4500 };
+    await open('/order/1042', { ...booked, stage: 'to_fulfill', px });
+    await screen.findByText('Ayesha Khan');
+
+    expect(screen.queryByRole('button', { name: 'Cancel order' })).not.toBeOnTheScreen();
   });
 
   it('sends nothing when a parcel was booked meanwhile', async () => {

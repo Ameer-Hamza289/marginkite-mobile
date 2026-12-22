@@ -5,6 +5,7 @@ import type { Advance, NewAddress, OrderActionsApi } from './api';
 import type { Question } from './approve';
 import { check, done, type Outcome } from './outcome';
 import { autoBookingWarning, type Warning } from './warnings';
+import type { Facts } from './whatChanged';
 
 /** One thing that can be done to an order: what to ask, what to send and how to report it. */
 export type Change = {
@@ -13,6 +14,8 @@ export type Change = {
   alwaysAsk?: boolean;
   /** What else the change can set off. */
   warning?: Warning;
+  /** What it rests on besides the facts every change does. */
+  restsOn?: Facts;
   /** What to do when it failed but may have gone through; by default, to check the order. */
   ifUnclear?: string;
   send: (api: OrderActionsApi) => Promise<Outcome>;

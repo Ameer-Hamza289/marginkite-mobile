@@ -4,11 +4,11 @@ import { Button, ChoiceList, SwitchRow, TextField } from '@/shared/ui';
 
 import { ChangeForm } from '../actions/ChangeForm';
 import { useSubmit } from '../actions/useSubmit';
-import { isBeforeTheDoor } from '../figures';
 import { OrderScroll } from '../OrderScroll';
 import { type OrderContext, OrderView } from '../OrderView';
 import { Line, Section } from '../Section';
 import { type Cancellation, cancelOrder, reasons } from './changes';
+import { canCancel, parcelFacts } from './parcels';
 
 function CancelForm(context: OrderContext) {
   const { order, currency } = context;
@@ -51,8 +51,8 @@ export function CancelScreen() {
   return (
     <OrderView title="Cancel order">
       {(context) =>
-        isBeforeTheDoor(context.order.stage) ? (
-          <ChangeForm context={context} form={CancelForm} />
+        canCancel(context.order) ? (
+          <ChangeForm context={context} form={CancelForm} restsOn={parcelFacts} />
         ) : (
           <OrderScroll context={context}>
             <Line>This order can no longer be cancelled here.</Line>

@@ -83,6 +83,21 @@ describe('a failed delivery', () => {
     expect(reattempt.sent).toEqual([]);
   });
 
+  it('keeps the note when the courier does not answer the next read', async () => {
+    answerQuestions(true);
+    const reattempt = action('reattempt', reply);
+    await open('/order/1042/reattempt', failed, reattempt.handler);
+    const note = await screen.findByLabelText('Note for the rider (optional)');
+    await fireEvent.changeText(note, 'Call first');
+    store.order = { ...failed, attempt: null, trackingInfo: { error: 'PostEx did not answer' } };
+
+    await press('Send request');
+
+    expect(await screen.findByText(/Nothing was sent/)).toBeOnTheScreen();
+    expect(screen.getByLabelText('Note for the rider (optional)')).toHaveDisplayValue('Call first');
+    expect(reattempt.sent).toEqual([]);
+  });
+
   it('keeps the note when the courier refuses', async () => {
     answerQuestions(true);
     const refusal = { error: 'PostEx is not accepting a re-attempt yet' };

@@ -1,0 +1,43 @@
+import type { Facts } from '../actions/whatChanged';
+import { isBeforeTheDoor } from '../figures';
+import type { OrderDetail } from '../schemas';
+
+type Parcel = { tracking: string; courier: string };
+
+const ended = new Set(['delivered', 'returned', 'cancelled']);
+
+const courierOf = ({ courierName }: OrderDetail) => courierName || 'the courier';
+
+function named(detail: OrderDetail, id: string | null | undefined): string {
+  return detail.couriers?.find((courier) => courier.id === id)?.name ?? courierOf(detail);
+}
+
+/** The parcels the server cancels before the order. An older server does not name them itself. */
+export function parcelsToCancel(detail: OrderDetail): Parcel[] {
+  const { toCancel, pxAll } = detail;
+  const parcels = toCancel ?? (pxAll ?? []).filter(({ group }) => !ended.has(group ?? ''));
+  return parcels.flatMap(({ tracking, courier }) =>
+    tracking ? [{ tracking, courier: named(detail, courier) }] : [],
+  );
+}
+
+/** A booked parcel that may still be on its way, but that the server cannot cancel. */
+export function parcelLeftBehind(detail: OrderDetail): Parcel | null {
+  const { booked, tracking, px } = detail;
+  if (!booked || ended.has(px?.group ?? '')) return null;
+  if (parcelsToCancel(detail).some((parcel) => parcel.tracking === tracking)) return null;
+  return { tracking: tracking ?? '', courier: courierOf(detail) };
+}
+
+/** Until the customer has the parcel. After that it is a refund, which is done in Shopify. */
+export const canCancel = ({ stage, px }: OrderDetail) =>
+  isBeforeTheDoor(stage) && px?.group !== 'delivered';
+
+export const parcelFacts: Facts = {
+  'the parcels': (detail) =>
+    parcelsToCancel(detail)
+      .map(({ tracking }) => tracking)
+      .sort()
+      .join(' '),
+  'the parcel status': ({ px }) => ended.has(px?.group ?? '') && px?.group,
+};

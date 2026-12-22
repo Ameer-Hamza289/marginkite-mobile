@@ -10,7 +10,11 @@ export function SwitchRow({ label, value, onChange }: Props) {
   return (
     <View style={styles.row}>
       {/* The switch itself carries the label, so it is not read twice. */}
-      <Text accessible={false} style={[styles.label, { color: colors.text }]}>
+      <Text
+        accessible={false}
+        importantForAccessibility="no"
+        style={[styles.label, { color: colors.text }]}
+      >
         {label}
       </Text>
       <Switch

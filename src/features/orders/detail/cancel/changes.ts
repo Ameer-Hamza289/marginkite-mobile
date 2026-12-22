@@ -1,8 +1,9 @@
 import { money } from '@/shared/format';
 
 import type { Change } from '../actions/changes';
-import { check, done } from '../actions/outcome';
+import { check, done, type Outcome } from '../actions/outcome';
 import type { OrderDetail } from '../schemas';
+import { parcelFacts, parcelLeftBehind, parcelsToCancel } from './parcels';
 
 /** Shopify's reasons, in the words of the web dashboard. */
 export const reasons = [
@@ -21,26 +22,50 @@ export type Cancellation = {
   notify: boolean;
 };
 
-const courierOf = ({ courierName }: OrderDetail) => courierName || 'the courier';
-
-const isWithCourier = ({ group }: { group?: string | null }) =>
-  group === 'transit' || group === 'unbooked';
-
-/** The parcels the server cancels before the order. An older server does not name them itself. */
-const parcelsToCancel = ({ toCancel, pxAll }: OrderDetail): string[] =>
-  (toCancel ?? (pxAll ?? []).filter(isWithCourier)).flatMap(({ tracking }) => tracking ?? []);
+const inWords = ({ tracking, courier }: { tracking: string; courier: string }) =>
+  `Parcel ${tracking} is cancelled with ${courier} first.`;
 
 /** What happens to the parcels, if there are any. */
-function aboutParcels(detail: OrderDetail): string | null {
+function aboutParcels(detail: OrderDetail): string[] {
   const parcels = parcelsToCancel(detail);
-  const courier = courierOf(detail);
-  if (parcels.length) {
-    const which =
-      parcels.length === 1 ? `Parcel ${parcels[0]} is` : `Parcels ${parcels.join(', ')} are`;
-    return `${which} cancelled with ${courier} first. If ${courier} refuses, for example because it was picked up, the order stays open.`;
-  }
-  if (!detail.booked) return null;
-  return `Parcel ${detail.tracking ?? ''} may not be cancelled with the order, as ${courier} does not list it. You may have to cancel it with ${courier} yourself.`;
+  const left = parcelLeftBehind(detail);
+  return [
+    ...parcels.map(inWords),
+    ...(parcels.length
+      ? ['If the courier refuses, for example because it was picked up, the order stays open.']
+      : []),
+    ...(left
+      ? [
+          `${nameOf(left)} is not cancelled with the order. Cancel it with ${left.courier} yourself.`,
+        ]
+      : []),
+  ];
+}
+
+/** Orders booked before MarginKite, or elsewhere, can lack a number. */
+const nameOf = ({ tracking }: { tracking: string }) =>
+  tracking ? `Parcel ${tracking}` : 'The booked parcel';
+
+/** Shopify decides what it can still put back once an order is fulfilled. */
+function aboutStock({ fulfilled }: OrderDetail, restock: boolean): string {
+  if (!restock) return 'Items do not go back into stock.';
+  if (!fulfilled) return 'Items go back into stock.';
+  return 'Shopify is asked to put the items back in stock. Check that it did, as the order was already fulfilled.';
+}
+
+/** What to report, and whether the person still has something to do. */
+function outcomeOf(detail: OrderDetail, results: string[], pending: boolean): Outcome {
+  const { name } = detail.order;
+  const report = results.length ? `${results.join('. ')}.` : `${name} was already cancelled.`;
+  const left = [parcelLeftBehind(detail), ...parcelsToCancel(detail)].filter(
+    (parcel) =>
+      parcel && !(parcel.tracking && results.some((line) => line.includes(parcel.tracking))),
+  );
+  const toDo = left.map(
+    (parcel) => parcel && `${nameOf(parcel)} was not cancelled. Ask ${parcel.courier} to stop it.`,
+  );
+  if (pending) toDo.push('Look again in a minute, and do not book it meanwhile.');
+  return toDo.length ? check([report, ...toDo].join(' ')) : done(report);
 }
 
 function aboutMoney({ order }: OrderDetail, currency: string): string | null {
@@ -57,8 +82,8 @@ export function cancelOrder(
   const { restock, notify } = cancellation;
   const text = [
     'This cannot be undone.',
-    aboutParcels(detail),
-    `${restock ? 'Items go back into stock.' : 'Items do not go back into stock.'} The customer is ${notify ? '' : 'not '}emailed.`,
+    aboutParcels(detail).join(' '),
+    `${aboutStock(detail, restock)} The customer is ${notify ? '' : 'not '}emailed.`,
     aboutMoney(detail, currency),
   ];
 
@@ -72,13 +97,11 @@ export function cancelOrder(
     },
     alwaysAsk: true,
     ifUnclear: 'Check the parcel and the order before you try again: one may be cancelled already.',
+    restsOn: parcelFacts,
     send: async (api) => {
-      const { results } = await api.cancel(cancellation);
-      const report = results.length ? `${results.join('. ')}.` : `${name} was already cancelled.`;
-      const { tracking } = detail;
-      if (!tracking || results.some((line) => line.includes(tracking))) return done(report);
-      const courier = courierOf(detail);
-      return check(`${report} Parcel ${tracking} was not cancelled. Ask ${courier} to stop it.`);
+      const parcels = parcelsToCancel(detail).map(({ tracking }) => tracking);
+      const { results, pending } = await api.cancel(cancellation, parcels);
+      return outcomeOf(detail, results, Boolean(pending));
     },
   };
 }

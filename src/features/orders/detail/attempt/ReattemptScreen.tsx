@@ -7,7 +7,7 @@ import { useSubmit } from '../actions/useSubmit';
 import { OrderScroll } from '../OrderScroll';
 import { type OrderContext, OrderView } from '../OrderView';
 import { Line, Section } from '../Section';
-import { askToDeliverAgain, canAskAgain } from './changes';
+import { askToDeliverAgain, attemptFacts, canAskAgain } from './changes';
 
 function ReattemptForm(context: OrderContext) {
   const { order, currency } = context;
@@ -39,18 +39,20 @@ function ReattemptForm(context: OrderContext) {
   );
 }
 
-export function ReattemptScreen() {
+function Reattempt(context: OrderContext) {
+  // Decided once: a courier that does not answer the next read must not wipe the note being typed.
+  const [isPossible] = useState(() => canAskAgain(context.order));
+
+  if (isPossible) {
+    return <ChangeForm context={context} form={ReattemptForm} restsOn={attemptFacts} />;
+  }
   return (
-    <OrderView title="Deliver again">
-      {(context) =>
-        canAskAgain(context.order) ? (
-          <ChangeForm context={context} form={ReattemptForm} />
-        ) : (
-          <OrderScroll context={context}>
-            <Line>The courier takes no request for this parcel now.</Line>
-          </OrderScroll>
-        )
-      }
-    </OrderView>
+    <OrderScroll context={context}>
+      <Line>The courier takes no request for this parcel now.</Line>
+    </OrderScroll>
   );
+}
+
+export function ReattemptScreen() {
+  return <OrderView title="Deliver again">{(context) => <Reattempt {...context} />}</OrderView>;
 }
