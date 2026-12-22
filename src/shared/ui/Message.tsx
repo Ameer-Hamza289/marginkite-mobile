@@ -1,7 +1,9 @@
 import type { ReactNode } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { ScrollView, StyleSheet, Text } from 'react-native';
 
 import { fontSize, spacing, useColors } from '@/shared/theme';
+
+import { useAnnounce } from './useAnnounce';
 
 type Props = {
   title: string;
@@ -14,9 +16,10 @@ type Props = {
 /** The centred block shared by the empty and error states. */
 export function Message({ title, message, announce, children }: Props) {
   const colors = useColors();
+  useAnnounce(announce ? message : undefined);
 
   return (
-    <View style={styles.block}>
+    <ScrollView contentContainerStyle={styles.block}>
       <Text accessibilityRole="header" style={[styles.title, { color: colors.text }]}>
         {title}
       </Text>
@@ -27,13 +30,13 @@ export function Message({ title, message, announce, children }: Props) {
         {message}
       </Text>
       {children}
-    </View>
+    </ScrollView>
   );
 }
 
 const styles = StyleSheet.create({
   block: {
-    flex: 1,
+    flexGrow: 1,
     alignItems: 'center',
     justifyContent: 'center',
     padding: spacing.xl,

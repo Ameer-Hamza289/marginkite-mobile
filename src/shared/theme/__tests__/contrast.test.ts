@@ -33,4 +33,9 @@ describe.each([
   it.each(pairs)('%s is readable on %s', (foreground, background) => {
     expect(contrast(colors[foreground], colors[background])).toBeGreaterThanOrEqual(4.5);
   });
+
+  // WCAG 1.4.11: the outline is what shows where a field is.
+  it.each(['surface', 'background'] as const)('an input outline is visible on %s', (behind) => {
+    expect(contrast(colors.inputBorder, colors[behind])).toBeGreaterThanOrEqual(3);
+  });
 });
