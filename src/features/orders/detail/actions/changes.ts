@@ -4,23 +4,25 @@ import type { OrderDetail } from '../schemas';
 import type { Advance, NewAddress, OrderActionsApi } from './api';
 import type { Question } from './approve';
 import { check, done, type Outcome } from './outcome';
+import { autoBookingWarning, type Warning } from './warnings';
 
 /** One thing that can be done to an order: what to ask, what to send and how to report it. */
 export type Change = {
   question: Question;
-  /** Always ask. Otherwise the question is only asked when auto-booking could act on the change. */
+  /** Always ask. Otherwise the question is only asked when the warning has something to say. */
   alwaysAsk?: boolean;
-  /** The change can leave the order free for auto-booking to pick up. */
-  mayAutoBook?: boolean;
+  /** What else the change can set off. */
+  warning?: Warning;
   send: (api: OrderActionsApi) => Promise<Outcome>;
 };
 
 // Money and address changes also lift the hold that kept a confirmed order from being booked.
-const freesForBooking = ({ confirmed, booked }: OrderDetail) => Boolean(confirmed && !booked);
+const warningOnceFree = ({ confirmed, booked }: OrderDetail) =>
+  confirmed && !booked ? autoBookingWarning : undefined;
 
 export const confirmOrder = ({ order }: OrderDetail): Change => ({
   question: { title: `Confirm ${order.name}?`, text: '', yes: 'Confirm' },
-  mayAutoBook: true,
+  warning: autoBookingWarning,
   send: async (api) => {
     await api.confirm(true);
     return done(`${order.name} is confirmed.`);
@@ -37,7 +39,7 @@ export const undoConfirmation = ({ order }: OrderDetail): Change => ({
 
 export const acceptAddress = (detail: OrderDetail): Change => ({
   question: { title: `Is the address of ${detail.order.name} fine?`, text: '', yes: 'It is fine' },
-  mayAutoBook: freesForBooking(detail),
+  warning: warningOnceFree(detail),
   send: async (api) => {
     await api.addressOk();
     return done('The address is marked as fine.');
@@ -46,7 +48,7 @@ export const acceptAddress = (detail: OrderDetail): Change => ({
 
 export const saveAddress = (detail: OrderDetail, address: NewAddress): Change => ({
   question: { title: `Save this address for ${detail.order.name}?`, text: '', yes: 'Save' },
-  mayAutoBook: freesForBooking(detail),
+  warning: warningOnceFree(detail),
   send: async (api) => {
     const { check: looks } = await api.address(address);
     if (!looks || looks.ok) return done('Address saved in Shopify.');
@@ -83,7 +85,7 @@ export function recordAdvance(detail: OrderDetail, advance: Advance, currency: s
       yes: 'Record payment',
     },
     alwaysAsk: true,
-    mayAutoBook: freesForBooking(detail),
+    warning: warningOnceFree(detail),
     send: async (api) => {
       const { outstanding: unpaid, codFix } = await api.advance(advance);
       const text = `${inWords(advance.amount)} recorded. ${inWords(unpaid)} left to collect.`;

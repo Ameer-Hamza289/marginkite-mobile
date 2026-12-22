@@ -14,8 +14,9 @@ export const ordersApi = {
       token,
       timeoutMs: LIST_TIMEOUT_MS,
     }),
-  detail: (token: string, id: string) =>
-    request(`/api/ops/orders/${id}`, {
+  /** One order, with its booking prepared for `courier` or, without one, for the server's choice. */
+  detail: (token: string, id: string, courier?: string) =>
+    request(`/api/ops/orders/${id}${courier ? `?courier=${encodeURIComponent(courier)}` : ''}`, {
       schema: detailReply,
       token,
       timeoutMs: LIST_TIMEOUT_MS,

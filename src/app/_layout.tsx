@@ -17,6 +17,7 @@ function Navigator() {
         <Stack.Screen name="order/[id]/tracking" />
         <Stack.Screen name="order/[id]/advance" />
         <Stack.Screen name="order/[id]/address" />
+        <Stack.Screen name="order/[id]/book" />
       </Stack.Protected>
       <Stack.Protected guard={!signedIn}>
         <Stack.Screen name="login" />

@@ -7,6 +7,7 @@ const facts: Record<string, (detail: OrderDetail) => unknown> = {
   'the unpaid amount': ({ order }) => order.outstanding,
   'the parcel': (detail) => detail.tracking ?? null,
   'the amount to collect': ({ codFix }) => (codFix ? `${codFix.parcel} ${codFix.due}` : null),
+  'the customer': ({ order: { address } }) => `${address.name ?? ''}\n${address.phone ?? ''}`,
   'the address': ({ order: { address } }) =>
     [address.address1, address.address2, address.city].map((part) => part ?? '').join('\n'),
 };

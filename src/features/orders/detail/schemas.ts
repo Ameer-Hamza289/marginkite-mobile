@@ -1,5 +1,7 @@
 import { z } from 'zod';
 
+import { bookingDraft, couriersReply } from './booking/schemas';
+
 const text = z.string().nullish();
 const amount = z.number().nullish();
 
@@ -52,6 +54,11 @@ export const detailReply = z.object({
   confirmed: z.boolean().nullish(),
   /** The server's check of the address; null once it no longer matters. */
   address: z.object({ ok: z.boolean(), reasons: z.array(z.string()) }).nullish(),
+  couriers: couriersReply.nullish(),
+  /** The booking form as the server filled it in; null once a parcel is booked. */
+  draft: bookingDraft.nullish(),
+  /** Every parcel the couriers know for this order, cancelled ones too. */
+  pxAll: z.array(z.object({ group: text })).nullish(),
   /** Set while a booked parcel collects something other than what is unpaid. */
   codFix: codFix.nullish(),
   flags: z.array(z.object({ tone: z.string(), text: z.string() })),

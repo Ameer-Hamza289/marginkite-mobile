@@ -3,6 +3,8 @@ import { z } from 'zod';
 
 import { request } from '@/shared/api';
 
+import type { Parcel } from '../booking/fields';
+
 // Rebooking talks to Shopify and the courier several times. Giving up early would hide a real outcome.
 const ACTION_TIMEOUT_MS = 90_000;
 
@@ -28,6 +30,20 @@ const serviceReply = z.object({
  */
 const onceOnly = () => ({ 'Idempotency-Key': randomUUID() });
 
+const bookReply = z.object({
+  tracking: z.string(),
+  courierName: z.string(),
+  fulfilled: z.boolean(),
+  fulfillError: z.string().nullish(),
+});
+const fulfillReply = z.object({ tracking: z.string() });
+
+export type Booking = Parcel & {
+  courier: string;
+  cityConfirmed: true;
+  /** What the rider collects. */
+  invoicePayment: number;
+};
 export type Advance = { amount: number; method: string };
 export type NewAddress = { address1: string; address2: string; city: string };
 
@@ -51,6 +67,8 @@ export function orderActionsApi(token: string, id: string) {
     confirm: (on: boolean) => change('confirm', done, { on }),
     advance: (advance: Advance) => change('advance', advanceReply, advance, onceOnly()),
     rebook: () => change('rebook', rebookReply, {}, onceOnly()),
+    book: (booking: Booking) => change('book', bookReply, booking),
+    fulfill: () => change('fulfill', fulfillReply),
     address: (address: NewAddress) => change('address', addressReply, address),
     addressOk: () => change('address-ok', done),
   };

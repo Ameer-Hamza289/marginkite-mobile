@@ -13,7 +13,6 @@ import type { OrderDetail } from '../schemas';
 import { orderKey, useReadOrder } from '../useOrder';
 import { orderActionsApi } from './api';
 import { approve } from './approve';
-import { autoBookingWarning } from './autoBooking';
 import type { Change } from './changes';
 import { notDone, type Outcome, outcomeOfFailure } from './outcome';
 import { useReportOutcome } from './useOutcome';
@@ -22,10 +21,10 @@ import { whatChanged } from './whatChanged';
 const changeKey = (storeId: string, id: string) => ['order-change', storeId, id];
 
 /** Whether the person agrees, asking only when there is something to say. */
-async function isApproved({ question, alwaysAsk, mayAutoBook }: Change, token: string) {
-  const warning = mayAutoBook ? await autoBookingWarning(token) : null;
-  if (!alwaysAsk && !warning) return true;
-  return approve({ ...question, text: [question.text, warning].filter(Boolean).join('\n\n') });
+async function isApproved({ question, alwaysAsk, warning }: Change, token: string) {
+  const alsoSay = await warning?.(token);
+  if (!alwaysAsk && !alsoSay) return true;
+  return approve({ ...question, text: [question.text, alsoSay].filter(Boolean).join('\n\n') });
 }
 
 /** Reads the order again; an outcome means it is not safe to go on. */
