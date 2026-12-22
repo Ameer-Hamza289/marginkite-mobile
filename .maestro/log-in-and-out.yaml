@@ -1,13 +1,7 @@
 # A wrong password is refused, the right one opens the store, and logging out closes it.
 appId: com.marginkite.app
 ---
-- launchApp:
-    clearState: true
-    clearKeychain: true
-- extendedWaitUntil:
-    visible:
-      id: screen-title-marginkite
-    timeout: 60000
+- runFlow: shared/start-fresh.yaml
 - tapOn:
     id: email
 - inputText: sana@example.com

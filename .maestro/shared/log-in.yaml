@@ -1,13 +1,7 @@
 # Opens the app afresh and logs in, which also resets the fake server's orders.
 appId: com.marginkite.app
 ---
-- launchApp:
-    clearState: true
-    clearKeychain: true
-- extendedWaitUntil:
-    visible:
-      id: screen-title-marginkite
-    timeout: 60000
+- runFlow: start-fresh.yaml
 - tapOn:
     id: email
 - inputText: sana@example.com

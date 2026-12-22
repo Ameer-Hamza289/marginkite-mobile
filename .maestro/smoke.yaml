@@ -2,13 +2,7 @@
 # The screenshots are how a reviewer sees the app.
 appId: com.marginkite.app
 ---
-- launchApp:
-    clearState: true
-    clearKeychain: true
-- extendedWaitUntil:
-    visible:
-      id: screen-title-marginkite
-    timeout: 60000
+- runFlow: shared/start-fresh.yaml
 - takeScreenshot: ${SCHEME}-login
 - tapOn:
     id: log-in
