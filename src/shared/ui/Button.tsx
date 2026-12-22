@@ -12,6 +12,9 @@ type Props = {
   /** The action is running: shows a spinner and ignores further presses. */
   loading?: boolean;
   testID?: string;
+  /** Read by screen readers instead of the label. */
+  accessibilityLabel?: string;
+  selected?: boolean;
 };
 
 function appearance(variant: Variant, colors: Colors) {
@@ -20,7 +23,8 @@ function appearance(variant: Variant, colors: Colors) {
   return { fill: colors.brand, text: colors.onBrand };
 }
 
-export function Button({ label, onPress, variant = 'primary', disabled, loading, testID }: Props) {
+export function Button(props: Props) {
+  const { label, onPress, variant = 'primary', disabled, loading, selected, testID } = props;
   const colors = useColors();
   const { fill, text } = appearance(variant, colors);
   const inactive = Boolean(disabled || loading);
@@ -28,8 +32,8 @@ export function Button({ label, onPress, variant = 'primary', disabled, loading,
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={label}
-      accessibilityState={{ disabled: inactive, busy: Boolean(loading) }}
+      accessibilityLabel={props.accessibilityLabel ?? label}
+      accessibilityState={{ disabled: inactive, busy: Boolean(loading), selected }}
       disabled={inactive}
       onPress={onPress}
       testID={testID}

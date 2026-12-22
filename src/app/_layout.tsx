@@ -1,11 +1,31 @@
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 
+import { SessionProvider, useSession } from '@/features/auth';
+import { LoadingState } from '@/shared/ui';
+
+function Navigator() {
+  const { state } = useSession();
+  if (state.status === 'restoring') return <LoadingState label="Starting MarginKite" />;
+  const signedIn = state.status === 'signedIn';
+
+  return (
+    <Stack screenOptions={{ headerShown: false }}>
+      <Stack.Protected guard={signedIn}>
+        <Stack.Screen name="(tabs)" />
+      </Stack.Protected>
+      <Stack.Protected guard={!signedIn}>
+        <Stack.Screen name="login" />
+      </Stack.Protected>
+    </Stack>
+  );
+}
+
 export default function RootLayout() {
   return (
-    <>
+    <SessionProvider>
       <StatusBar style="auto" />
-      <Stack screenOptions={{ headerShown: false }} />
-    </>
+      <Navigator />
+    </SessionProvider>
   );
 }
