@@ -4,6 +4,7 @@ import { z } from 'zod';
 import { request } from '@/shared/api';
 
 import type { Parcel } from '../booking/fields';
+import type { Cancellation } from '../cancel/changes';
 
 // Rebooking talks to Shopify and the courier several times. Giving up early would hide a real outcome.
 const ACTION_TIMEOUT_MS = 90_000;
@@ -37,6 +38,8 @@ const bookReply = z.object({
   fulfillError: z.string().nullish(),
 });
 const fulfillReply = z.object({ tracking: z.string() });
+const cancelReply = z.object({ results: z.array(z.string()) });
+const reattemptReply = z.object({ tracking: z.string(), warning: z.string().nullish() });
 
 export type Booking = Parcel & {
   courier: string;
@@ -69,6 +72,10 @@ export function orderActionsApi(token: string, id: string) {
     rebook: () => change('rebook', rebookReply, {}, onceOnly()),
     book: (booking: Booking) => change('book', bookReply, booking, onceOnly()),
     fulfill: () => change('fulfill', fulfillReply, {}, onceOnly()),
+    // `cancelPostex` is the server's name for cancelling the parcels, whichever courier has them.
+    cancel: (cancellation: Cancellation) =>
+      change('cancel', cancelReply, { ...cancellation, cancelPostex: true }, onceOnly()),
+    reattempt: (remarks: string) => change('reattempt', reattemptReply, { remarks }, onceOnly()),
     address: (address: NewAddress) => change('address', addressReply, address),
     addressOk: () => change('address-ok', done),
   };

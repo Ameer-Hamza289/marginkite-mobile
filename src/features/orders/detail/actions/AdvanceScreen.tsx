@@ -1,7 +1,7 @@
 import { useState } from 'react';
 
 import { money } from '@/shared/format';
-import { Button, FigureRow, TextField } from '@/shared/ui';
+import { Button, ChoiceList, FigureRow, TextField } from '@/shared/ui';
 
 import { type OrderContext, OrderView } from '../OrderView';
 import { OrderScroll } from '../OrderScroll';
@@ -12,31 +12,16 @@ import { recordAdvance } from './changes';
 import { useSubmit } from './useSubmit';
 
 // The names the server knows; it files anything else under "Other".
-const methods = ['Bank transfer', 'Easypaisa', 'JazzCash', 'Raast', 'Cash', 'Other'];
-
-function MethodPicker({ chosen, onChoose }: { chosen: string; onChoose: (name: string) => void }) {
-  return (
-    <Section title="Paid by">
-      {methods.map((name) => (
-        <Button
-          key={name}
-          label={name === chosen ? `✓ ${name}` : name}
-          accessibilityLabel={name}
-          variant="secondary"
-          selected={name === chosen}
-          onPress={() => onChoose(name)}
-        />
-      ))}
-    </Section>
-  );
-}
+const methods = ['Bank transfer', 'Easypaisa', 'JazzCash', 'Raast', 'Cash', 'Other'].map(
+  (name) => ({ id: name, name }),
+);
 
 function AdvanceForm(context: OrderContext) {
   const { order, currency } = context;
   const { outstanding } = order.order;
   const unpaid = money(outstanding, currency);
   const [typed, setTyped] = useState(() => String(order.codFix?.paidAhead ?? ''));
-  const [method, setMethod] = useState(methods[0]!);
+  const [method, setMethod] = useState('Bank transfer');
   const [problem, setProblem] = useState<string>();
   const { submit, busy, disabled } = useSubmit(context);
 
@@ -60,7 +45,9 @@ function AdvanceForm(context: OrderContext) {
           error={problem}
         />
       </Section>
-      <MethodPicker chosen={method} onChoose={setMethod} />
+      <Section title="Paid by">
+        <ChoiceList choices={methods} chosen={method} onChoose={setMethod} />
+      </Section>
       <Button label="Record payment" loading={busy} disabled={disabled} onPress={record} />
     </>
   );

@@ -45,6 +45,21 @@ const codFix = z.object({
   paidAhead: amount,
 });
 
+const attempt = z.object({
+  label: z.string(),
+  at: text,
+  count: z.number(),
+  /** Nothing has been done about it yet. */
+  open: z.boolean(),
+  /** The courier takes a request to deliver again now. */
+  canAdvise: z.boolean(),
+  courier: text,
+  /** When PostEx starts the return by itself. */
+  returnBy: text,
+  /** The request already sent. */
+  advice: z.object({ at: z.string() }).nullish(),
+});
+
 export const detailReply = z.object({
   storeId: z.string().optional(),
   order,
@@ -58,7 +73,9 @@ export const detailReply = z.object({
   /** The booking form as the server filled it in; null once a parcel is booked. */
   draft: bookingDraft.nullish(),
   /** Every parcel the couriers know for this order, cancelled ones too. */
-  pxAll: z.array(z.object({ group: text })).nullish(),
+  pxAll: z.array(z.object({ tracking: text, group: text })).nullish(),
+  /** The last time the rider came back with the parcel. */
+  attempt: attempt.nullish(),
   /** Set while a booked parcel collects something other than what is unpaid. */
   codFix: codFix.nullish(),
   flags: z.array(z.object({ tone: z.string(), text: z.string() })),

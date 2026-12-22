@@ -6,6 +6,10 @@ const facts: Record<string, (detail: OrderDetail) => unknown> = {
   'the total': ({ order }) => order.total,
   'the unpaid amount': ({ order }) => order.outstanding,
   'the parcel': (detail) => detail.tracking ?? null,
+  'the parcels': ({ pxAll }) =>
+    (pxAll ?? []).map(({ tracking, group }) => `${tracking ?? ''} ${group ?? ''}`).join('\n'),
+  'the failed delivery': ({ attempt }) =>
+    attempt ? `${attempt.at ?? ''} ${attempt.canAdvise} ${attempt.advice?.at ?? ''}` : null,
   'the amount to collect': ({ codFix }) => (codFix ? `${codFix.parcel} ${codFix.due}` : null),
   'the items': ({ order }) =>
     order.lines.map(({ title, variant, qty }) => `${qty} ${title} ${variant ?? ''}`).join('\n'),
