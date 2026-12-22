@@ -1,0 +1,66 @@
+# Builds the Android app that people install. Started by hand; docs/releasing.md says how.
+name: Release
+
+on:
+  workflow_dispatch:
+  # A change to the release build is tried with a throwaway key, and nothing is kept.
+  pull_request:
+    paths:
+      - .github/workflows/release.yml
+      - scripts/release/**
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
+
+jobs:
+  android:
+    # Only what was merged is released.
+    if: github.event_name == 'pull_request' || github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 17
+      # No cache, so that a release is built from its sources alone.
+      - uses: gradle/actions/setup-gradle@v6
+        with:
+          cache-disabled: true
+      - run: npm ci --no-audit --no-fund
+      - run: npx expo prebuild --platform android
+      - name: Make a throwaway key
+        if: github.event_name == 'pull_request'
+        run: scripts/release/throwaway-key.sh
+      - name: Unpack the release key
+        if: github.event_name == 'workflow_dispatch'
+        env:
+          KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+        run: scripts/release/unpack-key.sh
+      # The store refuses a build whose number is not higher than the last one.
+      - name: Build
+        working-directory: android
+        run: ./gradlew assembleRelease bundleRelease -Pandroid.injected.version.code=${{ github.run_number }}
+      - name: Check what was built
+        run: scripts/release/check-android.sh ${{ github.run_number }}
+      - uses: actions/upload-artifact@v7
+        if: github.event_name == 'workflow_dispatch'
+        with:
+          name: marginkite-android-${{ github.run_number }}
+          path: |
+            android/app/build/outputs/apk/release/app-release.apk
+            android/app/build/outputs/bundle/release/app-release.aab
+          if-no-files-found: error
+          retention-days: 14
+      - name: Remove the key
+        if: always()
+        run: rm -f "$RUNNER_TEMP/release.keystore" ~/.gradle/gradle.properties
