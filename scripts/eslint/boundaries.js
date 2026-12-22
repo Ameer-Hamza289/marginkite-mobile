@@ -37,7 +37,8 @@ function create(context) {
   function check(source) {
     if (typeof source?.value !== 'string') return;
     const target = resolveImport(source.value, fromFile);
-    if (!target) return;
+    // Packages and helpers outside src (such as tests/support) have no layer to protect.
+    if (!target?.startsWith(src + path.sep)) return;
     const message = problem(place(fromFile), place(target));
     if (message) context.report({ node: source, message });
   }

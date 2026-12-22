@@ -1,21 +1,22 @@
-import { fireEvent, renderRouter, screen } from 'expo-router/testing-library';
+import { savedItems } from './support/secureStore';
+import { fireEvent, openApp, screen } from './support/app';
+import { get, me, reply, server } from './support/server';
 
 describe('tabs', () => {
-  it('opens on Home', async () => {
-    await renderRouter('./src/app');
-
-    expect(screen.getByRole('header', { name: 'Home' })).toBeOnTheScreen();
+  beforeEach(() => {
+    savedItems.set('marginkite.session', 'tok-1');
+    server.use(get('/api/me', reply(me)));
   });
 
   it.each([
-    ['tab-orders', 'Orders', '/orders'],
-    ['tab-account', 'Account', '/account'],
+    ['tab-orders', 'orders', '/orders'],
+    ['tab-account', 'account', '/account'],
   ])('opens the screen of %s', async (testId, title, path) => {
-    const router = await renderRouter('./src/app');
+    const router = await openApp();
 
-    await fireEvent.press(screen.getByTestId(testId));
+    await fireEvent.press(await screen.findByTestId(testId));
 
-    expect(screen.getByRole('header', { name: title })).toBeOnTheScreen();
+    expect(screen.getByTestId(`screen-title-${title}`)).toBeOnTheScreen();
     expect(router.getPathname()).toBe(path);
   });
 });

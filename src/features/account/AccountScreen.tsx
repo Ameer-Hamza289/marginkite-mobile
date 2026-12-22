@@ -1,9 +1,30 @@
-import { EmptyState, Screen } from '@/shared/ui';
+import Constants from 'expo-constants';
+import { ScrollView, StyleSheet, Text } from 'react-native';
+
+import { useSession } from '@/features/auth';
+import { fontSize, spacing, useColors } from '@/shared/theme';
+import { Button, Screen } from '@/shared/ui';
+
+import { AccountDetails } from './AccountDetails';
 
 export function AccountScreen() {
+  const colors = useColors();
+  const { signOut } = useSession();
+
   return (
     <Screen title="Account">
-      <EmptyState title="Not signed in" message="Signing in arrives in the next update." />
+      <ScrollView contentContainerStyle={styles.content}>
+        <AccountDetails />
+        <Button label="Log out" variant="secondary" onPress={signOut} />
+        <Text style={[styles.version, { color: colors.textMuted }]}>
+          Version {Constants.expoConfig?.version}
+        </Text>
+      </ScrollView>
     </Screen>
   );
 }
+
+const styles = StyleSheet.create({
+  content: { flexGrow: 1, padding: spacing.lg, gap: spacing.md },
+  version: { fontSize: fontSize.label, textAlign: 'center' },
+});

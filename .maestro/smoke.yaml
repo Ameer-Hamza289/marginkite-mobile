@@ -1,20 +1,16 @@
-# The built app starts and every tab opens its own screen. The screenshots are how a reviewer sees the app.
+# The built app starts, shows the login screen and checks the form. It never sends anything to a server.
+# The screenshots are how a reviewer sees the app.
 appId: com.marginkite.app
 ---
 - launchApp:
     clearState: true
+    clearKeychain: true
 - extendedWaitUntil:
     visible:
-      id: screen-title-home
+      id: screen-title-marginkite
     timeout: 60000
-- takeScreenshot: ${SCHEME}-home
+- takeScreenshot: ${SCHEME}-login
 - tapOn:
-    id: tab-orders
-- assertVisible:
-    id: screen-title-orders
-- takeScreenshot: ${SCHEME}-orders
-- tapOn:
-    id: tab-account
-- assertVisible:
-    id: screen-title-account
-- takeScreenshot: ${SCHEME}-account
+    id: log-in
+- assertVisible: Enter your email and password.
+- takeScreenshot: ${SCHEME}-login-empty

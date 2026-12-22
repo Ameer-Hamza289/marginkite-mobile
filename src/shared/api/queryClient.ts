@@ -1,0 +1,27 @@
+import { MutationCache, QueryCache, QueryClient } from '@tanstack/react-query';
+
+import { ApiError } from './errors';
+
+export const queryDefaults = { retryDelay: 1000 };
+
+const worthRetrying = new Set(['network', 'timeout', 'server']);
+
+/** Reads are retried twice when trying again could help. Changes are never retried. */
+export function createQueryClient(onUnauthorized: () => void) {
+  const onError = (error: Error) => {
+    if (error instanceof ApiError && error.kind === 'unauthorized') onUnauthorized();
+  };
+
+  return new QueryClient({
+    queryCache: new QueryCache({ onError }),
+    mutationCache: new MutationCache({ onError }),
+    defaultOptions: {
+      queries: {
+        retry: (failures, error) =>
+          failures < 2 && error instanceof ApiError && worthRetrying.has(error.kind),
+        retryDelay: () => queryDefaults.retryDelay,
+      },
+      mutations: { retry: false },
+    },
+  });
+}

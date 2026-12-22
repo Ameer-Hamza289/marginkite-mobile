@@ -1,14 +1,18 @@
-import { renderRouter, screen } from 'expo-router/testing-library';
+import { openApp, screen } from './support/app';
+import { savedItems } from './support/secureStore';
+import { get, me, reply, server } from './support/server';
+
+const hidden = { includeHiddenElements: true };
 
 describe('tab icons', () => {
   it('gives every tab a picture, filled for the open one', async () => {
-    await renderRouter('./src/app', { initialUrl: '/' });
+    savedItems.set('marginkite.session', 'tok-1');
+    server.use(get('/api/me', reply(me)));
 
-    expect(screen.getByTestId('tab-icon-home', { includeHiddenElements: true })).toBeOnTheScreen();
-    for (const name of ['receipt-outline', 'person-circle-outline']) {
-      expect(
-        screen.getByTestId(`tab-icon-${name}`, { includeHiddenElements: true }),
-      ).toBeOnTheScreen();
+    await openApp('/');
+
+    for (const name of ['home', 'receipt-outline', 'person-circle-outline']) {
+      expect(await screen.findByTestId(`tab-icon-${name}`, hidden)).toBeOnTheScreen();
     }
   });
 });

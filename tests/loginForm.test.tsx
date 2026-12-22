@@ -1,0 +1,23 @@
+import { AccessibilityInfo, TextInput } from 'react-native';
+
+import { fireEvent, openApp, screen } from './support/app';
+
+describe('the login form', () => {
+  it('reads its error out to a screen reader', async () => {
+    const announce = jest.spyOn(AccessibilityInfo, 'announceForAccessibility');
+    await openApp();
+
+    await fireEvent.press(await screen.findByRole('button', { name: 'Log in' }));
+
+    expect(announce).toHaveBeenCalledWith('Enter your email and password.');
+  });
+
+  it('moves on to the password from the keyboard', async () => {
+    const focus = jest.spyOn(TextInput.prototype as unknown as { focus: () => void }, 'focus');
+    await openApp();
+
+    await fireEvent(await screen.findByLabelText('Email'), 'submitEditing');
+
+    expect(focus).toHaveBeenCalled();
+  });
+});

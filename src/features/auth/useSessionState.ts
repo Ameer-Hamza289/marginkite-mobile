@@ -1,0 +1,39 @@
+import { useCallback, useEffect, useRef, useState } from 'react';
+
+import { tokenStore } from '@/shared/session';
+
+export type SessionState =
+  | { status: 'restoring' }
+  | { status: 'signedOut'; notice?: string }
+  | { status: 'signedIn'; token: string };
+
+/** Who is signed in, kept in step with the token saved on the phone. */
+export function useSessionState() {
+  const [state, setState] = useState<SessionState>({ status: 'restoring' });
+  const current = useRef<string | null>(null);
+
+  useEffect(() => {
+    void tokenStore.read().then((token) => {
+      current.current = token;
+      setState(token ? { status: 'signedIn', token } : { status: 'signedOut' });
+    });
+  }, []);
+
+  const start = useCallback(async (token: string) => {
+    await tokenStore.save(token);
+    current.current = token;
+    setState({ status: 'signedIn', token });
+  }, []);
+
+  /** Ends that session only: news about an earlier one must not log out the present one. */
+  const end = useCallback((token: string, notice?: string) => {
+    if (current.current !== token) return false;
+    current.current = null;
+    // The screen changes first, so a phone that cannot write its storage can still log out.
+    setState({ status: 'signedOut', notice });
+    void tokenStore.clear().catch(() => {});
+    return true;
+  }, []);
+
+  return { state, start, end };
+}
