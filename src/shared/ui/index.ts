@@ -9,3 +9,4 @@ export { QueryCard } from './QueryCard';
 export { Screen } from './Screen';
 export { TabIcon } from './TabIcon';
 export { TextField } from './TextField';
+export { useAnnounce } from './useAnnounce';

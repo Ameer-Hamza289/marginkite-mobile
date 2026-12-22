@@ -1,5 +1,16 @@
+import { Button } from './Button';
 import { Message } from './Message';
 
-export function EmptyState({ title, message }: { title: string; message: string }) {
-  return <Message title={title} message={message} />;
+type Props = {
+  title: string;
+  message: string;
+  action?: { label: string; onPress: () => void };
+};
+
+export function EmptyState({ title, message, action }: Props) {
+  return (
+    <Message title={title} message={message}>
+      {action ? <Button label={action.label} variant="secondary" onPress={action.onPress} /> : null}
+    </Message>
+  );
 }

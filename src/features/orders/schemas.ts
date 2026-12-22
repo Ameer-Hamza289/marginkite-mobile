@@ -15,6 +15,7 @@ const row = z.object({
   flags: z.array(z.object({ tone: z.string(), text: z.string() })),
   tracking: z.string().nullish(),
   followup: z.object({}).nullish(),
+  px: z.object({ status: z.string().nullish() }).nullish(),
   risk: z.object({ level: z.string() }).nullish(),
 });
 

@@ -1,13 +1,14 @@
 import { StyleSheet, Text, View } from 'react-native';
 
 import { fontSize, spacing, useColors } from '@/shared/theme';
-import { Button } from '@/shared/ui';
+import { Button, useAnnounce } from '@/shared/ui';
 
 type Props = { term: string; onSearchAll?: () => void };
 
 export function NoOrders({ term, onSearchAll }: Props) {
   const colors = useColors();
   const searching = term.trim() !== '';
+  useAnnounce(searching ? 'No matching orders' : undefined);
 
   return (
     <View style={styles.block}>

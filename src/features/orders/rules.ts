@@ -28,21 +28,25 @@ export function inStage(order: Staged, stage: Stage): boolean {
   return order.stage === stage;
 }
 
-type Searched = Pick<OrderRow, 'name' | 'customer' | 'city' | 'phone' | 'items' | 'tracking'>;
+type Searched = Pick<
+  OrderRow,
+  'name' | 'customer' | 'city' | 'phone' | 'items' | 'tracking' | 'px'
+>;
 
 const digits = (text: string) => text.replace(/\D/g, '');
 
 // 0300 1234567 and +92 300 1234567 are the same phone: the leading 0 and country code differ.
 function phoneMatches(phone: string, term: string): boolean {
   if (!/^[\d\s+()-]+$/.test(term)) return false;
-  const typed = digits(term).replace(/^(0|92)/, '');
-  return typed.length >= 4 && digits(phone).includes(typed);
+  const typed = digits(term);
+  if (typed.length < 4) return false;
+  return digits(phone).includes(typed.replace(/^(0092|92|0)/, ''));
 }
 
 export function matches(order: Searched, term: string): boolean {
   const wanted = term.trim().toLowerCase();
   if (!wanted) return true;
-  const { name, customer, city, items, tracking, phone } = order;
-  const text = [name, customer, city, items, tracking].join(' ').toLowerCase();
+  const { name, customer, city, items, tracking, phone, px } = order;
+  const text = [name, customer, city, items, tracking, px?.status].join(' ').toLowerCase();
   return text.includes(wanted) || phoneMatches(phone ?? '', wanted);
 }

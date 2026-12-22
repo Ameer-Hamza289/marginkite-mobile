@@ -7,6 +7,7 @@ const row = {
   phone: '+92 300 1234567',
   items: '1× Pearl Watch',
   tracking: 'PX-889',
+  px: { status: 'Delivery Under Review' },
   stage: 'in_transit',
   flags: [],
   followup: null,
@@ -27,17 +28,24 @@ describe('which tab an order is on', () => {
 });
 
 describe('search', () => {
-  it.each(['1042', '#1042', 'ayesha', ' LAHORE ', 'watch', 'px-889'])('finds "%s"', (term) => {
-    expect(matches(row, term)).toBe(true);
-  });
-
-  // The same number is written many ways.
-  it.each(['03001234567', '0300 1234567', '+923001234567', '300-1234567'])(
-    'finds the phone typed as %s',
+  it.each(['1042', '#1042', 'ayesha', ' LAHORE ', 'watch', 'px-889', 'under review'])(
+    'finds "%s"',
     (term) => {
       expect(matches(row, term)).toBe(true);
     },
   );
+
+  // The same number is written many ways.
+  it.each([
+    '03001234567',
+    '0300 1234567',
+    '+923001234567',
+    '300-1234567',
+    '00923001234567',
+    '92300',
+  ])('finds the phone typed as %s', (term) => {
+    expect(matches(row, term)).toBe(true);
+  });
 
   it.each(['bilal', '9999999', '2000'])('does not find "%s"', (term) => {
     expect(matches(row, term)).toBe(false);

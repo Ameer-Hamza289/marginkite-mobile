@@ -1,3 +1,4 @@
+import { memo } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
 import { momentIn, money } from '@/shared/format';
@@ -8,15 +9,16 @@ import type { OrderRow } from './schemas';
 
 type Props = { order: OrderRow; currency: string; timezone: string };
 
-const risky = (order: OrderRow) => (order.risk?.level === 'high' ? 'High return risk' : null);
+const riskWarnings: Record<string, string> = { high: 'High return risk', medium: 'Return risk' };
 
-export function OrderCard({ order, currency, timezone }: Props) {
+function OrderSummary({ order, currency, timezone }: Props) {
   const colors = useColors();
   const total = money(order.total, currency);
   const placed = momentIn(timezone, new Date(order.createdAt), new Date());
-  const warnings = [...order.flags.map((flag) => flag.text), risky(order)].filter(
-    (text): text is string => Boolean(text),
-  );
+  const warnings = [
+    ...order.flags.map((flag) => flag.text),
+    riskWarnings[order.risk?.level ?? ''],
+  ].filter((text): text is string => Boolean(text));
   const who = [order.customer, order.city].filter(Boolean).join(', ');
   const spoken = [
     `Order ${order.name}`,
@@ -50,6 +52,9 @@ export function OrderCard({ order, currency, timezone }: Props) {
     </Card>
   );
 }
+
+// Typing in the search box must not redraw every card.
+export const OrderCard = memo(OrderSummary);
 
 const styles = StyleSheet.create({
   body: { gap: spacing.xs },

@@ -18,6 +18,7 @@ export function StoreOrders({ store, reloadStore }: { store: Store; reloadStore:
       <EmptyState
         title="Shopify is not connected"
         message="Connect Shopify on the web dashboard to see your orders."
+        action={{ label: 'Check again', onPress: refresh }}
       />
     );
   }

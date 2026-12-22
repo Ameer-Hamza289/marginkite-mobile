@@ -1,5 +1,5 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { useState } from 'react';
+import { useCallback, useDeferredValue, useState } from 'react';
 import { FlatList, RefreshControl, StyleSheet, View } from 'react-native';
 
 import { spacing, useColors } from '@/shared/theme';
@@ -19,15 +19,30 @@ type Props = {
   onRefresh: () => void;
 };
 
+/** What is typed in the search box. A task tapped on Home starts afresh, so it shows its orders. */
+function useSearchTerm(task: string | undefined) {
+  const [search, setSearch] = useState({ term: '', task });
+  const term = search.task === task ? search.term : '';
+  const setTerm = (next: string) => setSearch({ term: next, task });
+  return [term, setTerm] as const;
+}
+
 export function OrderList({ rows, currency, timezone, refreshing, onRefresh }: Props) {
   const colors = useColors();
   const router = useRouter();
-  const params = useLocalSearchParams<{ stage?: string }>();
+  const params = useLocalSearchParams<{ stage?: string; task?: string }>();
   // The stage lives in the route, so a task tapped on Home opens its tab.
   const stage: Stage = isStage(params.stage) ? params.stage : 'to_confirm';
   const select = (next: Stage) => router.setParams({ stage: next });
-  const [term, setTerm] = useState('');
-  const shown = rows.filter((row) => inStage(row, stage) && matches(row, term));
+  const [term, setTerm] = useSearchTerm(params.task);
+  const searched = useDeferredValue(term);
+  const shown = rows.filter((row) => inStage(row, stage) && matches(row, searched));
+  const renderOrder = useCallback(
+    ({ item }: { item: OrderRow }) => (
+      <OrderCard order={item} currency={currency} timezone={timezone} />
+    ),
+    [currency, timezone],
+  );
 
   return (
     <View style={styles.fill}>
@@ -43,11 +58,12 @@ export function OrderList({ rows, currency, timezone, refreshing, onRefresh }: P
       </View>
       <StageTabs rows={rows} selected={stage} onSelect={select} />
       <FlatList
+        // A new tab starts at its newest order, not where the last one was scrolled to.
+        key={stage}
+        keyboardDismissMode="on-drag"
         data={shown}
         keyExtractor={(order) => order.gid}
-        renderItem={({ item }) => (
-          <OrderCard order={item} currency={currency} timezone={timezone} />
-        )}
+        renderItem={renderOrder}
         contentContainerStyle={styles.list}
         keyboardShouldPersistTaps="handled"
         ListEmptyComponent={
