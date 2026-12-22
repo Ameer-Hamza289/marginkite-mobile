@@ -1,6 +1,9 @@
 import { MutationCache, QueryCache, QueryClient } from '@tanstack/react-query';
 
 import { ApiError } from './errors';
+import { refetchWhenAppReturns } from './appFocus';
+
+refetchWhenAppReturns();
 
 export const queryDefaults = { retryDelay: 1000 };
 

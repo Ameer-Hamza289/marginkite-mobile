@@ -45,10 +45,24 @@ export const dashboard = {
 /** What `GET /api/ops/orders` answers; the app's Home only reads the counts. */
 export const orderCounts = { counts: { to_confirm: 4, to_book: 2, flagged: 1 } };
 
+/** Answers like the server: dated with the days asked for and the moment it was made. */
+export const answerDashboard =
+  (changes: object = {}) =>
+  ({ request }: { request: Request }) => {
+    const from = new URL(request.url).searchParams.get('from');
+    return HttpResponse.json({
+      ...dashboard,
+      from,
+      to: from,
+      generatedAt: new Date().toISOString(),
+      ...changes,
+    });
+  };
+
 /** The answers a signed-in screen gets unless a test says otherwise. */
 const signedInHandlers = [
   get('/api/me', reply(me)),
-  get('/api/dashboard', reply(dashboard)),
+  get('/api/dashboard', answerDashboard()),
   get('/api/ops/orders', reply(orderCounts)),
 ];
 

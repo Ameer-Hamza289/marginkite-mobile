@@ -2,7 +2,7 @@ import { HttpResponse } from 'msw';
 
 import { fireEvent, openApp, screen, waitFor } from './support/app';
 import { savedItems } from './support/secureStore';
-import { dashboard, get, me, reply, server } from './support/server';
+import { answerDashboard, dashboard, get, me, reply, server } from './support/server';
 
 const failed = { status: 'error', error: 'timeout' } as const;
 const notConnected = { status: 'demo', error: null } as const;
@@ -24,10 +24,7 @@ async function openHome(...handlers: Parameters<typeof server.use>) {
 }
 
 const withConnections = (parts: Partial<typeof dashboard.connections>) =>
-  get(
-    '/api/dashboard',
-    reply({ ...dashboard, connections: { ...dashboard.connections, ...parts } }),
-  );
+  get('/api/dashboard', answerDashboard({ connections: { ...dashboard.connections, ...parts } }));
 
 describe('home', () => {
   it("shows today's figures, the return rate and the waiting tasks", async () => {
@@ -47,7 +44,7 @@ describe('home', () => {
     await openHome(
       get('/api/dashboard', ({ request }) => {
         asked.push(new URL(request.url).searchParams.get('from'));
-        return HttpResponse.json(dashboard);
+        return answerDashboard()({ request });
       }),
     );
 
@@ -68,8 +65,7 @@ describe('home', () => {
     await openHome(
       get(
         '/api/dashboard',
-        reply({
-          ...dashboard,
+        answerDashboard({
           sample: { kind: 'made-up' },
           connections: { shopify: notConnected, meta: notConnected, postex: notConnected },
         }),
@@ -104,7 +100,7 @@ describe('home', () => {
 
   it('says when no parcel has finished yet', async () => {
     const kpis = { ...dashboard.kpis, returnRate: null };
-    await openHome(get('/api/dashboard', reply({ ...dashboard, kpis })));
+    await openHome(get('/api/dashboard', answerDashboard({ kpis })));
 
     expect(await screen.findByLabelText('Return rate: No finished parcels')).toBeOnTheScreen();
   });
@@ -118,7 +114,7 @@ describe('home', () => {
     server.use(
       get('/api/ops/orders', reply({ counts: { to_confirm: 7, to_book: 0, flagged: 0 } })),
     );
-    await fireEvent.press(screen.getByRole('button', { name: 'Try again' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Try again: Waiting for you' }));
 
     expect(await screen.findByRole('button', { name: 'To confirm: 7' })).toBeOnTheScreen();
   });
@@ -152,8 +148,9 @@ describe('home', () => {
 
     await fireEvent(screen.getByTestId('pull-to-refresh'), 'refresh');
 
-    expect(await screen.findByText(/^Offline. Showing data from /)).toBeOnTheScreen();
+    expect(await screen.findByText('Offline.')).toBeOnTheScreen();
     expect(screen.getByLabelText('Orders: 12')).toBeOnTheScreen();
+    expect(screen.getAllByText(/^Showing data from /)).not.toHaveLength(0);
   });
 
   it('explains that a store is created on the web when there is none', async () => {

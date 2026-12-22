@@ -1,2 +1,2 @@
-export { dayIn, timeIn } from './date';
+export { dayIn, isKnownTimezone, momentIn, timeIn } from './date';
 export { money } from './money';

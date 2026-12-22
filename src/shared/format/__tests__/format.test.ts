@@ -1,4 +1,4 @@
-import { dayIn, money, timeIn } from '@/shared/format';
+import { dayIn, isKnownTimezone, momentIn, money, timeIn } from '@/shared/format';
 
 describe('money', () => {
   it.each([
@@ -26,5 +26,24 @@ describe("the store's clock", () => {
 
   it("gives the time of day in the store's zone", () => {
     expect(timeIn('Asia/Karachi', instant)).toMatch(/^1:30\sAM$/);
+  });
+});
+
+describe('when something was loaded', () => {
+  const now = new Date('2026-03-31T09:00:00Z');
+
+  it('gives only the time for today', () => {
+    expect(momentIn('Asia/Karachi', new Date('2026-03-31T08:30:00Z'), now)).toMatch(/^1:30\sPM$/);
+  });
+
+  it('adds the date for another day', () => {
+    expect(momentIn('Asia/Karachi', new Date('2026-03-29T08:30:00Z'), now)).toMatch(/^Mar 29, /);
+  });
+
+  it.each([
+    ['Asia/Karachi', true],
+    ['Mars/Olympus', false],
+  ])('knows whether %s is a time zone', (timezone, known) => {
+    expect(isKnownTimezone(timezone)).toBe(known);
   });
 });

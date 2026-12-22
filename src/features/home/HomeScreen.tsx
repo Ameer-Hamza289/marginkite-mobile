@@ -1,4 +1,5 @@
 import { useMe } from '@/features/auth';
+import { isKnownTimezone } from '@/shared/format';
 import { EmptyState, ErrorState, LoadingState, Screen } from '@/shared/ui';
 
 import { StoreHome } from './StoreHome';
@@ -16,7 +17,16 @@ function HomeContent() {
       />
     );
   }
-  return <StoreHome store={me.data.store} />;
+  const { store } = me.data;
+  if (!isKnownTimezone(store.timezone)) {
+    return (
+      <EmptyState
+        title="Cannot show today"
+        message={`This phone does not know the time zone ${store.timezone}. Update the phone, or change the time zone on the web.`}
+      />
+    );
+  }
+  return <StoreHome store={store} reloadStore={me.refetch} />;
 }
 
 export function HomeScreen() {

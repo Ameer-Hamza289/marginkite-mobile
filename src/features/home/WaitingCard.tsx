@@ -6,30 +6,32 @@ import { QueryCard } from '@/shared/ui';
 import type { useTaskCounts, useToday } from './queries';
 import { TaskList } from './TaskList';
 
-type Props = { today: ReturnType<typeof useToday>; tasks: ReturnType<typeof useTaskCounts> };
+type Props = {
+  today: ReturnType<typeof useToday>;
+  tasks: ReturnType<typeof useTaskCounts>;
+  sample: boolean;
+  age?: string;
+  quiet: boolean;
+};
 
-/**
- * Without Shopify the server counts the orders of its sample store and does not say so. The counts are
- * therefore shown only once the dashboard has said whose orders they are.
- */
-export function WaitingCard({ today, tasks }: Props) {
+export function WaitingCard({ today, tasks, sample, age, quiet }: Props) {
   const colors = useColors();
-  const shopify = today.data?.connections.shopify.status;
   const query = {
-    data: shopify && tasks.data ? { shopify, counts: tasks.data.counts } : undefined,
-    error: tasks.error ?? today.error,
-    refetch: () => Promise.all([today.refetch(), tasks.refetch()]),
+    data: sample ? ('sample' as const) : tasks.data?.counts,
+    // Until the dashboard says whose orders these are there is nothing to count, so its failure shows.
+    error: sample ? null : (tasks.error ?? (tasks.data ? null : today.error)),
+    reload: () => Promise.all([today.reload(), tasks.reload()]),
   };
 
   return (
-    <QueryCard title="Waiting for you" query={query}>
+    <QueryCard title="Waiting for you" query={query} age={age} quiet={quiet}>
       {(data) =>
-        data.shopify === 'demo' ? (
+        data === 'sample' ? (
           <Text style={{ fontSize: fontSize.body, color: colors.text }}>
             Connect Shopify on the web dashboard to see your tasks.
           </Text>
         ) : (
-          <TaskList counts={data.counts} />
+          <TaskList counts={data} />
         )
       }
     </QueryCard>
