@@ -1,12 +1,13 @@
 import { StyleSheet, Text } from 'react-native';
 
-import { type Me, useSwitchStore } from '@/features/auth';
+import type { Me, useSwitchStore } from '@/features/auth';
 import { fontSize, useColors } from '@/shared/theme';
-import { Button, Card, ErrorText } from '@/shared/ui';
+import { Button, Card } from '@/shared/ui';
 
-export function StoreList({ me }: { me: Me }) {
+type Props = { me: Me; switchStore: ReturnType<typeof useSwitchStore> };
+
+export function StoreList({ me, switchStore }: Props) {
   const colors = useColors();
-  const switchStore = useSwitchStore();
 
   if (!me.store) {
     return (
@@ -36,7 +37,6 @@ export function StoreList({ me }: { me: Me }) {
           />
         );
       })}
-      <ErrorText message={switchStore.error?.message} />
     </Card>
   );
 }

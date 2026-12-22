@@ -15,7 +15,7 @@ export function AccountScreen() {
     <Screen title="Account">
       <ScrollView contentContainerStyle={styles.content}>
         <AccountDetails />
-        <Button label="Log out" variant="secondary" onPress={() => void signOut()} />
+        <Button label="Log out" variant="secondary" onPress={signOut} />
         <Text style={[styles.version, { color: colors.textMuted }]}>
           Version {Constants.expoConfig?.version}
         </Text>

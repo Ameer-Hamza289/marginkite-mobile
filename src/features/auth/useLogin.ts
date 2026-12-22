@@ -13,7 +13,13 @@ export function useLogin() {
   const login = useMutation({
     mutationFn: async () => {
       const { token } = await authApi.logIn(email.trim(), password);
-      await signIn(token);
+      try {
+        await signIn(token);
+      } catch {
+        // Nobody will ever hold this token, so it should not stay valid on the server.
+        void authApi.logOut(token).catch(() => {});
+        throw new Error('Could not save your login on this phone. Try again.');
+      }
     },
   });
 

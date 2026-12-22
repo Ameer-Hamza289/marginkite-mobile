@@ -9,7 +9,7 @@ export function useMe() {
   const token = state.status === 'signedIn' ? state.token : '';
 
   return useQuery({
-    queryKey: ['me', token],
+    queryKey: ['me'],
     queryFn: () => authApi.me(token),
     enabled: token !== '',
   });

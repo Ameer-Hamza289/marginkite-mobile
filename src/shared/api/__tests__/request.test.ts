@@ -96,6 +96,21 @@ describe('request', () => {
     expect(error).toMatchObject({ kind: 'timeout' });
   });
 
+  // The phone's fetch answers as soon as the headers arrive, so the body can still stall or break.
+  const body = (start: (controller: ReadableStreamDefaultController) => void) => () =>
+    new HttpResponse(new ReadableStream({ start }));
+
+  it.each([
+    ['stalls', 'timeout', () => {}],
+    ['breaks off', 'network', (c: ReadableStreamDefaultController) => c.error(new Error('reset'))],
+  ])('reports a reply whose body %s as "%s"', async (_case, kind, start) => {
+    server.use(get('/api/thing', body(start)));
+
+    const error = await failure(request('/api/thing', { schema, timeoutMs: 100 }));
+
+    expect(error).toMatchObject({ kind });
+  });
+
   it('never repeats a change by itself', async () => {
     let calls = 0;
     server.use(

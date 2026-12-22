@@ -1,4 +1,4 @@
-import { savedItems } from './secureStore';
+import { brokenOperations, savedItems } from './secureStore';
 import { server } from './server';
 
 jest.mock('expo-secure-store', () => jest.requireActual('./secureStore').secureStoreMock);
@@ -8,5 +8,6 @@ beforeAll(() => server.listen({ onUnhandledRequest: 'error' }));
 afterEach(() => {
   server.resetHandlers();
   savedItems.clear();
+  brokenOperations.clear();
 });
 afterAll(() => server.close());

@@ -28,11 +28,21 @@ function headersFor({ body, token, headers }: Omit<Options<unknown>, 'schema'>) 
   };
 }
 
-async function send(path: string, options: Omit<Options<unknown>, 'schema'>): Promise<Response> {
+type Reply = { ok: boolean; status: number; text: string };
+
+/** Sends the request and reads the whole reply within the time limit. */
+async function exchange(path: string, options: Omit<Options<unknown>, 'schema'>): Promise<Reply> {
   const abort = new AbortController();
-  const timer = setTimeout(() => abort.abort(), options.timeoutMs ?? 20_000);
-  try {
-    return await fetch(`${config.apiUrl}${path}`, {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  // Raced as well as aborted: a body that stops arriving does not always notice the abort.
+  const tooLate = new Promise<never>((_resolve, reject) => {
+    timer = setTimeout(() => {
+      abort.abort();
+      reject(apiError('timeout'));
+    }, options.timeoutMs ?? 20_000);
+  });
+  const answer = async () => {
+    const response = await fetch(`${config.apiUrl}${path}`, {
       method: options.body === undefined ? 'GET' : 'POST',
       headers: headersFor(options),
       body: options.body === undefined ? undefined : JSON.stringify(options.body),
@@ -40,6 +50,10 @@ async function send(path: string, options: Omit<Options<unknown>, 'schema'>): Pr
       credentials: 'omit',
       signal: abort.signal,
     });
+    return { ok: response.ok, status: response.status, text: await response.text() };
+  };
+  try {
+    return await Promise.race([answer(), tooLate]);
   } catch {
     throw apiError(abort.signal.aborted ? 'timeout' : 'network');
   } finally {
@@ -47,19 +61,27 @@ async function send(path: string, options: Omit<Options<unknown>, 'schema'>): Pr
   }
 }
 
-async function failureOf(response: Response) {
-  const body = (await response.json().catch(() => null)) as { error?: unknown } | null;
+/** Undefined when the text is not JSON, such as a proxy's error page. */
+function parseJson(text: string): unknown {
+  try {
+    return JSON.parse(text);
+  } catch {
+    return undefined;
+  }
+}
+
+function failureOf({ status, text }: Reply) {
+  const body = parseJson(text) as { error?: unknown } | null | undefined;
   const message = typeof body?.error === 'string' ? body.error : undefined;
-  const kind = kindByStatus[response.status] ?? (response.status >= 500 ? 'server' : 'refused');
+  const kind = kindByStatus[status] ?? (status >= 500 ? 'server' : 'refused');
   return apiError(kind, message);
 }
 
 /** One call to the MarginKite server. It never retries: that is the caller's decision, for reads only. */
 export async function request<T>(path: string, { schema, ...options }: Options<T>): Promise<T> {
-  const response = await send(path, options);
-  if (!response.ok) throw await failureOf(response);
-  const body: unknown = await response.json().catch(() => undefined);
-  const parsed = schema.safeParse(body);
+  const reply = await exchange(path, options);
+  if (!reply.ok) throw failureOf(reply);
+  const parsed = schema.safeParse(parseJson(reply.text));
   if (!parsed.success) throw apiError('bad-reply');
   return parsed.data;
 }

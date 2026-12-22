@@ -1,5 +1,5 @@
 import { QueryClientProvider } from '@tanstack/react-query';
-import { createContext, type ReactNode, useContext, useMemo, useState } from 'react';
+import { createContext, type ReactNode, useContext, useEffect, useMemo } from 'react';
 
 import { createQueryClient } from '@/shared/api';
 
@@ -9,7 +9,7 @@ import { type SessionState, useSessionState } from './useSessionState';
 type Session = {
   state: SessionState;
   signIn: (token: string) => Promise<void>;
-  signOut: () => Promise<void>;
+  signOut: () => void;
 };
 
 const SessionContext = createContext<Session | null>(null);
@@ -22,23 +22,29 @@ export function useSession(): Session {
 
 export function SessionProvider({ children }: { children: ReactNode }) {
   const { state, start, end } = useSessionState();
-  const [queryClient] = useState(() =>
-    createQueryClient(() => void end('Your session ended. Log in again.')),
-  );
   const token = state.status === 'signedIn' ? state.token : null;
+
+  // Each session gets its own cache, so nothing one person loaded can be shown to the next. A 401
+  // only ends the session it came from, and a wrong password (no token yet) ends nothing.
+  const queryClient = useMemo(
+    () =>
+      createQueryClient(() => {
+        if (token) end(token, 'Your session ended. Log in again.');
+      }),
+    [token, end],
+  );
+  useEffect(() => () => queryClient.clear(), [queryClient]);
 
   const session = useMemo<Session>(
     () => ({
       state,
       signIn: start,
-      signOut: async () => {
-        // The phone forgets the session even if the server cannot be told.
-        if (token) await authApi.logOut(token).catch(() => {});
-        await end();
-        queryClient.clear();
+      signOut: () => {
+        // The phone forgets the session at once; the server is told without making anyone wait.
+        if (token && end(token)) void authApi.logOut(token).catch(() => {});
       },
     }),
-    [state, token, start, end, queryClient],
+    [state, token, start, end],
   );
 
   return (
