@@ -1,7 +1,10 @@
 import type { OrderDetail } from '../schemas';
 
-/** The facts a decision about an order rests on, by the name a person knows them by. */
-const facts: Record<string, (detail: OrderDetail) => unknown> = {
+/** Something a decision rests on, by the name a person knows it by. */
+export type Facts = Record<string, (detail: OrderDetail) => unknown>;
+
+/** What every change to an order rests on. */
+const facts: Facts = {
   'the stage': (detail) => detail.stage,
   'the total': ({ order }) => order.total,
   'the unpaid amount': ({ order }) => order.outstanding,
@@ -16,9 +19,12 @@ const facts: Record<string, (detail: OrderDetail) => unknown> = {
       .join('\n'),
 };
 
-/** Names what is different between the order the person saw and the order as it is now. */
-export function whatChanged(seen: OrderDetail, now: OrderDetail): string[] {
-  return Object.entries(facts)
+/**
+ * Names what is different between the order the person saw and the order as it is now. `more` are facts
+ * only this change rests on: they come from the couriers, who do not always answer.
+ */
+export function whatChanged(seen: OrderDetail, now: OrderDetail, more: Facts = {}): string[] {
+  return Object.entries({ ...facts, ...more })
     .filter(([, read]) => read(seen) !== read(now))
     .map(([name]) => name);
 }

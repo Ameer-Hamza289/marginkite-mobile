@@ -1,4 +1,4 @@
-import { Button } from '@/shared/ui';
+import { ChoiceList } from '@/shared/ui';
 
 import { Line, Section } from '../Section';
 import type { BookingDraft, Courier } from './schemas';
@@ -22,16 +22,7 @@ export function CourierPicker({ couriers, chosen, recommendation, onChoose }: Pr
           {`${recommended ? `Recommended: ${recommended.name}. ` : ''}${recommendation.reason}`}
         </Line>
       ) : null}
-      {couriers.map(({ id, name }) => (
-        <Button
-          key={id}
-          label={id === chosen ? `✓ ${name}` : name}
-          accessibilityLabel={name}
-          variant="secondary"
-          selected={id === chosen}
-          onPress={() => onChoose(id)}
-        />
-      ))}
+      <ChoiceList choices={couriers} chosen={chosen} onChoose={onChoose} />
     </Section>
   );
 }

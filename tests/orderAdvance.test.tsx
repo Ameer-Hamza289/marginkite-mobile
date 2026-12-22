@@ -59,6 +59,19 @@ describe('recording an advance', () => {
     expect(advance.sent).toEqual([]);
   });
 
+  it('is not stopped by a courier that does not answer', async () => {
+    answerQuestions(true);
+    const advance = recorded();
+    const pxAll = [{ tracking: 'PX-1', group: 'unbooked' }];
+    await open('/order/1042/advance', { ...newOrder, pxAll }, advance.handler);
+    await type('500');
+    store.order = { ...newOrder, pxAll: [] };
+
+    await press('Record payment');
+
+    await waitFor(() => expect(advance.sent).toHaveLength(1));
+  });
+
   it('sends nothing when the order cannot be read first', async () => {
     answerQuestions(true);
     const advance = recorded();

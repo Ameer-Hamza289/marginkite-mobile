@@ -1,5 +1,6 @@
 export { Button } from './Button';
 export { Card } from './Card';
+export { ChoiceList } from './ChoiceList';
 export { EmptyState } from './EmptyState';
 export { ErrorState } from './ErrorState';
 export { ErrorText } from './ErrorText';
@@ -8,6 +9,7 @@ export { LoadingState } from './LoadingState';
 export { OfflineBanner } from './OfflineBanner';
 export { QueryCard } from './QueryCard';
 export { Screen } from './Screen';
+export { SwitchRow } from './SwitchRow';
 export { TabIcon } from './TabIcon';
 export { TextField } from './TextField';
 export { useAnnounce } from './useAnnounce';

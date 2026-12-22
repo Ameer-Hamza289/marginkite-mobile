@@ -16,7 +16,7 @@ import { approve } from './approve';
 import type { Change } from './changes';
 import { notDone, type Outcome, outcomeOfFailure } from './outcome';
 import { useReportOutcome } from './useOutcome';
-import { whatChanged } from './whatChanged';
+import { type Facts, whatChanged } from './whatChanged';
 
 const changeKey = (storeId: string, id: string) => ['order-change', storeId, id];
 
@@ -31,11 +31,12 @@ async function isApproved({ question, alwaysAsk, warning }: Change, token: strin
 async function reasonToStop(
   seen: OrderDetail,
   readAgain: () => Promise<OrderDetail | null>,
+  restsOn?: Facts,
 ): Promise<Outcome | null> {
   try {
     const now = await readAgain();
     if (!now) return notDone('Shopify is no longer connected. Nothing was sent.');
-    const changes = whatChanged(seen, now);
+    const changes = whatChanged(seen, now, restsOn);
     if (!changes.length) return null;
     return notDone(
       `This order changed while you were looking: ${changes.join(', ')}. Nothing was sent. Check it and try again.`,
@@ -84,7 +85,7 @@ export function useOrderChange({ storeId, id, order, ready }: OrderContext) {
           queryFn: readOrder,
           retry: false,
         });
-      const stop = await reasonToStop(order, readAgain);
+      const stop = await reasonToStop(order, readAgain, change.restsOn);
       if (stop) return stop;
       const outcome = await change
         .send(orderActionsApi(token, id))
