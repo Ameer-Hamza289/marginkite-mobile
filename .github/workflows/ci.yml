@@ -1,0 +1,86 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# A newer push makes the run for the older one pointless.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  checks:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - run: npm run typecheck
+      - run: npm run lint
+      - run: npm run format:check
+      - run: npm run test:ci
+      - name: Expo health check
+        run: npx --yes expo-doctor@1.21.9
+      # Critical only: the current Expo build tools carry "high" advisories that have no fix yet and are not
+      # part of the shipped app. Tighten when Expo updates them.
+      - name: Dependency audit
+        run: npm audit --omit=dev --audit-level=critical
+      - name: Secret scan
+        run: docker run --rm -v "$PWD:/repo" ghcr.io/gitleaks/gitleaks:v8.30.1 git /repo --redact
+
+  android:
+    needs: checks
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - uses: ./.github/actions/install-maestro
+      - uses: gradle/actions/setup-gradle@v6
+      - run: npm ci --no-audit --no-fund
+      - run: npx expo prebuild --platform android
+      - name: Build the app
+        working-directory: android
+        run: ./gradlew assembleRelease -PreactNativeArchitectures=x86_64
+      # The emulator's system image does not fit beside the build tools the runner ships with. The app is
+      # already built, so the native toolkit and other unused tool sets can go.
+      - name: Free disk space for the emulator
+        run: |
+          sudo rm -rf /usr/local/lib/android/sdk/ndk /usr/share/dotnet /opt/ghc /usr/local/.ghcup \
+            /usr/share/swift /opt/hostedtoolcache/CodeQL android/app/build/intermediates
+          df -h /
+      - name: Let the emulator use hardware acceleration
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: End-to-end tests
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          arch: x86_64
+          target: google_apis
+          script: |
+            adb install android/app/build/outputs/apk/release/app-release.apk
+            maestro test .maestro
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with:
+          name: android-e2e-report
+          path: ~/.maestro/tests
+          include-hidden-files: true
