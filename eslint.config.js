@@ -1,40 +1,43 @@
 const { defineConfig, globalIgnores } = require('eslint/config');
 const expo = require('eslint-config-expo/flat');
-const globals = require('globals');
 const prettier = require('eslint-config-prettier/flat');
+const globals = require('globals');
 
-// Features are used only through their index.ts; inside a feature, imports are relative.
-const insideAnotherFeature = {
-  group: ['@/features/*/**', '../../*/**', '../../../**'],
-  message: "Import another feature through '@/features/<name>', never its inner files.",
-};
-const anyFeature = {
-  group: ['@/features/**', '**/features/**'],
-  message: 'Shared code must not depend on a feature.',
-};
+const marginkite = require('./scripts/eslint/boundaries');
 
 module.exports = defineConfig([
   globalIgnores(['node_modules', 'coverage', 'android', 'ios', '.expo', 'expo-env.d.ts']),
   expo,
   prettier,
   {
-    files: ['src/**/*.{ts,tsx}'],
+    files: ['**/*.{ts,tsx}'],
+    rules: { '@typescript-eslint/no-explicit-any': 'error' },
+  },
+  {
+    files: ['src/**/*.{js,jsx,ts,tsx}'],
+    plugins: { marginkite },
+    // An "eslint-disable" comment has no effect in app code: split the code instead.
+    linterOptions: { noInlineConfig: true },
     rules: {
+      'marginkite/boundaries': 'error',
       complexity: ['error', 10],
       'max-lines': ['error', { max: 200, skipBlankLines: true, skipComments: true }],
       'max-lines-per-function': ['error', { max: 50, skipBlankLines: true, skipComments: true }],
-      '@typescript-eslint/no-explicit-any': 'error',
-      'no-restricted-imports': ['error', { patterns: [insideAnotherFeature] }],
     },
   },
   {
-    files: ['src/shared/**/*.{ts,tsx}'],
-    rules: { 'no-restricted-imports': ['error', { patterns: [anyFeature] }] },
+    files: ['src/**/*.{js,jsx}'],
+    rules: {
+      'no-restricted-syntax': [
+        'error',
+        { selector: 'Program', message: 'Write this in TypeScript.' },
+      ],
+    },
   },
   {
-    // A describe block is a list of cases, not a function to keep short.
-    files: ['**/__tests__/**', 'tests/**'],
+    files: ['**/__tests__/**', '**/*.test.*', 'tests/**', 'scripts/**', '*.config.js'],
     languageOptions: { globals: { ...globals.jest, ...globals.node } },
+    // A describe block is a list of cases, not a function to keep short.
     rules: { 'max-lines-per-function': 'off' },
   },
 ]);

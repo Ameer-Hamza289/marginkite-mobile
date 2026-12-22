@@ -10,7 +10,11 @@ describe('resolveApiUrl', () => {
     expect(resolveApiUrl('https://x.test//')).toBe('https://x.test');
   });
 
+  it.each(['https://', 'https:///path', 'not a url'])('refuses "%s", which has no host', (raw) => {
+    expect(() => resolveApiUrl(raw)).toThrow('https://');
+  });
+
   it('refuses plain http, which would send the password unencrypted', () => {
-    expect(() => resolveApiUrl('http://x.test')).toThrow('must start with https://');
+    expect(() => resolveApiUrl('http://x.test')).toThrow('must be https://');
   });
 });

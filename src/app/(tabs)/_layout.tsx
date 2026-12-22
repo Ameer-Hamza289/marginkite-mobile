@@ -11,6 +11,8 @@ export default function TabsLayout() {
         headerShown: false,
         tabBarActiveTintColor: colors.brand,
         tabBarInactiveTintColor: colors.textMuted,
+        // Real icons come with the design system; this hides the "missing icon" placeholder until then.
+        tabBarIcon: () => null,
         tabBarStyle: { backgroundColor: colors.surface, borderTopColor: colors.border },
       }}
     >

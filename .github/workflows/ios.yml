@@ -6,7 +6,12 @@ on:
     branches: [main]
     paths-ignore: ['docs/**', '**.md']
   pull_request:
-    paths: ['.github/workflows/ios.yml']
+    paths:
+      - .github/workflows/ios.yml
+      - .github/actions/**
+      - .maestro/**
+      - app.json
+      - package.json
   workflow_dispatch:
 
 permissions:

@@ -11,6 +11,11 @@ Do not write Expo, EAS or React Native code from memory. Read the `expo` major v
 docs at `https://docs.expo.dev/versions/v<major>.0.0/` (index: `https://docs.expo.dev/llms.txt`). Add native
 libraries with `npx expo install`. Never create or edit `android/` or `ios/`; they are generated.
 
+## TypeScript only
+
+App code and tests are TypeScript in strict mode; lint rejects `.js` and `.jsx` under `src`. JavaScript is only for
+tool config files and the lint rule in `scripts/eslint`, because their tools load them that way.
+
 ## Where code goes
 
 | Folder                | Holds                                                                   |
@@ -30,7 +35,7 @@ Screens show, hooks fetch and act, plain functions hold the rules.
 - Comments say why. The code says what.
 - Delete unused code; do not comment it out.
 
-Lint enforces the limits (200 lines a file, 50 a function, complexity 10, no `any`, import boundaries). Do not
+Lint enforces the limits (200 lines of code a file, 50 a function, complexity 10, no `any`, import boundaries). Do not
 disable a rule to get past it; split the code.
 
 ## Money and orders

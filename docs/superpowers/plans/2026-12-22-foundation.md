@@ -59,7 +59,7 @@ React Native Testing Library 14 (`render` and `fireEvent` are async), Maestro, G
 **Files:** `.github/workflows/{ci,ios}.yml`, `.maestro/smoke.yaml`.
 
 - [ ] `ci.yml` (pull requests and `main`): `checks` (typecheck, lint, format, tests with coverage, `expo-doctor`,
-  `npm audit --omit=dev --audit-level=high`, gitleaks) and `android` (prebuild, release APK, emulator, Maestro).
+  `npm audit --omit=dev --audit-level=critical` (Expo's build tools have unfixed high advisories), gitleaks) and `android` (prebuild, release APK, emulator, Maestro).
 - [ ] `ios.yml` (`main` and manual): prebuild, simulator build, Maestro.
 - [ ] `smoke.yaml`: launch, see `Home`, tap `Orders`, see `Orders`, tap `Account`, see `Account`.
 - [ ] Push, open the pull request, fix until every job is green.
