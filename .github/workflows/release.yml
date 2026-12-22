@@ -8,6 +8,7 @@ on:
     paths:
       - .github/workflows/release.yml
       - scripts/release/**
+      - app.config.ts
 
 permissions:
   contents: read
@@ -39,7 +40,10 @@ jobs:
         with:
           cache-disabled: true
       - run: npm ci --no-audit --no-fund
+      # The store refuses a build whose number is not higher than the last one.
       - run: npx expo prebuild --platform android
+        env:
+          ANDROID_BUILD_NUMBER: ${{ github.run_number }}
       - name: Make a throwaway key
         if: github.event_name == 'pull_request'
         run: scripts/release/throwaway-key.sh
@@ -49,10 +53,9 @@ jobs:
           KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
           KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
         run: scripts/release/unpack-key.sh
-      # The store refuses a build whose number is not higher than the last one.
       - name: Build
         working-directory: android
-        run: ./gradlew assembleRelease bundleRelease -Pandroid.injected.version.code=${{ github.run_number }}
+        run: ./gradlew assembleRelease bundleRelease
       - name: Remove the key
         if: always()
         run: rm -f "$RUNNER_TEMP/release.keystore" ~/.gradle/gradle.properties
