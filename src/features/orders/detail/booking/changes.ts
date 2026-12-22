@@ -10,15 +10,15 @@ import type { BookingDraft, Courier } from './schemas';
 type Booking = {
   courier: Courier;
   parcel: Parcel;
-  /** What the server made of the city the customer wrote. */
-  city: BookingDraft['city'];
+  /** What the server made of the city the customer wrote, and what the courier takes. */
+  draft: Pick<BookingDraft, 'city' | 'limits'>;
 };
 
 /**
  * Says so when the parcel does not simply go to the city the customer wrote. The server remembers such
  * a choice for later orders, unless what they wrote is a city of the courier.
  */
-function aboutTheCity({ order }: OrderDetail, { courier, parcel, city }: Booking): string | null {
+function aboutTheCity({ order }: OrderDetail, { courier, parcel, draft: { city } }: Booking) {
   const wrote = order.address.city ?? '';
   const { cityName } = parcel;
   const match = city?.confidence ?? 'none';
@@ -28,15 +28,31 @@ function aboutTheCity({ order }: OrderDetail, { courier, parcel, city }: Booking
   return `${differs} Later ${courier.name} orders for "${wrote}" will go to ${cityName} too.`;
 }
 
+/** Shows the address as the rider will see it, when the courier cuts it. The city is sent on its own. */
+function aboutTheAddress({ courier, parcel, draft }: Booking) {
+  const longest = draft.limits?.address;
+  if (!longest || parcel.deliveryAddress.length <= longest) return null;
+  const seen = parcel.deliveryAddress.slice(0, longest);
+  return `${courier.name} takes only ${longest} characters of the address. The rider will see: ${seen}`;
+}
+
+function weightOf({ courier, parcel, draft }: Booking) {
+  const weight = `${parcel.bookingWeight} kg`;
+  const least = draft.limits?.minWeight;
+  if (!least || parcel.bookingWeight >= least) return weight;
+  return `${weight} (${courier.name} books it as ${least} kg, its minimum)`;
+}
+
 function describe(detail: OrderDetail, booking: Booking, due: string) {
   const { courier, parcel } = booking;
-  const { customerName, customerPhone, deliveryAddress, cityName, bookingWeight, items } = parcel;
+  const { customerName, customerPhone, deliveryAddress, cityName, items } = parcel;
   const note = parcel.transactionNotes;
   return [
     detail.confirmed ? null : 'The customer has not confirmed this order yet.',
     `${customerName}, ${customerPhone}\n${deliveryAddress}, ${cityName}`,
+    aboutTheAddress(booking),
     aboutTheCity(detail, booking),
-    `The rider will collect ${due}. ${bookingWeight} kg, ${items} ${items === 1 ? 'piece' : 'pieces'}.`,
+    `The rider will collect ${due}. ${weightOf(booking)}, ${items} ${items === 1 ? 'piece' : 'pieces'}.`,
     note ? `Note for the rider: ${note}` : null,
     `This books a real ${courier.name} parcel.`,
   ]

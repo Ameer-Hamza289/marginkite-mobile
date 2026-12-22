@@ -23,3 +23,5 @@ The tested build talks to a fake server (`npm run e2e:server`, in `e2e/`) instea
 takes are in `.maestro/`.
 
 See `CLAUDE.md` for how the code is organised, and `docs/` for the design and plans.
+
+To make a build people can install, see `docs/releasing.md`.
