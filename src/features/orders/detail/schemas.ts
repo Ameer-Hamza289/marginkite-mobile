@@ -1,0 +1,60 @@
+import { z } from 'zod';
+
+const text = z.string().nullish();
+const amount = z.number().nullish();
+
+const address = z.object({
+  name: text,
+  phone: text,
+  address1: text,
+  address2: text,
+  city: text,
+  province: text,
+  country: text,
+});
+
+const order = z.object({
+  name: z.string(),
+  createdAt: z.string(),
+  total: z.number(),
+  outstanding: z.number(),
+  advance: amount,
+  cancelled: z.boolean().nullish(),
+  address,
+  lines: z.array(z.object({ title: z.string(), variant: text, qty: z.number(), price: amount })),
+});
+
+const economics = z.object({
+  final: z.boolean(),
+  profit: amount,
+  ifDelivered: amount,
+  ifReturned: amount,
+  estimated: z.array(z.string()),
+  costMissing: z.boolean(),
+});
+
+export const detailReply = z.object({
+  storeId: z.string().optional(),
+  order,
+  stage: z.string(),
+  booked: z.boolean().nullish(),
+  flags: z.array(z.object({ tone: z.string(), text: z.string() })),
+  tracking: text,
+  courierName: text,
+  px: z.object({ status: text }).nullish(),
+  risk: z
+    .object({ level: z.string(), reasons: z.array(z.object({ text: z.string(), points: amount })) })
+    .nullish(),
+  economics: economics.nullish(),
+  trackingInfo: z
+    .object({
+      error: text,
+      status: text,
+      history: z.array(z.object({ message: text, at: text })).nullish(),
+    })
+    .nullish(),
+  trackUrl: text,
+  activity: z.array(z.object({ at: z.string(), message: z.string() })),
+});
+
+export type OrderDetail = z.infer<typeof detailReply>;

@@ -3,6 +3,7 @@ export { Card } from './Card';
 export { EmptyState } from './EmptyState';
 export { ErrorState } from './ErrorState';
 export { ErrorText } from './ErrorText';
+export { FigureRow } from './FigureRow';
 export { LoadingState } from './LoadingState';
 export { OfflineBanner } from './OfflineBanner';
 export { QueryCard } from './QueryCard';

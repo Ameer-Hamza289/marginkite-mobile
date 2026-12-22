@@ -2,9 +2,7 @@ import { StyleSheet, Text, View } from 'react-native';
 
 import { fontSize, spacing, useColors } from '@/shared/theme';
 
-import type { Figure } from './figures';
-
-export function FigureRow({ label, value }: Figure) {
+export function FigureRow({ label, value }: { label: string; value: string }) {
   const colors = useColors();
 
   return (

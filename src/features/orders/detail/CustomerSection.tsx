@@ -1,0 +1,31 @@
+import { Button } from '@/shared/ui';
+
+import { callUrl, openLink, whatsAppUrl } from './contact';
+import type { OrderDetail } from './schemas';
+import { Line, Section } from './Section';
+
+function Contact({ phone, country }: { phone: string; country?: string | null }) {
+  const whatsApp = whatsAppUrl(phone, country);
+  return (
+    <>
+      <Button label="Call" variant="secondary" onPress={() => openLink(callUrl(phone))} />
+      {whatsApp ? (
+        <Button label="WhatsApp" variant="secondary" onPress={() => openLink(whatsApp)} />
+      ) : null}
+    </>
+  );
+}
+
+export function CustomerSection({ address }: { address: OrderDetail['order']['address'] }) {
+  const { name, phone, address1, address2, city, province, country } = address;
+  const where = [address1, address2, city, province].filter(Boolean).join(', ');
+
+  return (
+    <Section title="Customer">
+      <Line>{name || 'No name'}</Line>
+      {phone ? <Line>{phone}</Line> : null}
+      <Line tone="muted">{where || 'No address'}</Line>
+      {phone ? <Contact phone={phone} country={country} /> : null}
+    </Section>
+  );
+}
