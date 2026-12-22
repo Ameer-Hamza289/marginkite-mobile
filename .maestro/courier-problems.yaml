@@ -1,0 +1,72 @@
+# What happens when a courier refuses a booking, and when the rider could not deliver.
+appId: com.marginkite.app
+---
+- runFlow: shared/log-in.yaml
+- extendedWaitUntil:
+    visible: 'Ready to book: 1'
+    timeout: 20000
+- tapOn: 'Ready to book: 1'
+- extendedWaitUntil:
+    visible: '.*#1041.*'
+    timeout: 20000
+- tapOn: '.*#1041.*'
+- scrollUntilVisible:
+    element: Book courier
+- tapOn: Book courier
+- scrollUntilVisible:
+    element: Book with PostEx
+    centerElement: true
+    timeout: 40000
+- tapOn:
+    text: Book with PostEx
+    enabled: true
+- extendedWaitUntil:
+    visible: Book now
+    timeout: 20000
+- tapOn: Book now
+- extendedWaitUntil:
+    visible: .*PostEx refused the booking.*
+    timeout: 20000
+- takeScreenshot: ${SCHEME}-booking-refused
+- runFlow: shared/log-in.yaml
+- extendedWaitUntil:
+    visible: 'Needs attention: 1'
+    timeout: 20000
+- tapOn: 'Needs attention: 1'
+- extendedWaitUntil:
+    visible: '.*#1040.*'
+    timeout: 20000
+- tapOn: '.*#1040.*'
+- extendedWaitUntil:
+    visible: The rider could not deliver
+    timeout: 20000
+- takeScreenshot: ${SCHEME}-failed-delivery
+- scrollUntilVisible:
+    element: Ask to deliver again
+- tapOn: Ask to deliver again
+- extendedWaitUntil:
+    visible:
+      text: Send request
+      enabled: true
+    timeout: 20000
+- takeScreenshot: ${SCHEME}-deliver-again
+- tapOn:
+    text: Send request
+    enabled: true
+- extendedWaitUntil:
+    visible: "Deliver #1040 again\\?"
+    timeout: 20000
+- tapOn:
+    text: Send request
+    rightOf: Cancel
+- extendedWaitUntil:
+    visible: PostEx was asked to deliver PX-1040 again.
+    timeout: 20000
+- scrollUntilVisible:
+    element: Courier scans
+    timeout: 40000
+- tapOn: Courier scans
+- extendedWaitUntil:
+    visible: Arrived at Multan
+    timeout: 20000
+- takeScreenshot: ${SCHEME}-tracking

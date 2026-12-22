@@ -1,0 +1,26 @@
+# Opens the app afresh and logs in, which also resets the fake server's orders.
+appId: com.marginkite.app
+---
+- launchApp:
+    clearState: true
+    clearKeychain: true
+- extendedWaitUntil:
+    visible:
+      id: screen-title-marginkite
+    timeout: 60000
+- tapOn:
+    id: email
+- inputText: sana@example.com
+- tapOn:
+    id: password
+- inputText: right-password
+- tapOn:
+    id: log-in
+# iOS offers to keep the password.
+- tapOn:
+    text: Not Now
+    optional: true
+- extendedWaitUntil:
+    visible:
+      id: screen-title-home
+    timeout: 30000

@@ -35,7 +35,7 @@ module.exports = defineConfig([
     },
   },
   {
-    files: ['**/__tests__/**', '**/*.test.*', 'tests/**', 'scripts/**', '*.config.js'],
+    files: ['**/__tests__/**', '**/*.test.*', 'tests/**', 'e2e/**', 'scripts/**', '*.config.js'],
     languageOptions: { globals: { ...globals.jest, ...globals.node } },
     // A describe block is a list of cases, not a function to keep short.
     rules: { 'max-lines-per-function': 'off' },

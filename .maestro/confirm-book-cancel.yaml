@@ -1,0 +1,72 @@
+# One order's whole way: confirmed, booked with a courier, then cancelled with its parcel.
+appId: com.marginkite.app
+---
+- runFlow: shared/log-in.yaml
+- tapOn:
+    id: tab-orders
+- extendedWaitUntil:
+    visible: '.*#1042.*'
+    timeout: 20000
+- takeScreenshot: ${SCHEME}-orders
+- tapOn: '.*#1042.*'
+- extendedWaitUntil:
+    visible:
+      text: Confirm order
+      enabled: true
+    timeout: 20000
+- takeScreenshot: ${SCHEME}-order
+- tapOn: Confirm order
+- extendedWaitUntil:
+    visible: '#1042 is confirmed.'
+    timeout: 20000
+- takeScreenshot: ${SCHEME}-order-confirmed
+- scrollUntilVisible:
+    element: Book courier
+- tapOn: Book courier
+- extendedWaitUntil:
+    visible:
+      id: screen-title-book courier
+    timeout: 20000
+- takeScreenshot: ${SCHEME}-book
+- scrollUntilVisible:
+    element: Book with PostEx
+    centerElement: true
+- takeScreenshot: ${SCHEME}-book-end
+- tapOn:
+    text: Book with PostEx
+    enabled: true
+- extendedWaitUntil:
+    visible: Book now
+    timeout: 20000
+- takeScreenshot: ${SCHEME}-book-question
+- tapOn: Book now
+- extendedWaitUntil:
+    visible: 'Booked with PostEx: PX-1042.*'
+    timeout: 20000
+- takeScreenshot: ${SCHEME}-order-booked
+- scrollUntilVisible:
+    element: Cancel order
+    timeout: 40000
+- takeScreenshot: ${SCHEME}-order-end
+- tapOn: Cancel order
+- extendedWaitUntil:
+    visible: Why is it cancelled\?
+    timeout: 20000
+- takeScreenshot: ${SCHEME}-cancel
+- scrollUntilVisible:
+    element: 'Cancel #1042'
+    centerElement: true
+- tapOn:
+    text: 'Cancel #1042'
+    enabled: true
+- extendedWaitUntil:
+    visible: Keep order
+    timeout: 20000
+- takeScreenshot: ${SCHEME}-cancel-question
+- tapOn:
+    text: Cancel order
+    below: "Cancel #1042\\?"
+- extendedWaitUntil:
+    visible: PostEx PX-1042 cancelled.*
+    timeout: 20000
+- takeScreenshot: ${SCHEME}-order-cancelled

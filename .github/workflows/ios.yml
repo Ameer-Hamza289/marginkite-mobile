@@ -33,6 +33,8 @@ jobs:
           cache: npm
       - uses: ./.github/actions/install-maestro
       - run: npm ci --no-audit --no-fund
+      # The built app talks to a fake server on this machine, never to a real store.
+      - run: cp e2e/app.env .env
       - run: npx expo prebuild --platform ios
       - name: Build for the simulator
         run: |
@@ -40,6 +42,8 @@ jobs:
           xcodebuild -workspace ios/MarginKite.xcworkspace -scheme MarginKite -configuration Release \
             -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -derivedDataPath build \
             CODE_SIGNING_ALLOWED=NO -quiet
+      - name: Start the fake server
+        run: npm run e2e:server > fake-server.log 2>&1 &
       - name: End-to-end tests
         run: |
           device=$(xcrun simctl list devices available -j | node -e '
@@ -63,5 +67,7 @@ jobs:
         if: failure()
         with:
           name: ios-e2e-report
-          path: e2e-output
+          path: |
+            e2e-output
+            fake-server.log
           include-hidden-files: true
