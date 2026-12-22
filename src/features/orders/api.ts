@@ -14,8 +14,8 @@ export const ordersApi = {
       token,
       timeoutMs: LIST_TIMEOUT_MS,
     }),
-  detail: (token: string, id: string, { fresh }: { fresh?: boolean }) =>
-    request(`/api/ops/orders/${id}${fresh ? '?refresh=1' : ''}`, {
+  detail: (token: string, id: string) =>
+    request(`/api/ops/orders/${id}`, {
       schema: detailReply,
       token,
       timeoutMs: LIST_TIMEOUT_MS,

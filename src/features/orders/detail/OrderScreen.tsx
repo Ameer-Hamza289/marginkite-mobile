@@ -4,6 +4,7 @@ import { RefreshControl, ScrollView, StyleSheet } from 'react-native';
 import { spacing, useColors } from '@/shared/theme';
 
 import { CustomerSection } from './CustomerSection';
+import { HeaderSection } from './HeaderSection';
 import { ItemsSection, ProfitSection } from './MoneySections';
 import { type OrderContext, OrderView } from './OrderView';
 import { ActivitySection, ParcelSection, RiskSection, WarningsSection } from './StatusSections';
@@ -20,11 +21,12 @@ function OrderBody({ order, id, currency, timezone, refreshing, onRefresh }: Ord
         <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.brand} />
       }
     >
+      <HeaderSection order={order} timezone={timezone} />
       <WarningsSection flags={order.flags} />
       <CustomerSection address={order.order.address} />
       <RiskSection risk={order.risk} />
-      <ItemsSection order={order.order} currency={currency} />
-      <ProfitSection economics={order.economics} currency={currency} />
+      <ItemsSection order={order.order} stage={order.stage} currency={currency} />
+      <ProfitSection economics={order.economics} stage={order.stage} currency={currency} />
       <ParcelSection order={order} onScans={scans} />
       <ActivitySection activity={order.activity} timezone={timezone} />
     </ScrollView>

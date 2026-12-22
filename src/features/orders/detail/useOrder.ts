@@ -11,8 +11,9 @@ export function useOrder(storeId: string, id: string) {
   const ofThisStore = useStoreCheck(storeId);
   const isSample = useSampleCheck(storeId);
 
-  return useReloadable<OrderDetail | null>(['order', storeId, id], async (fresh) => {
-    if (await isSample(fresh)) return null;
-    return ofThisStore(await ordersApi.detail(token, id, { fresh }));
+  return useReloadable<OrderDetail | null>(['order', storeId, id], async () => {
+    // The cached dashboard is enough to know this, and rebuilding it is slower than reading the order.
+    if (await isSample(false)) return null;
+    return ofThisStore(await ordersApi.detail(token, id));
   });
 }

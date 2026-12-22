@@ -10,6 +10,7 @@ const address = z.object({
   address2: text,
   city: text,
   province: text,
+  country: text,
 });
 
 const order = z.object({
@@ -18,6 +19,7 @@ const order = z.object({
   total: z.number(),
   outstanding: z.number(),
   advance: amount,
+  cancelled: z.boolean().nullish(),
   address,
   lines: z.array(z.object({ title: z.string(), variant: text, qty: z.number(), price: amount })),
 });
@@ -34,15 +36,20 @@ const economics = z.object({
 export const detailReply = z.object({
   storeId: z.string().optional(),
   order,
+  stage: z.string(),
+  booked: z.boolean().nullish(),
   flags: z.array(z.object({ tone: z.string(), text: z.string() })),
   tracking: text,
   courierName: text,
   px: z.object({ status: text }).nullish(),
-  risk: z.object({ level: z.string(), reasons: z.array(z.object({ text: z.string() })) }).nullish(),
+  risk: z
+    .object({ level: z.string(), reasons: z.array(z.object({ text: z.string(), points: amount })) })
+    .nullish(),
   economics: economics.nullish(),
   trackingInfo: z
     .object({
       error: text,
+      status: text,
       history: z.array(z.object({ message: text, at: text })).nullish(),
     })
     .nullish(),

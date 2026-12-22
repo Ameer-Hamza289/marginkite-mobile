@@ -6,12 +6,15 @@ import { Line, Section } from './Section';
 
 const riskTitles: Record<string, string> = { high: 'High return risk', medium: 'Return risk' };
 
+// Reasons with points below zero speak for the customer, not against them.
+const adds = ({ points }: { points?: number | null }) => (points ?? 1) > 0;
+
 export function RiskSection({ risk }: { risk: OrderDetail['risk'] }) {
   const title = risk && riskTitles[risk.level];
   if (!risk || !title) return null;
   return (
     <Section title={title}>
-      {risk.reasons.map((reason) => (
+      {risk.reasons.filter(adds).map((reason) => (
         <Line key={reason.text} tone="muted">
           {reason.text}
         </Line>
@@ -37,7 +40,9 @@ export function ParcelSection({ order, onScans }: { order: OrderDetail; onScans:
   if (!order.tracking) {
     return (
       <Section title="Parcel">
-        <Line tone="muted">Not booked with a courier</Line>
+        <Line tone="muted">
+          {order.booked ? 'Booked, no tracking number' : 'Not booked with a courier'}
+        </Line>
       </Section>
     );
   }
@@ -45,7 +50,7 @@ export function ParcelSection({ order, onScans }: { order: OrderDetail; onScans:
     <Section title="Parcel">
       <FigureRow
         label={order.courierName || 'Courier'}
-        value={order.px?.status || 'No status yet'}
+        value={order.trackingInfo?.status || order.px?.status || 'No status yet'}
       />
       <Line tone="muted">{order.tracking}</Line>
       <Button label="Courier scans" variant="secondary" onPress={onScans} />

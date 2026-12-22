@@ -4,13 +4,26 @@ import type { OrderDetail } from './schemas';
 
 type Figure = { label: string; value: string };
 
-export function paymentFigures(order: OrderDetail['order'], currency: string): Figure[] {
+// Once the parcel has ended there is nothing left for a rider to collect, whatever Shopify still shows.
+const beforeTheDoor = new Set(['to_confirm', 'to_book', 'to_fulfill', 'in_transit']);
+
+function unpaid(outstanding: number, stage: string, currency: string): Figure[] {
+  if (stage === 'cancelled') return [];
+  const value = money(Math.max(0, outstanding), currency);
+  if (beforeTheDoor.has(stage)) return [{ label: 'Collect on delivery', value }];
+  return outstanding > 0.5 ? [{ label: 'Unpaid in Shopify', value }] : [];
+}
+
+export function paymentFigures(
+  order: OrderDetail['order'],
+  stage: string,
+  currency: string,
+): Figure[] {
   const figures = [{ label: 'Order total', value: money(order.total, currency) }];
   if (order.advance) {
     figures.push({ label: 'Paid in advance', value: money(order.advance, currency) });
   }
-  const due = money(Math.max(0, order.outstanding), currency);
-  return [...figures, { label: 'Collect on delivery', value: due }];
+  return [...figures, ...unpaid(order.outstanding, stage, currency)];
 }
 
 type Economics = NonNullable<OrderDetail['economics']>;
