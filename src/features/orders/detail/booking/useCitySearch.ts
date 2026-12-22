@@ -1,9 +1,9 @@
 import { useQuery } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
-import { z } from 'zod';
-
 import { useToken } from '@/features/auth';
 import { request } from '@/shared/api';
+
+import { citiesReply } from './schemas';
 
 const TYPING_PAUSE_MS = 300;
 const SHOWN = 8;
@@ -26,7 +26,7 @@ export function useCitySearch(courier: string, typed: string) {
     queryKey: ['courier-cities', courier, text],
     queryFn: () =>
       request(`/api/couriers/${courier}/cities?q=${encodeURIComponent(text)}`, {
-        schema: z.array(z.string()),
+        schema: citiesReply,
         token,
       }),
     enabled: text.length >= 2,
