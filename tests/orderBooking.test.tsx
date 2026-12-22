@@ -119,6 +119,41 @@ describe('booking a courier', () => {
     expect(book.sent).toEqual([]);
   });
 
+  it('keeps the form open when the courier refuses, as nothing was booked', async () => {
+    answerQuestions(true);
+    const book = action('book', { error: 'TCS accepts COD up to Rs 250,000' }, 400);
+    await open('/order/1042/book', toBook, book.handler);
+    await type('Phone', '03219999999');
+
+    await press('Book with PostEx');
+
+    expect(await screen.findByText(/TCS accepts COD up to/)).toBeOnTheScreen();
+    expect(screen.queryByText(/may still have been booked/)).not.toBeOnTheScreen();
+    expect(screen.getByLabelText('Phone')).toHaveDisplayValue('03219999999');
+  });
+
+  it('shows what the courier cuts from the address and adds to the weight', async () => {
+    const asked = answerQuestions(false);
+    await open('/order/1042/book', withDraft({ limits: { address: 20, minWeight: 0.5, cod: 1 } }));
+    await type('Weight (kg)', '0.3');
+
+    await press('Book with PostEx');
+
+    await waitFor(() => expect(asked).toHaveLength(1));
+    expect(asked[0]).toMatch(/only 20 characters.*The rider will see: House 12, Model Town$/m);
+    expect(asked[0]).toMatch(/books this as 0.5 kg/);
+  });
+
+  it('says nothing about limits the parcel stays within', async () => {
+    const asked = answerQuestions(false);
+    await open('/order/1042/book', withDraft({ limits: { address: 120, minWeight: 0.5 } }));
+
+    await press('Book with PostEx');
+
+    await waitFor(() => expect(asked).toHaveLength(1));
+    expect(asked[0]).not.toMatch(/characters|least weight/);
+  });
+
   it('says a failure may have booked a parcel, and shows the order as it is now', async () => {
     answerQuestions(true);
     const book = action('book', { error: 'PostEx timed out' }, 500, booked);

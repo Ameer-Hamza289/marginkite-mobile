@@ -10,15 +10,15 @@ import type { BookingDraft, Courier } from './schemas';
 type Booking = {
   courier: Courier;
   parcel: Parcel;
-  /** What the server made of the city the customer wrote. */
-  city: BookingDraft['city'];
+  /** What the server made of the city the customer wrote, and what the courier takes. */
+  draft: Pick<BookingDraft, 'city' | 'limits'>;
 };
 
 /**
  * Says so when the parcel does not simply go to the city the customer wrote. The server remembers such
  * a choice for later orders, unless what they wrote is a city of the courier.
  */
-function aboutTheCity({ order }: OrderDetail, { courier, parcel, city }: Booking): string | null {
+function aboutTheCity({ order }: OrderDetail, { courier, parcel, draft: { city } }: Booking) {
   const wrote = order.address.city ?? '';
   const { cityName } = parcel;
   const match = city?.confidence ?? 'none';
@@ -26,6 +26,23 @@ function aboutTheCity({ order }: OrderDetail, { courier, parcel, city }: Booking
   const differs = `The customer wrote "${wrote}". This parcel goes to ${cityName}.`;
   if (match === 'exact' || !/[a-z]/i.test(wrote)) return differs;
   return `${differs} Later ${courier.name} orders for "${wrote}" will go to ${cityName} too.`;
+}
+
+/** What the courier will get, where that is not what the form says. */
+function whatIsAltered({ courier, parcel, draft: { limits } }: Booking): string[] {
+  if (!limits) return [];
+  // The city goes to the courier on its own, so it is not part of what is cut.
+  const address = parcel.deliveryAddress.slice(0, limits.address);
+  return [
+    ...(address === parcel.deliveryAddress
+      ? []
+      : [
+          `${courier.name} takes only ${limits.address} characters of the address. The rider will see: ${address}`,
+        ]),
+    ...(parcel.bookingWeight < limits.minWeight
+      ? [`${courier.name} books this as ${limits.minWeight} kg, its least weight.`]
+      : []),
+  ];
 }
 
 function describe(detail: OrderDetail, booking: Booking, due: string) {
@@ -37,6 +54,7 @@ function describe(detail: OrderDetail, booking: Booking, due: string) {
     `${customerName}, ${customerPhone}\n${deliveryAddress}, ${cityName}`,
     aboutTheCity(detail, booking),
     `The rider will collect ${due}. ${bookingWeight} kg, ${items} ${items === 1 ? 'piece' : 'pieces'}.`,
+    ...whatIsAltered(booking),
     note ? `Note for the rider: ${note}` : null,
     `This books a real ${courier.name} parcel.`,
   ]

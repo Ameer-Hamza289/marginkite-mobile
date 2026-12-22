@@ -52,7 +52,7 @@ export function BookingForm({ context, courier, draft, corrections, onCorrect }:
     const read = readFields(fields, courier.name);
     setProblems('problems' in read ? read.problems : {});
     if (!('parcel' in read)) return;
-    void submit(bookParcel(order, { courier, parcel: read.parcel, city: draft.city }, currency));
+    void submit(bookParcel(order, { courier, parcel: read.parcel, draft }, currency));
   };
 
   return (
