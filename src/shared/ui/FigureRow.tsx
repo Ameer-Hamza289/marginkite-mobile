@@ -15,7 +15,13 @@ export function FigureRow({ label, value }: { label: string; value: string }) {
 
 const styles = StyleSheet.create({
   // Wraps, so a long amount at a large font size moves to its own line instead of being cut off.
-  row: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', gap: spacing.sm },
+  row: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignItems: 'baseline',
+    justifyContent: 'space-between',
+    gap: spacing.sm,
+  },
   label: { fontSize: fontSize.body },
   value: { fontSize: fontSize.heading, fontWeight: '600', fontVariant: ['tabular-nums'] },
 });

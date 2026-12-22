@@ -1,5 +1,6 @@
 import { HttpResponse } from 'msw';
 
+import { cities, toBook } from './support/booking';
 import { act, screen, waitFor } from './support/app';
 import {
   action,
@@ -170,5 +171,19 @@ describe('when a change does not clearly succeed', () => {
 
     finish();
     expect(await button('Undo confirmation')).toBeOnTheScreen();
+  });
+
+  it('offers the booking before the way back, and leaves the good news on the order', async () => {
+    const confirm = action('confirm', { ok: true }, 200, toBook);
+    await open('/order/1042', newOrder, confirm.handler, cities());
+
+    await press('Confirm order');
+    expect(await screen.findByText('#1042 is confirmed.')).toBeOnTheScreen();
+    const names = screen.getAllByRole('button').map(({ props }) => props.accessibilityLabel);
+    expect(names.indexOf('Book courier')).toBeLessThan(names.indexOf('Undo confirmation'));
+
+    await press('Book courier');
+    await button('Book with PostEx');
+    expect(screen.queryByText('#1042 is confirmed.')).not.toBeOnTheScreen();
   });
 });

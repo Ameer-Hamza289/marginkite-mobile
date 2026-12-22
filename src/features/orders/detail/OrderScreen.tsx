@@ -3,7 +3,7 @@ import { useRouter } from 'expo-router';
 import { AttemptSection } from './attempt/AttemptSection';
 import { CancelButton } from './cancel/CancelButton';
 import { AddressActions } from './actions/AddressActions';
-import { ConfirmButton } from './actions/ConfirmButton';
+import { ConfirmButton, UndoConfirmationButton } from './actions/ConfirmButton';
 import { AdvanceButton, WrongAmountSection } from './actions/PaymentActions';
 import { BookButton, FulfilAction } from './booking/BookingActions';
 import { CustomerSection } from './CustomerSection';
@@ -19,11 +19,12 @@ function OrderBody(context: OrderContext) {
   const scans = () => router.push({ pathname: '/order/[id]/tracking', params: { id } });
 
   return (
-    <OrderScroll context={context}>
+    <OrderScroll context={context} showsDone>
       <HeaderSection order={order} timezone={timezone} />
       <WarningsSection flags={order.flags} />
       <ConfirmButton context={context} />
       <BookButton context={context} />
+      <UndoConfirmationButton context={context} />
       <AttemptSection context={context} />
       <WrongAmountSection context={context} />
       <CustomerSection address={order.order.address}>

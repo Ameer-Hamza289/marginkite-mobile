@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { useColors } from '@/shared/theme';
+import { fontSize, spacing, useColors } from '@/shared/theme';
 
 import { Button } from './Button';
 
@@ -18,18 +18,16 @@ export function Screen({ title, onBack, children }: Props) {
 
   return (
     <SafeAreaView edges={['top']} style={[styles.fill, { backgroundColor: colors.background }]}>
-      {onBack ? (
-        <View style={styles.back}>
-          <Button label="Back" variant="secondary" onPress={onBack} />
-        </View>
-      ) : null}
-      <Text
-        accessibilityRole="header"
-        testID={`screen-title-${title.toLowerCase()}`}
-        style={[styles.title, { color: colors.text }]}
-      >
-        {title}
-      </Text>
+      <View style={styles.top}>
+        {onBack ? <Button label="Back" variant="secondary" onPress={onBack} /> : null}
+        <Text
+          accessibilityRole="header"
+          testID={`screen-title-${title.toLowerCase()}`}
+          style={[styles.title, { color: colors.text }]}
+        >
+          {title}
+        </Text>
+      </View>
       <View style={styles.fill}>{children}</View>
     </SafeAreaView>
   );
@@ -37,6 +35,14 @@ export function Screen({ title, onBack, children }: Props) {
 
 const styles = StyleSheet.create({
   fill: { flex: 1 },
-  back: { alignSelf: 'flex-start', paddingHorizontal: 16, paddingTop: 8 },
-  title: { fontSize: 28, fontWeight: '700', paddingHorizontal: 16, paddingVertical: 12 },
+  // Wraps, so a long title at a large font size moves below the way back.
+  top: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    columnGap: spacing.md,
+    paddingHorizontal: spacing.lg,
+    paddingVertical: spacing.md,
+  },
+  title: { fontSize: fontSize.title, fontWeight: '700' },
 });

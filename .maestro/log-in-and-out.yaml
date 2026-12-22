@@ -21,9 +21,8 @@ appId: com.marginkite.app
     timeout: 20000
 - takeScreenshot: ${SCHEME}-login-refused
 - runFlow: shared/log-in.yaml
-- extendedWaitUntil:
-    visible: 'To confirm: 2'
-    timeout: 20000
+- scrollUntilVisible:
+    element: 'To confirm: 2'
 - takeScreenshot: ${SCHEME}-home
 - tapOn:
     id: tab-account

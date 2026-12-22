@@ -2,9 +2,9 @@
 appId: com.marginkite.app
 ---
 - runFlow: shared/log-in.yaml
-- extendedWaitUntil:
-    visible: 'Ready to book: 1'
-    timeout: 20000
+- scrollUntilVisible:
+    element: 'Ready to book: 1'
+    centerElement: true
 - tapOn: 'Ready to book: 1'
 - extendedWaitUntil:
     visible: '.*#1041.*'
@@ -16,39 +16,42 @@ appId: com.marginkite.app
 - scrollUntilVisible:
     element: Book with PostEx
     centerElement: true
-    timeout: 40000
+    timeout: 60000
 - tapOn:
     text: Book with PostEx
     enabled: true
 - extendedWaitUntil:
     visible: Book now
     timeout: 20000
-- tapOn: Book now
+- runFlow:
+    file: shared/agree.yaml
+    env:
+      YES: Book now
+      NO: Cancel
 - extendedWaitUntil:
     visible: .*PostEx refused the booking.*
     timeout: 20000
 - takeScreenshot: ${SCHEME}-booking-refused
 - runFlow: shared/log-in.yaml
-- extendedWaitUntil:
-    visible: 'Needs attention: 1'
-    timeout: 20000
+- scrollUntilVisible:
+    element: 'Needs attention: 1'
+    centerElement: true
 - tapOn: 'Needs attention: 1'
 - extendedWaitUntil:
     visible: '.*#1040.*'
     timeout: 20000
 - tapOn: '.*#1040.*'
-- extendedWaitUntil:
-    visible: The rider could not deliver
-    timeout: 20000
+- scrollUntilVisible:
+    element: The rider could not deliver
 - takeScreenshot: ${SCHEME}-failed-delivery
 - scrollUntilVisible:
     element: Ask to deliver again
+    centerElement: true
 - tapOn: Ask to deliver again
-- extendedWaitUntil:
-    visible:
+- scrollUntilVisible:
+    element:
       text: Send request
       enabled: true
-    timeout: 20000
 - takeScreenshot: ${SCHEME}-deliver-again
 - tapOn:
     text: Send request
@@ -56,17 +59,18 @@ appId: com.marginkite.app
 - extendedWaitUntil:
     visible: "Deliver #1040 again\\?"
     timeout: 20000
-- tapOn:
-    text: Send request
-    rightOf: Cancel
+- runFlow:
+    file: shared/agree.yaml
+    env:
+      YES: Send request
+      NO: Cancel
 - extendedWaitUntil:
     visible: PostEx was asked to deliver PX-1040 again.
     timeout: 20000
 - scrollUntilVisible:
     element: Courier scans
-    timeout: 40000
+    timeout: 60000
 - tapOn: Courier scans
-- extendedWaitUntil:
-    visible: Arrived at Multan
-    timeout: 20000
+- scrollUntilVisible:
+    element: Arrived at Multan
 - takeScreenshot: ${SCHEME}-tracking

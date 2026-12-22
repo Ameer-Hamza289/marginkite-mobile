@@ -1,17 +1,39 @@
-import type { ReactNode } from 'react';
+import { type ComponentRef, type ReactNode, useEffect, useRef } from 'react';
 import { RefreshControl, ScrollView, StyleSheet } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { spacing, useColors } from '@/shared/theme';
 
+import { OutcomeNotice } from './actions/OutcomeNotice';
+import { useLastOutcome } from './actions/useOutcome';
 import type { OrderContext } from './OrderView';
 
+type Props = {
+  context: OrderContext;
+  /** Whether to show good news too. Elsewhere it would only be in the way of what comes next. */
+  showsDone?: boolean;
+  children: ReactNode;
+};
+
 /** The scrolling body the order's screens share; pulling it reads the order again. */
-export function OrderScroll({ context, children }: { context: OrderContext; children: ReactNode }) {
+export function OrderScroll({ context, showsDone, children }: Props) {
   const colors = useColors();
+  const { bottom } = useSafeAreaInsets();
+  const body = useRef<ComponentRef<typeof ScrollView>>(null);
+  const { outcome, dismiss } = useLastOutcome(context.storeId, context.id);
+  const shown = outcome?.result === 'done' && !showsDone ? null : outcome;
+
+  // The notice scrolls with the page, so that a long one never covers it at a large font size.
+  // The button that led to it can be far down.
+  const reportedAt = shown?.at;
+  useEffect(() => {
+    if (reportedAt) body.current?.scrollTo({ y: 0, animated: false });
+  }, [reportedAt]);
 
   return (
     <ScrollView
-      contentContainerStyle={styles.content}
+      ref={body}
+      contentContainerStyle={[styles.content, { paddingBottom: spacing.lg + bottom }]}
       keyboardShouldPersistTaps="handled"
       automaticallyAdjustKeyboardInsets
       refreshControl={
@@ -22,6 +44,7 @@ export function OrderScroll({ context, children }: { context: OrderContext; chil
         />
       }
     >
+      {shown ? <OutcomeNotice outcome={shown} onDismiss={dismiss} /> : null}
       {children}
     </ScrollView>
   );

@@ -10,11 +10,13 @@ appId: com.marginkite.app
 - takeScreenshot: ${SCHEME}-orders
 - tapOn: '.*#1042.*'
 - extendedWaitUntil:
-    visible:
-      text: Confirm order
-      enabled: true
+    visible: To confirm · placed.*
     timeout: 20000
 - takeScreenshot: ${SCHEME}-order
+- scrollUntilVisible:
+    element:
+      text: Confirm order
+      enabled: true
 - tapOn: Confirm order
 - extendedWaitUntil:
     visible: '#1042 is confirmed.'
@@ -31,6 +33,7 @@ appId: com.marginkite.app
 - scrollUntilVisible:
     element: Book with PostEx
     centerElement: true
+    timeout: 60000
 - takeScreenshot: ${SCHEME}-book-end
 - tapOn:
     text: Book with PostEx
@@ -39,14 +42,21 @@ appId: com.marginkite.app
     visible: Book now
     timeout: 20000
 - takeScreenshot: ${SCHEME}-book-question
-- tapOn: Book now
+- runFlow:
+    file: shared/agree.yaml
+    env:
+      YES: Book now
+      NO: Cancel
 - extendedWaitUntil:
     visible: 'Booked with PostEx: PX-1042.*'
     timeout: 20000
 - takeScreenshot: ${SCHEME}-order-booked
 - scrollUntilVisible:
-    element: Cancel order
-    timeout: 40000
+    element:
+      text: Cancel order
+      enabled: true
+    centerElement: true
+    timeout: 60000
 - takeScreenshot: ${SCHEME}-order-end
 - tapOn: Cancel order
 - extendedWaitUntil:
@@ -56,6 +66,7 @@ appId: com.marginkite.app
 - scrollUntilVisible:
     element: 'Cancel #1042'
     centerElement: true
+    timeout: 60000
 - tapOn:
     text: 'Cancel #1042'
     enabled: true
@@ -63,9 +74,11 @@ appId: com.marginkite.app
     visible: Keep order
     timeout: 20000
 - takeScreenshot: ${SCHEME}-cancel-question
-- tapOn:
-    text: Cancel order
-    below: "Cancel #1042\\?"
+- runFlow:
+    file: shared/agree.yaml
+    env:
+      YES: Cancel order
+      NO: Keep order
 - extendedWaitUntil:
     visible: PostEx PX-1042 cancelled.*
     timeout: 20000

@@ -1,0 +1,17 @@
+# Agrees to the question on screen. YES and NO are what its two buttons say.
+appId: com.marginkite.app
+---
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - tapOn:
+          id: android:id/button1
+# The page behind can have a button with the same words, but not beside the way out.
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - tapOn:
+          text: ${YES}
+          rightOf: ${NO}
