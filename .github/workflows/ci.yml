@@ -84,6 +84,8 @@ jobs:
         run: |
           npm run e2e:server > fake-server.log 2>&1 &
           curl --silent --output /dev/null --retry 10 --retry-delay 1 --retry-connrefused http://127.0.0.1:4010
+      # Pop-ups about other apps, such as a slow launcher, would cover MarginKite. If MarginKite itself
+      # stops, the tests still fail, as the screen they wait for does not come.
       - name: End-to-end tests
         uses: reactivecircus/android-emulator-runner@v2
         with:
@@ -91,6 +93,7 @@ jobs:
           arch: x86_64
           target: google_apis
           script: |
+            adb shell settings put global hide_error_dialogs 1
             adb install android/app/build/outputs/apk/release/app-release.apk
             adb reverse tcp:4010 tcp:4010
             maestro test --test-output-dir e2e-output -e SCHEME=light .maestro
