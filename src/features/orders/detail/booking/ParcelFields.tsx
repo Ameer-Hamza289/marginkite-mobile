@@ -2,7 +2,7 @@ import type { ComponentProps } from 'react';
 
 import { TextField } from '@/shared/ui';
 
-import { Section } from '../Section';
+import { Line, Section } from '../Section';
 import type { Fields, Problems } from './fields';
 
 type TypedField = Exclude<keyof Fields, 'cityName'>;
@@ -29,6 +29,9 @@ type Props = {
 export function ParcelFields({ fields, problems, onChange }: Props) {
   return (
     <Section title="Parcel">
+      <Line tone="muted">
+        Changes here are for this parcel only. To correct the order itself, use Change address.
+      </Line>
       {inputs.map(({ name, label, input }) => (
         <TextField
           key={name}

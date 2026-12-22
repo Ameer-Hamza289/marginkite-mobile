@@ -43,6 +43,12 @@ function problemsOf(fields: Fields, courierName: string): Problems {
   return problems;
 }
 
+/** One line for beside the button, as the fields with problems may be out of sight. */
+export function summaryOf(problems: Problems): string | undefined {
+  const all = Object.values(problems);
+  return all.length ? `Not booked yet. To fix: ${all.join('. ')}.` : undefined;
+}
+
 /** The details as they will be sent. */
 export type Parcel = Omit<Fields, 'bookingWeight' | 'items'> & {
   bookingWeight: number;

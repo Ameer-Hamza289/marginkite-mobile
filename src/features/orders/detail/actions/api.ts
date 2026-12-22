@@ -67,8 +67,8 @@ export function orderActionsApi(token: string, id: string) {
     confirm: (on: boolean) => change('confirm', done, { on }),
     advance: (advance: Advance) => change('advance', advanceReply, advance, onceOnly()),
     rebook: () => change('rebook', rebookReply, {}, onceOnly()),
-    book: (booking: Booking) => change('book', bookReply, booking),
-    fulfill: () => change('fulfill', fulfillReply),
+    book: (booking: Booking) => change('book', bookReply, booking, onceOnly()),
+    fulfill: () => change('fulfill', fulfillReply, {}, onceOnly()),
     address: (address: NewAddress) => change('address', addressReply, address),
     addressOk: () => change('address-ok', done),
   };

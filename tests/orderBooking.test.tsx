@@ -101,7 +101,8 @@ describe('booking a courier', () => {
 
     await press('Book with PostEx');
 
-    expect(await screen.findByText(problem)).toBeOnTheScreen();
+    // At the field, and beside the button in case the field is out of sight.
+    expect(await screen.findAllByText(problem)).toHaveLength(2);
     expect(asked).toEqual([]);
   });
 
@@ -125,9 +126,58 @@ describe('booking a courier', () => {
 
     await press('Book with PostEx');
 
-    expect(await screen.findByText(/may still have gone through/)).toBeOnTheScreen();
+    expect(await screen.findByText(/A parcel may still have been booked/)).toBeOnTheScreen();
     expect(await screen.findByLabelText('PostEx: Booked')).toBeOnTheScreen();
+    expect(screen.getByText(/Look in your PostEx account before you book again/)).toBeOnTheScreen();
     expect(screen.queryByRole('button', { name: 'Book courier' })).not.toBeOnTheScreen();
+  });
+
+  it('gives each booking an id, so one sent twice happens once', async () => {
+    answerQuestions(true);
+    const book = action('book', bookReply, 200, booked);
+    await open('/order/1042/book', toBook, book.handler);
+
+    await press('Book with PostEx');
+
+    await waitFor(() => expect(book.requestIds).toEqual([expect.stringMatching(/.+/)]));
+  });
+
+  it("asks with the rider's note, and sends a cleared one empty", async () => {
+    const asked = answerQuestions(true);
+    const book = action('book', bookReply, 200, booked);
+    const noted = withDraft({ payload: { ...draft.payload, transactionNotes: 'Call first' } });
+    await open('/order/1042/book', noted, book.handler);
+    store.order = noted;
+    await type('Note for rider (optional)', '');
+
+    await press('Book with PostEx');
+
+    await waitFor(() => expect(book.sent[0]).toMatchObject({ transactionNotes: '' }));
+    expect(asked[0]).not.toMatch(/Note for the rider/);
+  });
+
+  it('shows the note in the question, and that the customer has not confirmed', async () => {
+    const asked = answerQuestions(false);
+    const payload = { ...draft.payload, transactionNotes: 'Call first' };
+    await open('/order/1042/book', { ...withDraft({ payload }), confirmed: false });
+
+    await press('Book with PostEx');
+
+    await waitFor(() => expect(asked[0]).toMatch(/not confirmed.*Note for the rider: Call first/s));
+  });
+
+  it('stops when the items changed while the form was open', async () => {
+    answerQuestions(true);
+    const book = action('book', bookReply);
+    await open('/order/1042/book', toBook, book.handler);
+    await button('Book with PostEx');
+    const gift = { title: 'Gift box', variant: null, qty: 1, price: 0 };
+    store.order = { ...toBook, order: { ...toBook.order, lines: [...toBook.order.lines, gift] } };
+
+    await press('Book with PostEx');
+
+    expect(await screen.findByText(/changed.*the items/)).toBeOnTheScreen();
+    expect(book.sent).toEqual([]);
   });
 
   it('is offered only for an order that waits for a parcel', async () => {
@@ -150,6 +200,18 @@ describe('the city a courier delivers to', () => {
     city: { city: 'Lahore', confidence: 'low', candidates: ['Lahore', 'Lala Musa'] },
   });
 
+  it('is only for this parcel when the customer named a real city', async () => {
+    const asked = answerQuestions(false);
+    await open('/order/1042/book', toBook, cities());
+    await type('Search PostEx cities', 'mul');
+
+    await press('Multan');
+    await press('Book with PostEx');
+
+    await waitFor(() => expect(asked[0]).toMatch(/wrote "Lahore". This parcel goes to Multan\./));
+    expect(asked[0]).not.toMatch(/Later/);
+  });
+
   it('is confirmed in the question when it was a guess', async () => {
     const asked = answerQuestions(false);
     await open('/order/1042/book', guessed, cities());
@@ -158,7 +220,11 @@ describe('the city a courier delivers to', () => {
     await press('Lala Musa');
     await press('Book with PostEx');
 
-    await waitFor(() => expect(asked[0]).toMatch(/customer wrote "Lahore".*Lala Musa/s));
+    await waitFor(() =>
+      expect(asked[0]).toMatch(
+        /wrote "Lahore".*goes to Lala Musa. Later PostEx orders for "Lahore"/,
+      ),
+    );
   });
 
   it('can be searched for', async () => {
@@ -235,11 +301,37 @@ describe('choosing between couriers', () => {
     await waitFor(() => expect(book.sent[0]).toMatchObject({ courier: 'tcs' }));
   });
 
+  it('keeps what was corrected when the courier changes', async () => {
+    await open('/order/1042/book', toBook, byCourier(draft, { tcs }));
+    await type('Phone', '03217654321');
+
+    await press('TCS');
+    await button('Book with TCS');
+
+    expect(screen.getByLabelText('Phone')).toHaveDisplayValue('03217654321');
+  });
+
   it('picks another courier when the store would use EasyPost', async () => {
     const own = { ...draft, courier: 'easypost', courierName: 'EasyPost', fullAddress: true };
     await open('/order/1042/book', toBook, byCourier(own, { postex: draft }));
 
     expect(await button('Book with PostEx')).toBeOnTheScreen();
+    expect(screen.getByText(/store would book this with EasyPost/)).toBeOnTheScreen();
+  });
+
+  it('can try again when a booking could not be prepared', async () => {
+    const failed = { courier: 'postex', error: 'PostEx did not answer' };
+    await open('/order/1042/book', toBook, byCourier(failed, { postex: draft }));
+
+    await press('Try again');
+
+    expect(await button('Book with PostEx')).toBeOnTheScreen();
+  });
+
+  it("says when the store's own courier is not known", async () => {
+    await open('/order/1042/book', toBook, byCourier({ error: 'No answer' }, { postex: draft }));
+
+    expect(await screen.findByText(/own courier for this order is not known/)).toBeOnTheScreen();
   });
 
   it('says why a courier cannot take the order, and lets you pick another', async () => {

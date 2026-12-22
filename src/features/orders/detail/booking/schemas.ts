@@ -18,7 +18,7 @@ export const bookingDraft = z.object({
   courierName: text,
   error: text,
   issues: z.array(z.string()).nullish(),
-  city: z.object({ confidence: z.string(), candidates: z.array(z.string()) }).nullish(),
+  city: z.object({ city: text, confidence: z.string(), candidates: z.array(z.string()) }).nullish(),
   payload: payload.nullish(),
   recommendation: z.object({ courier: text, reason: text }).nullish(),
 });

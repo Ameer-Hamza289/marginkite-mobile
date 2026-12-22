@@ -23,5 +23,11 @@ export function useDraft({ storeId, id, order }: OrderContext, courier: string) 
     gcTime: 0,
   });
 
-  return { draft: own ?? query.data, error: query.error, retry: () => void query.refetch() };
+  return {
+    // Null is an answer: the order has no booking to prepare any more.
+    draft: query.data === undefined ? (own ?? undefined) : query.data,
+    loading: query.isFetching,
+    error: query.error,
+    retry: () => void query.refetch(),
+  };
 }

@@ -13,6 +13,8 @@ export type Change = {
   alwaysAsk?: boolean;
   /** What else the change can set off. */
   warning?: Warning;
+  /** What to do when it failed but may have gone through; by default, to check the order. */
+  ifUnclear?: string;
   send: (api: OrderActionsApi) => Promise<Outcome>;
 };
 
@@ -99,6 +101,13 @@ export function recordAdvance(detail: OrderDetail, advance: Advance, currency: s
 
 export type CodFix = NonNullable<OrderDetail['codFix']>;
 
+/** Where a new parcel goes. Rebooking starts from Shopify, not from what was typed for the last one. */
+function goesTo({ address }: OrderDetail['order']): string {
+  const { name, phone, address1, address2 } = address;
+  const where = [name, phone, address1, address2].filter(Boolean).join(', ');
+  return `It goes to ${where}, as saved in Shopify. Corrections typed when booking are not kept.`;
+}
+
 export function rebook({ order, fulfilled }: OrderDetail, fix: CodFix, currency: string): Change {
   const due = money(fix.due, currency);
   const ifUnpaid = fix.paidAhead
@@ -111,7 +120,7 @@ export function rebook({ order, fulfilled }: OrderDetail, fix: CodFix, currency:
   return {
     question: {
       title: `Rebook ${order.name}?`,
-      text: `${ifUnpaid}${fix.courierName} parcel ${fix.tracking} is cancelled, and a new one is booked to collect ${due}. ${fulfils} You will need to print a new label.`,
+      text: `${ifUnpaid}${fix.courierName} parcel ${fix.tracking} is cancelled, and a new one is booked to collect ${due}. ${goesTo(order)} ${fulfils} You will need to print a new label.`,
       yes: 'Cancel and rebook',
     },
     alwaysAsk: true,

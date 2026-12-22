@@ -86,7 +86,9 @@ export function useOrderChange({ storeId, id, order, ready }: OrderContext) {
         });
       const stop = await reasonToStop(order, readAgain);
       if (stop) return stop;
-      const outcome = await change.send(orderActionsApi(token, id)).catch(outcomeOfFailure);
+      const outcome = await change
+        .send(orderActionsApi(token, id))
+        .catch((error: unknown) => outcomeOfFailure(error, change.ifUnclear));
       await readEverythingAgain(queryClient, storeId, id);
       return outcome;
     },

@@ -19,11 +19,14 @@ const nothingHappened = new Set(['refused', 'forbidden', 'rate-limited']);
 /** The server's messages often come without a full stop. */
 const asSentence = (text: string) => (/[.!?]$/.test(text) ? text : `${text}.`);
 
-/** Reads a failed change. An ended session is passed on, as it sends the person to the login. */
-export function outcomeOfFailure(error: unknown): Outcome {
+const checkTheOrder = 'It may still have gone through, so check the order before you try again.';
+
+/**
+ * Reads a failed change. `ifUnclear` says what to do when it may have gone through all the same. An ended
+ * session is passed on, as it sends the person to the login.
+ */
+export function outcomeOfFailure(error: unknown, ifUnclear = checkTheOrder): Outcome {
   if (!(error instanceof ApiError) || error.kind === 'unauthorized') throw error;
   if (nothingHappened.has(error.kind)) return notDone(error.message);
-  return check(
-    `${asSentence(error.message)} It may still have gone through, so check the order before you try again.`,
-  );
+  return check(`${asSentence(error.message)} ${ifUnclear}`);
 }

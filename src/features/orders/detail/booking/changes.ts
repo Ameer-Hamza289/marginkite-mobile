@@ -5,23 +5,39 @@ import { check, done } from '../actions/outcome';
 import { fulfilmentWarning } from '../actions/warnings';
 import type { OrderDetail } from '../schemas';
 import type { Parcel } from './fields';
-import type { Courier } from './schemas';
+import type { BookingDraft, Courier } from './schemas';
 
 type Booking = {
   courier: Courier;
   parcel: Parcel;
-  /** The city was not a sure match for what the customer wrote. */
-  cityGuessed: boolean;
+  /** What the server made of the city the customer wrote. */
+  city: BookingDraft['city'];
 };
 
-function describe({ order }: OrderDetail, { courier, parcel, cityGuessed }: Booking, due: string) {
+/**
+ * Says so when the parcel does not simply go to the city the customer wrote. The server remembers such
+ * a choice for later orders, unless what they wrote is a city of the courier.
+ */
+function aboutTheCity({ order }: OrderDetail, { courier, parcel, city }: Booking): string | null {
+  const wrote = order.address.city ?? '';
+  const { cityName } = parcel;
+  const match = city?.confidence ?? 'none';
+  if (['exact', 'learned'].includes(match) && cityName === city?.city) return null;
+  const differs = `The customer wrote "${wrote}". This parcel goes to ${cityName}.`;
+  if (match === 'exact' || !/[a-z]/i.test(wrote)) return differs;
+  return `${differs} Later ${courier.name} orders for "${wrote}" will go to ${cityName} too.`;
+}
+
+function describe(detail: OrderDetail, booking: Booking, due: string) {
+  const { courier, parcel } = booking;
   const { customerName, customerPhone, deliveryAddress, cityName, bookingWeight, items } = parcel;
+  const note = parcel.transactionNotes;
   return [
+    detail.confirmed ? null : 'The customer has not confirmed this order yet.',
     `${customerName}, ${customerPhone}\n${deliveryAddress}, ${cityName}`,
-    cityGuessed
-      ? `The customer wrote "${order.address.city ?? ''}". Booking confirms the city is ${cityName}.`
-      : null,
+    aboutTheCity(detail, booking),
     `The rider will collect ${due}. ${bookingWeight} kg, ${items} ${items === 1 ? 'piece' : 'pieces'}.`,
+    note ? `Note for the rider: ${note}` : null,
     `This books a real ${courier.name} parcel.`,
   ]
     .filter(Boolean)
@@ -45,6 +61,7 @@ export function bookParcel(detail: OrderDetail, booking: Booking, currency: stri
     warning: detail.fulfilled
       ? async () => 'Shopify gets the new tracking number.'
       : fulfilmentWarning,
+    ifUnclear: `A parcel may still have been booked. Look in your ${courier.name} account before you book again, as a new parcel can take a while to show here.`,
     send: async (api) => {
       const reply = await api.book({
         ...parcel,
