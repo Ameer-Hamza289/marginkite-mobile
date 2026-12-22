@@ -86,6 +86,16 @@ describe('cancelling an order', () => {
     await waitFor(() => expect(asked[0]).toMatch(/paid Rs 500.*not refunded/));
   });
 
+  it('names a parcel the courier does not list when the server cancels it too', async () => {
+    const asked = answerQuestions(false);
+    const unlisted = { ...booked, pxAll: [], toCancel: [{ tracking: 'PX-1', courier: 'postex' }] };
+    await open('/order/1042/cancel', unlisted);
+
+    await press('Cancel #1042');
+
+    await waitFor(() => expect(asked[0]).toMatch(/Parcel PX-1 is cancelled with PostEx first/));
+  });
+
   it('warns about a parcel that may not be cancelled with the order', async () => {
     const asked = answerQuestions(true);
     const cancel = action('cancel', { results: ['Shopify order cancelled'] }, 200, cancelled);

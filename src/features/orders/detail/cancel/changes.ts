@@ -23,11 +23,12 @@ export type Cancellation = {
 
 const courierOf = ({ courierName }: OrderDetail) => courierName || 'the courier';
 
-/** The parcels the server cancels before the order. */
-const parcelsToCancel = ({ pxAll }: OrderDetail): string[] =>
-  (pxAll ?? []).flatMap(({ group, tracking }) =>
-    tracking && (group === 'transit' || group === 'unbooked') ? [tracking] : [],
-  );
+const isWithCourier = ({ group }: { group?: string | null }) =>
+  group === 'transit' || group === 'unbooked';
+
+/** The parcels the server cancels before the order. An older server does not name them itself. */
+const parcelsToCancel = ({ toCancel, pxAll }: OrderDetail): string[] =>
+  (toCancel ?? (pxAll ?? []).filter(isWithCourier)).flatMap(({ tracking }) => tracking ?? []);
 
 /** What happens to the parcels, if there are any. */
 function aboutParcels(detail: OrderDetail): string | null {
