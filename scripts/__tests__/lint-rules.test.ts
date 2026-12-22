@@ -40,8 +40,8 @@ describe('lint rules', () => {
   });
 
   const BOUNDARY = 'marginkite/boundaries';
-  const from = (specifier) => `export * from '${specifier}';\n`;
-  const lazy = (specifier) => `export const load = () => import('${specifier}');\n`;
+  const from = (specifier: string) => `export * from '${specifier}';\n`;
+  const lazy = (specifier: string) => `export const load = () => import('${specifier}');\n`;
 
   it.each([
     ['shared using a feature', from('@/features/home'), 'src/shared/a.ts'],
