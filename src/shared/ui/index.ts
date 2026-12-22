@@ -7,4 +7,5 @@ export { LoadingState } from './LoadingState';
 export { OfflineBanner } from './OfflineBanner';
 export { QueryCard } from './QueryCard';
 export { Screen } from './Screen';
+export { TabIcon } from './TabIcon';
 export { TextField } from './TextField';

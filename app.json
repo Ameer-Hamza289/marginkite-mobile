@@ -20,6 +20,6 @@
         "monochromeImage": "./assets/android-icon-monochrome.png"
       }
     },
-    "plugins": ["expo-router", "expo-status-bar", "expo-secure-store"]
+    "plugins": ["expo-router", "expo-status-bar", "expo-secure-store", "expo-font", "expo-asset"]
   }
 }
