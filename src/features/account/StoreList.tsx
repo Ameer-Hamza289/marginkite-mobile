@@ -2,7 +2,7 @@ import { StyleSheet, Text } from 'react-native';
 
 import { type Me, useSwitchStore } from '@/features/auth';
 import { fontSize, useColors } from '@/shared/theme';
-import { Button, Card } from '@/shared/ui';
+import { Button, Card, ErrorText } from '@/shared/ui';
 
 export function StoreList({ me }: { me: Me }) {
   const colors = useColors();
@@ -36,11 +36,7 @@ export function StoreList({ me }: { me: Me }) {
           />
         );
       })}
-      {switchStore.error ? (
-        <Text accessibilityRole="alert" style={[styles.text, { color: colors.danger }]}>
-          {switchStore.error.message}
-        </Text>
-      ) : null}
+      <ErrorText message={switchStore.error?.message} />
     </Card>
   );
 }

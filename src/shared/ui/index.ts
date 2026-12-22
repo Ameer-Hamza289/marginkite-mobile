@@ -2,6 +2,7 @@ export { Button } from './Button';
 export { Card } from './Card';
 export { EmptyState } from './EmptyState';
 export { ErrorState } from './ErrorState';
+export { ErrorText } from './ErrorText';
 export { LoadingState } from './LoadingState';
 export { OfflineBanner } from './OfflineBanner';
 export { Screen } from './Screen';

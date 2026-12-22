@@ -3,7 +3,7 @@ import { StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { fontSize, radius, spacing, touchTarget, useColors } from '@/shared/theme';
 
-import { useAnnounce } from './useAnnounce';
+import { ErrorText } from './ErrorText';
 
 type Props = Omit<
   ComponentProps<typeof TextInput>,
@@ -15,7 +15,6 @@ type Props = Omit<
 
 export function TextField({ label, error, ...input }: Props) {
   const colors = useColors();
-  useAnnounce(error);
 
   return (
     <View style={styles.field}>
@@ -35,7 +34,7 @@ export function TextField({ label, error, ...input }: Props) {
           input.editable === false && styles.disabled,
         ]}
       />
-      {error ? <Text style={[styles.label, { color: colors.danger }]}>{error}</Text> : null}
+      <ErrorText message={error} />
     </View>
   );
 }
