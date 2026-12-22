@@ -1,0 +1,72 @@
+# Builds the Android app that people install. Started by hand; docs/releasing.md says how.
+name: Release
+
+on:
+  workflow_dispatch:
+  # A change to the release build is tried with a throwaway key, and nothing is kept.
+  pull_request:
+    paths:
+      - .github/workflows/release.yml
+      - scripts/release/**
+      - app.config.ts
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
+
+jobs:
+  android:
+    # Only what was merged is released.
+    if: github.event_name == 'pull_request' || github.ref == 'refs/heads/main'
+    # Holds the release key, for `main` only. Trial builds do without.
+    environment: ${{ github.event_name == 'workflow_dispatch' && 'release' || '' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    # Exact versions, as these run beside the release key.
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6
+        with:
+          distribution: temurin
+          java-version: 17
+      # No cache, so that a release is built from its sources alone.
+      - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6
+        with:
+          cache-disabled: true
+      - run: npm ci --no-audit --no-fund
+      # The store refuses a build whose number is not higher than the last one.
+      - run: npx expo prebuild --platform android
+        env:
+          ANDROID_BUILD_NUMBER: ${{ github.run_number }}
+      - name: Make a throwaway key
+        if: github.event_name == 'pull_request'
+        run: scripts/release/throwaway-key.sh
+      - name: Unpack the release key
+        if: github.event_name == 'workflow_dispatch'
+        env:
+          KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+        run: scripts/release/unpack-key.sh
+      - name: Build
+        working-directory: android
+        run: ./gradlew assembleRelease bundleRelease
+      - name: Remove the key
+        if: always()
+        run: rm -f "$RUNNER_TEMP/release.keystore" ~/.gradle/gradle.properties
+      - name: Check what was built
+        run: scripts/release/check-android.sh ${{ github.run_number }}
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        if: github.event_name == 'workflow_dispatch'
+        with:
+          name: marginkite-android-${{ github.run_number }}
+          path: |
+            android/app/build/outputs/apk/release/app-release.apk
+            android/app/build/outputs/bundle/release/app-release.aab
+          if-no-files-found: error
+          retention-days: 14
