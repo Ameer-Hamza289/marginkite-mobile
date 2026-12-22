@@ -24,7 +24,8 @@ concurrency:
 
 jobs:
   ios:
-    runs-on: macos-26
+    # The newer macos-26 machines are often all taken.
+    runs-on: macos-15
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v7
@@ -32,6 +33,10 @@ jobs:
         with:
           node-version-file: .nvmrc
           cache: npm
+      - name: Use the newest Xcode 26
+        run: |
+          sudo xcode-select --switch "$(ls -d /Applications/Xcode_26*.app | sort -V | tail -1)"
+          xcodebuild -version
       - uses: ./.github/actions/install-maestro
       - run: npm ci --no-audit --no-fund
       # The built app talks to a fake server on this machine, never to a real store.
