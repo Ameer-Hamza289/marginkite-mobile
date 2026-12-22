@@ -4,6 +4,7 @@ import { money } from '@/shared/format';
 import { Button } from '@/shared/ui';
 
 import { isBeforeTheDoor } from '../figures';
+import { sellsLabels } from '../booking/couriers';
 import type { OrderContext } from '../OrderView';
 import { Line, Section } from '../Section';
 import { ChangeButton } from './ChangeButton';
@@ -26,9 +27,6 @@ export function AdvanceButton({ context }: { context: OrderContext }) {
     />
   );
 }
-
-// EasyPost sells its labels: a new booking costs money at once, which the phone does not show yet.
-const sellsLabels = (courier: string) => courier === 'easypost';
 
 function adviceFor({ courier, courierName, paidAhead }: CodFix, currency: string): string {
   const ifPaid = paidAhead

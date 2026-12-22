@@ -3,6 +3,7 @@ import { useRouter } from 'expo-router';
 import { AddressActions } from './actions/AddressActions';
 import { ConfirmButton } from './actions/ConfirmButton';
 import { AdvanceButton, WrongAmountSection } from './actions/PaymentActions';
+import { BookButton, FulfilAction } from './booking/BookingActions';
 import { CustomerSection } from './CustomerSection';
 import { HeaderSection } from './HeaderSection';
 import { ItemsSection, ProfitSection } from './MoneySections';
@@ -20,6 +21,7 @@ function OrderBody(context: OrderContext) {
       <HeaderSection order={order} timezone={timezone} />
       <WarningsSection flags={order.flags} />
       <ConfirmButton context={context} />
+      <BookButton context={context} />
       <WrongAmountSection context={context} />
       <CustomerSection address={order.order.address}>
         <AddressActions context={context} />
@@ -29,7 +31,9 @@ function OrderBody(context: OrderContext) {
         {order.codFix?.paidAhead ? null : <AdvanceButton context={context} />}
       </ItemsSection>
       <ProfitSection economics={order.economics} stage={order.stage} currency={currency} />
-      <ParcelSection order={order} onScans={scans} />
+      <ParcelSection order={order} onScans={scans}>
+        <FulfilAction context={context} />
+      </ParcelSection>
       <ActivitySection activity={order.activity} timezone={timezone} />
     </OrderScroll>
   );

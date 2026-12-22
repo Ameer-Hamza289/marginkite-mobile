@@ -7,8 +7,13 @@ const facts: Record<string, (detail: OrderDetail) => unknown> = {
   'the unpaid amount': ({ order }) => order.outstanding,
   'the parcel': (detail) => detail.tracking ?? null,
   'the amount to collect': ({ codFix }) => (codFix ? `${codFix.parcel} ${codFix.due}` : null),
+  'the items': ({ order }) =>
+    order.lines.map(({ title, variant, qty }) => `${qty} ${title} ${variant ?? ''}`).join('\n'),
+  'the customer': ({ order: { address } }) => `${address.name ?? ''}\n${address.phone ?? ''}`,
   'the address': ({ order: { address } }) =>
-    [address.address1, address.address2, address.city].map((part) => part ?? '').join('\n'),
+    [address.address1, address.address2, address.city, address.province]
+      .map((part) => part ?? '')
+      .join('\n'),
 };
 
 /** Names what is different between the order the person saw and the order as it is now. */

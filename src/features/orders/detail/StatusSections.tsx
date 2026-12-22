@@ -1,3 +1,5 @@
+import type { ReactNode } from 'react';
+
 import { whenText } from '@/shared/format';
 import { Button, FigureRow } from '@/shared/ui';
 
@@ -36,13 +38,16 @@ export function WarningsSection({ flags }: { flags: OrderDetail['flags'] }) {
   );
 }
 
-export function ParcelSection({ order, onScans }: { order: OrderDetail; onScans: () => void }) {
+type ParcelProps = { order: OrderDetail; onScans: () => void; children?: ReactNode };
+
+export function ParcelSection({ order, onScans, children }: ParcelProps) {
   if (!order.tracking) {
     return (
       <Section title="Parcel">
         <Line tone="muted">
           {order.booked ? 'Booked, no tracking number' : 'Not booked with a courier'}
         </Line>
+        {children}
       </Section>
     );
   }
@@ -53,6 +58,7 @@ export function ParcelSection({ order, onScans }: { order: OrderDetail; onScans:
         value={order.trackingInfo?.status || order.px?.status || 'No status yet'}
       />
       <Line tone="muted">{order.tracking}</Line>
+      {children}
       <Button label="Courier scans" variant="secondary" onPress={onScans} />
     </Section>
   );

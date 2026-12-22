@@ -127,6 +127,9 @@ describe('a parcel that collects the wrong amount', () => {
 
     expect(await screen.findByText(/PX-900.*Rs 4,000.*new label/)).toBeOnTheScreen();
     expect(asked[0]).toMatch(/PX-889.*cancelled.*Rs 4,000/s);
+    expect(asked[0]).toMatch(
+      /It goes to Ayesha Khan, 0300 1234567, House 12, Model Town, as saved in Shopify/,
+    );
     expect(screen.queryByText(/will ask the customer for/)).not.toBeOnTheScreen();
   });
 
