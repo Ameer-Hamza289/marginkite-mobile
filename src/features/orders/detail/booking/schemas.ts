@@ -20,6 +20,8 @@ export const bookingDraft = z.object({
   issues: z.array(z.string()).nullish(),
   city: z.object({ city: text, confidence: z.string(), candidates: z.array(z.string()) }).nullish(),
   payload: payload.nullish(),
+  /** What the courier takes. It cuts a longer address and books a lighter parcel at the minimum weight. */
+  limits: z.object({ address: z.number().nullish(), minWeight: z.number().nullish() }).nullish(),
   recommendation: z.object({ courier: text, reason: text }).nullish(),
 });
 
