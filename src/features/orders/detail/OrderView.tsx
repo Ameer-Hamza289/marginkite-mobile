@@ -5,14 +5,18 @@ import { StoreGate } from '@/features/auth';
 import { EmptyState, ErrorState, LoadingState, Screen } from '@/shared/ui';
 
 import { Outdated } from '../Outdated';
+import { OutcomeNotice } from './actions/OutcomeNotice';
 import type { OrderDetail } from './schemas';
 import { useOrder } from './useOrder';
 
 export type OrderContext = {
   order: OrderDetail;
   id: string;
+  storeId: string;
   currency: string;
   timezone: string;
+  /** The order on screen is the latest: read without error and not being read again. */
+  ready: boolean;
   refreshing: boolean;
   onRefresh: () => void;
 };
@@ -24,6 +28,8 @@ function Loaded({ store, id, children }: { store: Store; id: string; children: R
   const query = useOrder(store.id, id);
   const { data, error } = query;
   const onRefresh = () => void query.reload();
+
+  const ready = !query.isFetching && !error;
 
   if (data === null) {
     return (
@@ -40,10 +46,13 @@ function Loaded({ store, id, children }: { store: Store; id: string; children: R
   }
 
   const { currency, timezone } = store;
+  const refreshing = query.isRefetching;
+  const context = { order: data, id, storeId: store.id, currency, timezone };
   return (
     <>
       <Outdated error={error} timezone={timezone} />
-      {children({ order: data, id, currency, timezone, refreshing: query.isRefetching, onRefresh })}
+      <OutcomeNotice storeId={store.id} id={id} />
+      {children({ ...context, ready, refreshing, onRefresh })}
     </>
   );
 }

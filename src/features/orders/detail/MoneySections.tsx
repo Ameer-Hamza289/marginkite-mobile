@@ -1,12 +1,19 @@
+import type { ReactNode } from 'react';
+
 import { FigureRow } from '@/shared/ui';
 
 import { paymentFigures, profitFigures } from './figures';
 import type { OrderDetail } from './schemas';
 import { Line, Section } from './Section';
 
-type Props = { order: OrderDetail['order']; stage: string; currency: string };
+type Props = {
+  order: OrderDetail['order'];
+  stage: string;
+  currency: string;
+  children?: ReactNode;
+};
 
-export function ItemsSection({ order, stage, currency }: Props) {
+export function ItemsSection({ order, stage, currency, children }: Props) {
   return (
     <Section title="Items">
       {order.lines.map((line, index) => (
@@ -18,6 +25,7 @@ export function ItemsSection({ order, stage, currency }: Props) {
       {paymentFigures(order, stage, currency).map((figure) => (
         <FigureRow key={figure.label} {...figure} />
       ))}
+      {children}
     </Section>
   );
 }

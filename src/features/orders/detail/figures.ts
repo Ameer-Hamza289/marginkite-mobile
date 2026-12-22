@@ -7,10 +7,12 @@ type Figure = { label: string; value: string };
 // Once the parcel has ended there is nothing left for a rider to collect, whatever Shopify still shows.
 const beforeTheDoor = new Set(['to_confirm', 'to_book', 'to_fulfill', 'in_transit']);
 
+export const isBeforeTheDoor = (stage: string) => beforeTheDoor.has(stage);
+
 function unpaid(outstanding: number, stage: string, currency: string): Figure[] {
   if (stage === 'cancelled') return [];
   const value = money(Math.max(0, outstanding), currency);
-  if (beforeTheDoor.has(stage)) return [{ label: 'Collect on delivery', value }];
+  if (isBeforeTheDoor(stage)) return [{ label: 'Collect on delivery', value }];
   return outstanding > 0.5 ? [{ label: 'Unpaid in Shopify', value }] : [];
 }
 

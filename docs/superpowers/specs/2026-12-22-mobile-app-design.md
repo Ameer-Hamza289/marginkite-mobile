@@ -120,6 +120,8 @@ fails halfway (a parcel booked but not saved, a courier cancelled but Shopify no
 - "Booked, but not fulfilled in Shopify" is its own result, with a button to mark it fulfilled.
 - **Confirm can book a real parcel** when the store has auto-booking on. The app reads that setting and says so
   before confirming.
+  The same goes for fixing an address, marking it fine, or recording an advance on an order that is already confirmed:
+  each lifts the hold that kept it from being booked.
 - An advance on a booked order leaves the courier collecting the old amount. The app then offers **rebook**, and
   keeps warning until it is done.
 
