@@ -24,7 +24,7 @@ describe('Button', () => {
     expect(button()).toBeDisabled();
   });
 
-  it('cannot be pressed twice while its action is running, and says it is busy', async () => {
+  it('ignores presses while its action is running, and says it is busy', async () => {
     const onPress = jest.fn();
     await render(<Button label="Book courier" onPress={onPress} loading />);
 
