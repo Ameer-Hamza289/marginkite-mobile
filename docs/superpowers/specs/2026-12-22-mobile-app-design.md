@@ -100,7 +100,9 @@ encrypted storage (Keychain / Keystore). Sessions last 30 days, then the person 
 - Reading is retried automatically. **Changing something is never retried automatically.**
 - Offline: the last loaded data can be read, marked with its age; actions are switched off. Nothing is queued.
 - 401 returns to log in. A login with no store explains that a store is created on the web.
-- If Shopify is not connected, Orders says so and points to the web.
+- If Shopify is not connected, Orders says so and points to the web. The server then answers with an invented
+  sample store and only the dashboard reply says so (`connections.shopify.status` is `demo`), so no screen shows
+  orders or counts before checking it. Changes to sample orders are refused (409).
 - No customer data is written to disk in the first release, and none goes into logs.
 
 **When a change does not clearly succeed.** The server answers 500 both when it refuses something and when it

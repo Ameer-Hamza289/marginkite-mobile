@@ -1,0 +1,23 @@
+import { StyleSheet, Text, View } from 'react-native';
+
+import { fontSize, spacing, useColors } from '@/shared/theme';
+
+import type { Figure } from './figures';
+
+export function FigureRow({ label, value }: Figure) {
+  const colors = useColors();
+
+  return (
+    <View accessible accessibilityLabel={`${label}: ${value}`} style={styles.row}>
+      <Text style={[styles.label, { color: colors.text }]}>{label}</Text>
+      <Text style={[styles.value, { color: colors.text }]}>{value}</Text>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  // Wraps, so a long amount at a large font size moves to its own line instead of being cut off.
+  row: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', gap: spacing.sm },
+  label: { fontSize: fontSize.body },
+  value: { fontSize: fontSize.heading, fontWeight: '600', fontVariant: ['tabular-nums'] },
+});

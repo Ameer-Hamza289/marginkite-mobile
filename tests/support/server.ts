@@ -3,8 +3,6 @@ import { setupServer } from 'msw/node';
 
 import { config } from '@/shared/config';
 
-export const server = setupServer();
-
 export const url = (path: string) => `${config.apiUrl}${path}`;
 
 export const reply =
@@ -33,3 +31,25 @@ export const me = {
     role: 'owner',
   },
 };
+
+type Source = { status: 'live' | 'demo' | 'error'; error: string | null };
+const live: Source = { status: 'live', error: null };
+
+/** What `GET /api/dashboard` answers, cut down to the parts the app reads. */
+export const dashboard = {
+  connections: { shopify: live, meta: live, postex: live },
+  sample: null,
+  kpis: { orders: 12, revenue: 45600, spend: 3000, returnRate: 0.125 },
+};
+
+/** What `GET /api/ops/orders` answers; the app's Home only reads the counts. */
+export const orderCounts = { counts: { to_confirm: 4, to_book: 2, flagged: 1 } };
+
+/** The answers a signed-in screen gets unless a test says otherwise. */
+const signedInHandlers = [
+  get('/api/me', reply(me)),
+  get('/api/dashboard', reply(dashboard)),
+  get('/api/ops/orders', reply(orderCounts)),
+];
+
+export const server = setupServer(...signedInHandlers);
