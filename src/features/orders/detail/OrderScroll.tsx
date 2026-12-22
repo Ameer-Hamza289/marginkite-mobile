@@ -23,8 +23,7 @@ export function OrderScroll({ context, showsDone, children }: Props) {
   const { outcome, dismiss } = useLastOutcome(context.storeId, context.id);
   const shown = outcome?.result === 'done' && !showsDone ? null : outcome;
 
-  // The notice scrolls with the page, so that a long one never covers it at a large font size.
-  // The button that led to it can be far down.
+  // The button that led to the notice can be far down the page.
   const reportedAt = shown?.at;
   useEffect(() => {
     if (reportedAt) body.current?.scrollTo({ y: 0, animated: false });
@@ -44,6 +43,7 @@ export function OrderScroll({ context, showsDone, children }: Props) {
         />
       }
     >
+      {/* Scrolls with the page, as a long one would cover all of it at a large font size. */}
       {shown ? <OutcomeNotice outcome={shown} onDismiss={dismiss} /> : null}
       {children}
     </ScrollView>

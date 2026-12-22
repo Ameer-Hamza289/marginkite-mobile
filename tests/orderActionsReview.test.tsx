@@ -1,4 +1,4 @@
-import { AccessibilityInfo } from 'react-native';
+import { AccessibilityInfo, ScrollView } from 'react-native';
 
 import { act, fireEvent, screen, waitFor } from './support/app';
 import {
@@ -92,6 +92,32 @@ describe('the warning about an unknown outcome', () => {
 
     await waitFor(() => expect(asked).toHaveLength(1));
     expect(screen.getByText(/may still have gone through/)).toBeOnTheScreen();
+  });
+
+  it('is repeated before the next change, until it is dismissed', async () => {
+    await leaveAdvanceUnknown();
+    const asked = answerQuestions(false);
+
+    await press('Undo confirmation');
+    await waitFor(() => expect(asked).toHaveLength(1));
+    expect(asked[0]).toMatch(/First check the last change. Shopify timed out/);
+
+    await press('Dismiss');
+    await press('Record an advance');
+    await type('Amount received', '500');
+    await press('Record payment');
+    await waitFor(() => expect(asked).toHaveLength(2));
+    expect(asked[1]).not.toMatch(/last change/);
+  });
+
+  it('brings the page to the top, where it is', async () => {
+    const scrollTo = jest.spyOn(
+      ScrollView.prototype as unknown as { scrollTo: () => void },
+      'scrollTo',
+    );
+    await leaveAdvanceUnknown();
+
+    expect(scrollTo).toHaveBeenLastCalledWith({ y: 0, animated: false });
   });
 
   it('goes when it is dismissed', async () => {

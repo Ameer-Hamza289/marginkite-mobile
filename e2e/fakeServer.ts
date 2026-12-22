@@ -27,14 +27,15 @@ const me = {
     { id: 's2', name: 'Second Shop', role: 'staff' },
   ],
   store: {
-    ...{ id: storeId, name: 'Pearl House', role: 'owner' },
+    id: storeId,
+    name: 'Pearl House',
+    role: 'owner',
     currency: 'PKR',
     timezone: 'Asia/Karachi',
   },
 };
 
-function rowOf({ id, order, ...rest }: FakeOrder) {
-  const { stage, flags, tracking, followup, px } = rest;
+function rowOf({ id, order, stage, flags, tracking, followup, px }: FakeOrder) {
   return {
     gid: `gid://shopify/Order/${id}`,
     name: order.name,
@@ -45,7 +46,11 @@ function rowOf({ id, order, ...rest }: FakeOrder) {
     total: order.total,
     payment: 'COD',
     items: order.lines.map(({ qty, title }) => `${qty}× ${title}`).join(', '),
-    ...{ stage, flags, tracking, followup, px },
+    stage,
+    flags,
+    tracking,
+    followup,
+    px,
   };
 }
 
@@ -77,27 +82,35 @@ type Done = { answer: Answer; becomes?: FakeOrder };
 type Action = (order: FakeOrder, body: Record<string, unknown>) => Done;
 
 const actions: Record<string, Action> = {
-  confirm: (order) => ({ answer: ok({ ok: true }), becomes: confirmed(order) }),
-  book: (order) => {
-    if (order.refusesBooking) {
-      return { answer: refused(400, 'PostEx refused the booking: the pickup address is not set.') };
-    }
+  confirm: (order, { on }) => ({
+    answer: ok({ ok: true }),
+    becomes: on ? confirmed(order) : { ...order, confirmed: false, stage: 'to_confirm' },
+  }),
+  book: (order, { courier, cityName, invoicePayment }) => {
+    const isRight =
+      courier === 'postex' &&
+      cities.includes(String(cityName)) &&
+      invoicePayment === order.order.outstanding;
+    if (!isRight) return { answer: refused(400, 'The app sent a wrong booking.') };
+    // The real server answers 500 when a courier refuses, as it does for a failure halfway.
+    if (order.refusesBooking) return { answer: refused(500, 'PostEx: Invalid pickup address') };
     const tracking = `PX-${order.id}`;
     return {
       answer: ok({ tracking, courierName: 'PostEx', fulfilled: true, fulfillError: null }),
       becomes: booked(order, tracking),
     };
   },
-  cancel: (order) => ({
-    answer: ok({
-      results: [
-        ...(order.toCancel ?? []).map(({ tracking }) => `PostEx ${tracking} cancelled`),
-        'Shopify order cancelled',
-      ],
-      pending: false,
-    }),
-    becomes: cancelled(order),
-  }),
+  cancel: (order, { parcels }) => {
+    const expected = (order.toCancel ?? []).map(({ tracking }) => tracking);
+    if (String(parcels) !== String(expected)) {
+      return { answer: refused(400, 'The app named the wrong parcels.') };
+    }
+    const results = [
+      ...expected.map((tracking) => `PostEx ${tracking} cancelled`),
+      'Shopify order cancelled',
+    ];
+    return { answer: ok({ results, pending: false }), becomes: cancelled(order) };
+  },
   reattempt: (order) => ({
     answer: ok({ tracking: order.tracking, warning: null }),
     becomes: order.attempt

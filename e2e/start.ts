@@ -1,4 +1,4 @@
-import { createServer, type IncomingMessage } from 'node:http';
+import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
 
 import { createFakeServer } from './fakeServer.ts';
 
@@ -12,7 +12,7 @@ async function bodyOf(request: IncomingMessage) {
   return text ? JSON.parse(text) : undefined;
 }
 
-createServer(async (request, response) => {
+async function respond(request: IncomingMessage, response: ServerResponse) {
   const { pathname, searchParams } = new URL(request.url ?? '/', `http://localhost:${PORT}`);
   const { status, body } = answer({
     method: request.method ?? 'GET',
@@ -25,4 +25,11 @@ createServer(async (request, response) => {
   // What the app asked is the first thing to look at when a device test fails.
   console.log(new Date().toISOString(), request.method, request.url, status);
   response.writeHead(status, { 'Content-Type': 'application/json' }).end(JSON.stringify(body));
+}
+
+createServer((request, response) => {
+  respond(request, response).catch((error: unknown) => {
+    console.error(request.method, request.url, error);
+    response.writeHead(500).end();
+  });
 }).listen(PORT, '127.0.0.1', () => console.log(`The fake server listens on ${PORT}`));

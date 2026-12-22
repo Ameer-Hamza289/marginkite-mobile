@@ -48,7 +48,7 @@ appId: com.marginkite.app
       YES: Book now
       NO: Cancel
 - extendedWaitUntil:
-    visible: 'Booked with PostEx: PX-1042.*'
+    visible: 'Booked with PostEx: PX-1042, collecting Rs 4,500\.'
     timeout: 20000
 - takeScreenshot: ${SCHEME}-order-booked
 - scrollUntilVisible:
@@ -80,6 +80,8 @@ appId: com.marginkite.app
       YES: Cancel order
       NO: Keep order
 - extendedWaitUntil:
-    visible: PostEx PX-1042 cancelled.*
+    visible: PostEx PX-1042 cancelled\. Shopify order cancelled\.
     timeout: 20000
 - takeScreenshot: ${SCHEME}-order-cancelled
+- scrollUntilVisible:
+    element: Cancelled · placed.*

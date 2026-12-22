@@ -65,6 +65,9 @@ jobs:
       - name: Build the app
         working-directory: android
         run: ./gradlew assembleRelease -PreactNativeArchitectures=x86_64
+      # Otherwise the tests would talk to the real server.
+      - name: Check that the app calls the fake server
+        run: unzip -p android/app/build/outputs/apk/release/app-release.apk assets/index.android.bundle | grep -c localhost:4010
       # The emulator's system image does not fit beside the build tools the runner ships with. The app is
       # already built, so the native toolkit and other unused tool sets can go.
       - name: Free disk space for the emulator
@@ -78,7 +81,9 @@ jobs:
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
       - name: Start the fake server
-        run: npm run e2e:server > fake-server.log 2>&1 &
+        run: |
+          npm run e2e:server > fake-server.log 2>&1 &
+          curl --silent --output /dev/null --retry 10 --retry-delay 1 --retry-connrefused http://127.0.0.1:4010
       - name: End-to-end tests
         uses: reactivecircus/android-emulator-runner@v2
         with:

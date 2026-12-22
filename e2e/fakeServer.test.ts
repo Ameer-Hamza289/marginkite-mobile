@@ -7,6 +7,12 @@ import { type Call, createFakeServer } from './fakeServer';
 
 const query = new URLSearchParams();
 
+const booking = (invoicePayment: number) => ({
+  courier: 'postex',
+  cityName: 'Lahore',
+  invoicePayment,
+});
+
 /** A fake server and a person logged in to it. */
 function loggedIn() {
   const answer = createFakeServer();
@@ -54,9 +60,11 @@ describe('the fake server of the device tests', () => {
 
     call('POST', '/api/ops/orders/1042/confirm', { on: true });
     expect(order('1042')).toMatchObject({ stage: 'to_book', confirmed: true });
-    call('POST', '/api/ops/orders/1042/book', {});
+    call('POST', '/api/ops/orders/1042/book', booking(4500));
     expect(order('1042')).toMatchObject({ stage: 'in_transit', tracking: 'PX-1042' });
-    expect(call('POST', '/api/ops/orders/1042/cancel', {}).body).toMatchObject({
+    expect(
+      call('POST', '/api/ops/orders/1042/cancel', { parcels: ['PX-1042'] }).body,
+    ).toMatchObject({
       results: ['PostEx PX-1042 cancelled', 'Shopify order cancelled'],
     });
     expect(order('1042')).toMatchObject({ stage: 'cancelled', toCancel: [] });
@@ -65,8 +73,15 @@ describe('the fake server of the device tests', () => {
   it('refuses the booking of one order and leaves it as it was', () => {
     const { call, order } = loggedIn();
 
-    expect(call('POST', '/api/ops/orders/1041/book', {}).status).toBe(400);
+    expect(call('POST', '/api/ops/orders/1041/book', booking(1200)).status).toBe(500);
     expect(order('1041').stage).toBe('to_book');
+  });
+
+  it("refuses a wrong amount to collect and parcels that are not the order's", () => {
+    const { call } = loggedIn();
+
+    expect(call('POST', '/api/ops/orders/1042/book', booking(1)).status).toBe(400);
+    expect(call('POST', '/api/ops/orders/1042/cancel', { parcels: ['PX-9'] }).status).toBe(400);
   });
 
   it('starts again with the same orders at every login', () => {

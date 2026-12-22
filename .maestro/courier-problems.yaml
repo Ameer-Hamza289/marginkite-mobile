@@ -1,4 +1,4 @@
-# What happens when a courier refuses a booking, and when the rider could not deliver.
+# What happens when a booking may or may not have gone through, and when the rider could not deliver.
 appId: com.marginkite.app
 ---
 - runFlow: shared/log-in.yaml
@@ -29,9 +29,26 @@ appId: com.marginkite.app
       YES: Book now
       NO: Cancel
 - extendedWaitUntil:
-    visible: .*PostEx refused the booking.*
+    visible: Check this order
     timeout: 20000
-- takeScreenshot: ${SCHEME}-booking-refused
+- assertVisible: .*Invalid pickup address\. A parcel may still have been booked.*
+- takeScreenshot: ${SCHEME}-booking-unclear
+# Booking again repeats the warning in the question.
+- scrollUntilVisible:
+    element: Book courier
+    centerElement: true
+- tapOn: Book courier
+- scrollUntilVisible:
+    element:
+      text: Book with PostEx
+      enabled: true
+    centerElement: true
+    timeout: 60000
+- tapOn: Book with PostEx
+- extendedWaitUntil:
+    visible: First check the last change.*
+    timeout: 20000
+- takeScreenshot: ${SCHEME}-book-again-question
 - runFlow: shared/log-in.yaml
 - scrollUntilVisible:
     element: 'Needs attention: 1'
