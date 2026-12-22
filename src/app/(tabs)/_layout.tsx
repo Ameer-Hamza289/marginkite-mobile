@@ -16,7 +16,10 @@ export default function TabsLayout() {
     >
       <Tabs.Screen name="index" options={{ title: 'Home', tabBarButtonTestID: 'tab-home' }} />
       <Tabs.Screen name="orders" options={{ title: 'Orders', tabBarButtonTestID: 'tab-orders' }} />
-      <Tabs.Screen name="account" options={{ title: 'Account', tabBarButtonTestID: 'tab-account' }} />
+      <Tabs.Screen
+        name="account"
+        options={{ title: 'Account', tabBarButtonTestID: 'tab-account' }}
+      />
     </Tabs>
   );
 }
