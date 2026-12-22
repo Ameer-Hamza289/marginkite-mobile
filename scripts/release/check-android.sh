@@ -32,5 +32,5 @@ unzip -p "$apk" assets/index.android.bundle > "$RUNNER_TEMP/bundle"
 ! grep -q 'localhost:4010' "$RUNNER_TEMP/bundle" || fail 'The app calls the fake server of the device tests.'
 grep -q 'https://88-96-40-32.sslip.io' "$RUNNER_TEMP/bundle" || fail 'The app does not call the real server.'
 
-echo "$about" | head -1
+echo "${about%%$'\n'*}"
 echo 'The app is signed, numbered and calls the real server.'

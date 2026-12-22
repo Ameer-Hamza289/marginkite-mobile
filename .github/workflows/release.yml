@@ -19,20 +19,23 @@ jobs:
   android:
     # Only what was merged is released.
     if: github.event_name == 'pull_request' || github.ref == 'refs/heads/main'
+    # Holds the release key, for `main` only. Trial builds do without.
+    environment: ${{ github.event_name == 'workflow_dispatch' && 'release' || '' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 60
+    # Exact versions, as these run beside the release key.
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version-file: .nvmrc
           cache: npm
-      - uses: actions/setup-java@v6
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6
         with:
           distribution: temurin
           java-version: 17
       # No cache, so that a release is built from its sources alone.
-      - uses: gradle/actions/setup-gradle@v6
+      - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6
         with:
           cache-disabled: true
       - run: npm ci --no-audit --no-fund
@@ -50,9 +53,12 @@ jobs:
       - name: Build
         working-directory: android
         run: ./gradlew assembleRelease bundleRelease -Pandroid.injected.version.code=${{ github.run_number }}
+      - name: Remove the key
+        if: always()
+        run: rm -f "$RUNNER_TEMP/release.keystore" ~/.gradle/gradle.properties
       - name: Check what was built
         run: scripts/release/check-android.sh ${{ github.run_number }}
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         if: github.event_name == 'workflow_dispatch'
         with:
           name: marginkite-android-${{ github.run_number }}
@@ -61,6 +67,3 @@ jobs:
             android/app/build/outputs/bundle/release/app-release.aab
           if-no-files-found: error
           retention-days: 14
-      - name: Remove the key
-        if: always()
-        run: rm -f "$RUNNER_TEMP/release.keystore" ~/.gradle/gradle.properties
