@@ -12,6 +12,7 @@ on:
       - .maestro/**
       - e2e/**
       - app.json
+      - app.config.ts
       - package.json
   workflow_dispatch:
 
@@ -26,7 +27,7 @@ jobs:
   ios:
     # Older machines have no Xcode that can build this Expo version (26.3 is too old).
     runs-on: macos-26
-    timeout-minutes: 60
+    timeout-minutes: 90
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -52,6 +53,9 @@ jobs:
           npm run e2e:server > fake-server.log 2>&1 &
           curl --silent --output /dev/null --retry 10 --retry-delay 1 --retry-connrefused http://127.0.0.1:4010
       - name: End-to-end tests
+        env:
+          # Five minutes, in milliseconds: these machines can be slow to start the test tool.
+          MAESTRO_DRIVER_STARTUP_TIMEOUT: 300000
         run: |
           device=$(xcrun simctl list devices available -j | node -e '
             const list = JSON.parse(require("fs").readFileSync(0, "utf8")).devices;
