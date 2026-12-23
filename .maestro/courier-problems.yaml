@@ -108,11 +108,11 @@ appId: com.marginkite.app
     element: '.*#1038.*'
     timeout: 180000
 - tapOn: '.*#1038.*'
+# Not centred: that can push the button under the page's header, where a tap does not reach it.
 - scrollUntilVisible:
     element:
       text: Cancel parcel PX-1038-B
       enabled: true
-    centerElement: true
     timeout: 180000
 - takeScreenshot: ${SCHEME}-booked-twice
 - tapOn: Cancel parcel PX-1038-B
