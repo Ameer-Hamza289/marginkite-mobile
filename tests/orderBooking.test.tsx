@@ -178,6 +178,74 @@ describe('booking a courier', () => {
     expect(screen.queryByRole('button', { name: 'Book courier' })).not.toBeOnTheScreen();
   });
 
+  describe('after a try that got no clear answer', () => {
+    const unclearBooking = {
+      at: '2026-12-23T06:00:00.000Z',
+      courierName: 'PostEx',
+      reason: 'PostEx timed out',
+    };
+
+    it('warns first, and tells the server which try the person was told about', async () => {
+      const asked = answerQuestions(true);
+      const book = action('book', bookReply, 200, booked);
+      await open('/order/1042/book', { ...toBook, unclearBooking }, book.handler);
+
+      await press('Book with PostEx');
+
+      await waitFor(() => expect(book.sent[0]).toMatchObject({ afterUnclear: unclearBooking.at }));
+      expect(asked[0]).toMatch(
+        /#1042 may already be booked with PostEx.*\(PostEx timed out\).*pay for two parcels/,
+      );
+    });
+
+    it('warns when the server does not know what went wrong', async () => {
+      const asked = answerQuestions(false);
+      const stopped = { ...unclearBooking, reason: null };
+      await open('/order/1042/book', { ...toBook, unclearBooking: stopped });
+
+      await press('Book with PostEx');
+
+      await waitFor(() => expect(asked[0]).toMatch(/no clear answer\. Look in your PostEx/));
+    });
+
+    it('stops when someone else tried while the form was open, and books once that was seen', async () => {
+      const asked = answerQuestions(true);
+      const book = action('book', bookReply, 200, booked);
+      await open('/order/1042/book', toBook, book.handler);
+      await screen.findByRole('button', { name: 'Book with PostEx' });
+      store.order = { ...toBook, unclearBooking };
+
+      await press('Book with PostEx');
+
+      expect(
+        await screen.findByText(/changed while you were looking: the last booking/),
+      ).toBeVisible();
+      expect(book.sent).toEqual([]);
+
+      await press('Start again with the latest');
+      await press('Book with PostEx');
+      await waitFor(() => expect(book.sent[0]).toMatchObject({ afterUnclear: unclearBooking.at }));
+      expect(asked[1]).toMatch(/may already be booked/);
+    });
+
+    it('says it once on the phone that made the try', async () => {
+      const asked = answerQuestions(true);
+      const reply = { error: 'PostEx timed out' };
+      const book = action('book', reply, 500, { ...toBook, unclearBooking });
+      await open('/order/1042', toBook, book.handler);
+      await press('Book courier');
+      await press('Book with PostEx');
+      await screen.findByText(/A parcel may still have been booked/);
+
+      await press('Book courier');
+      await press('Book with PostEx');
+
+      await waitFor(() => expect(asked).toHaveLength(2));
+      expect(asked[1]).toMatch(/may already be booked/);
+      expect(asked[1]).not.toMatch(/First check the last change/);
+    });
+  });
+
   it('gives each booking an id, so one sent twice happens once', async () => {
     answerQuestions(true);
     const book = action('book', bookReply, 200, booked);

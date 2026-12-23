@@ -10,6 +10,7 @@ import { Line } from '../Section';
 import { RiskSection, WarningsSection } from '../StatusSections';
 import { BookingForm, type Corrections } from './BookingForm';
 import { CourierPicker } from './CourierPicker';
+import { bookingFacts } from './changes';
 import { bookableCouriers } from './couriers';
 import type { Courier } from './schemas';
 import { useDraft } from './useDraft';
@@ -83,7 +84,7 @@ export function BookScreen() {
     <OrderView title="Book courier">
       {(context) =>
         context.order.draft ? (
-          <ChangeForm context={context} form={BookOrder} />
+          <ChangeForm context={context} form={BookOrder} restsOn={bookingFacts} />
         ) : (
           <OrderScroll context={context}>
             <Line>This order does not wait for a courier.</Line>

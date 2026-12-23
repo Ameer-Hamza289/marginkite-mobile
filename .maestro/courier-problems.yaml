@@ -33,9 +33,9 @@ appId: com.marginkite.app
 - extendedWaitUntil:
     visible: Check this order
     timeout: 180000
-- assertVisible: .*Invalid pickup address\. A parcel may still have been booked.*
+- assertVisible: .*PostEx did not answer\. A parcel may still have been booked.*
 - takeScreenshot: ${SCHEME}-booking-unclear
-# Booking again repeats the warning in the question.
+# Booking again warns in the question, and works for someone who was told.
 - scrollUntilVisible:
     element: Book courier
     centerElement: true
@@ -49,9 +49,17 @@ appId: com.marginkite.app
     timeout: 180000
 - tapOn: Book with PostEx
 - extendedWaitUntil:
-    visible: First check the last change.*
+    visible: '.*may already be booked with PostEx.*'
     timeout: 180000
 - takeScreenshot: ${SCHEME}-book-again-question
+- runFlow:
+    file: shared/agree.yaml
+    env:
+      YES: Book now
+      NO: Cancel
+- extendedWaitUntil:
+    visible: 'Booked with PostEx: PX-1041.*'
+    timeout: 180000
 - runFlow: shared/log-in.yaml
 - scrollUntilVisible:
     element: 'Needs attention: 2'

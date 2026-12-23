@@ -60,6 +60,14 @@ const attempt = z.object({
   advice: z.object({ at: z.string() }).nullish(),
 });
 
+/** The last try to book a courier, when its answer left open whether there is a parcel. */
+const unclearBooking = z.object({
+  /** When it was tried. It names this try when the person books again. */
+  at: z.string(),
+  courierName: z.string(),
+  reason: text,
+});
+
 export const detailReply = z.object({
   storeId: z.string().optional(),
   order,
@@ -72,6 +80,7 @@ export const detailReply = z.object({
   couriers: couriersReply.nullish(),
   /** The booking form as the server filled it in; null once a parcel is booked. */
   draft: bookingDraft.nullish(),
+  unclearBooking: unclearBooking.nullish(),
   /** Every parcel the couriers know for this order, cancelled ones too. */
   pxAll: z.array(z.object({ tracking: text, status: text, group: text, courier: text })).nullish(),
   /** The parcels that are cancelled together with the order. */

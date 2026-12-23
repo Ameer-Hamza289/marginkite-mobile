@@ -3,6 +3,7 @@ import { money } from '@/shared/format';
 import type { Change } from '../actions/changes';
 import { check, done } from '../actions/outcome';
 import { fulfilmentWarning } from '../actions/warnings';
+import type { Facts } from '../actions/whatChanged';
 import type { OrderDetail } from '../schemas';
 import type { Parcel } from './fields';
 import type { BookingDraft, Courier } from './schemas';
@@ -43,11 +44,25 @@ function weightOf({ courier, parcel, draft }: Booking) {
   return `${weight} (${courier.name} books it as ${least} kg, its minimum)`;
 }
 
+/** What a booking rests on besides the facts every change does. */
+export const bookingFacts: Facts = {
+  'the last booking': ({ unclearBooking }) => unclearBooking?.at,
+};
+
+/** The server remembers this, so it is known on every phone and after the app was closed. */
+function aboutTheLastTry({ order, unclearBooking }: OrderDetail) {
+  if (!unclearBooking) return null;
+  const { courierName, reason } = unclearBooking;
+  const why = reason ? ` (${reason})` : '';
+  return `${order.name} may already be booked with ${courierName}: the last try got no clear answer${why}. Look in your ${courierName} account first, or you may pay for two parcels.`;
+}
+
 function describe(detail: OrderDetail, booking: Booking, due: string) {
   const { courier, parcel } = booking;
   const { customerName, customerPhone, deliveryAddress, cityName, items } = parcel;
   const note = parcel.transactionNotes;
   return [
+    aboutTheLastTry(detail),
     detail.confirmed ? null : 'The customer has not confirmed this order yet.',
     `${customerName}, ${customerPhone}\n${deliveryAddress}, ${cityName}`,
     aboutTheAddress(booking),
@@ -73,6 +88,9 @@ export function bookParcel(detail: OrderDetail, booking: Booking, currency: stri
       yes: 'Book now',
     },
     alwaysAsk: true,
+    isBooking: true,
+    tellsLastBooking: Boolean(detail.unclearBooking),
+    restsOn: bookingFacts,
     // An order whose parcel was cancelled is already fulfilled: only its tracking number changes.
     warning: detail.fulfilled
       ? async () => 'Shopify gets the new tracking number.'
@@ -85,6 +103,7 @@ export function bookParcel(detail: OrderDetail, booking: Booking, currency: stri
         // The person has seen and agreed to this city, whether or not it was a guess.
         cityConfirmed: true,
         invoicePayment,
+        afterUnclear: detail.unclearBooking?.at,
       });
       const text = `Booked with ${reply.courierName}: ${reply.tracking}, collecting ${due}.`;
       if (reply.fulfilled) return done(text);

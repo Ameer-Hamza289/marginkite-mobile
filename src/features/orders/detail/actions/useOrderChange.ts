@@ -20,6 +20,12 @@ import { type Facts, whatChanged } from './whatChanged';
 
 const changeKey = (storeId: string, id: string) => ['order-change', storeId, id];
 
+/** What still has to be checked after the last change, unless the question says it itself. */
+function stillToCheck(last: Outcome | null, { tellsLastBooking }: Change) {
+  if (last?.result !== 'check' || (last.isBooking && tellsLastBooking)) return null;
+  return `First check the last change. ${last.text}`;
+}
+
 /**
  * Whether the person agrees, asking only when there is something to say. A last change that still has to
  * be checked is repeated here: its notice may be out of sight, and this is where a second parcel starts.
@@ -27,7 +33,7 @@ const changeKey = (storeId: string, id: string) => ['order-change', storeId, id]
 async function isApproved(change: Change, token: string, last: Outcome | null) {
   const { question, alwaysAsk, warning } = change;
   const alsoSay = await warning?.(token);
-  const toCheck = last?.result === 'check' ? `First check the last change. ${last.text}` : null;
+  const toCheck = stillToCheck(last, change);
   if (!alwaysAsk && !alsoSay && !toCheck) return true;
   const text = [toCheck, question.text, alsoSay].filter(Boolean).join('\n\n');
   return approve({ ...question, text });
@@ -81,8 +87,8 @@ export function useOrderChange({ storeId, id, order, ready }: OrderContext) {
   const mutation = useMutation({
     mutationKey,
     // Here rather than where it was started: that screen may be gone by the time it ends.
-    onSuccess: (outcome) => {
-      if (outcome) report(outcome);
+    onSuccess: (outcome, { isBooking }) => {
+      if (outcome) report({ ...outcome, isBooking });
     },
     mutationFn: async (change: Change): Promise<Outcome | null> => {
       if (!(await isApproved(change, token, lastOutcome))) return null;
