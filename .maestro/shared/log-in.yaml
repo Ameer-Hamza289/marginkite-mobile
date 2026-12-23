@@ -10,21 +10,17 @@ appId: com.marginkite.app
 - inputText: right-password
 - tapOn:
     id: log-in
-# iOS usually offers to keep the password, up to 15 seconds after the home screen is there.
+# iOS may offer to save the password, at once or a minute later, and that covers the app.
+# Opening the app again takes the offer away. The person stays logged in.
 - runFlow:
     when:
       platform: iOS
     commands:
       - extendedWaitUntil:
-          visible: Not Now
-          timeout: 30000
-          optional: true
-      - runFlow:
-          when:
-            visible: Not Now
-          commands:
-            - tapOn: Not Now
+          visible: Home|Save Password\?
+          timeout: 60000
+      - launchApp
 - extendedWaitUntil:
     visible:
       id: screen-title-home
-    timeout: 30000
+    timeout: 60000
