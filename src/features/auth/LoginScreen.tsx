@@ -7,11 +7,12 @@ import { KeyboardSpace, Logo, Text } from '@/shared/ui';
 
 import { LoginForm } from './LoginForm';
 
-/** Above this the words would push the form below the keyboard. */
-const LARGE_FONT = 1.3;
+/** The headline would push the log-in button behind the keyboard on a shorter phone or with larger text. */
+const ROOM_FOR_HEADLINE = { height: 760, fontScale: 1.3 };
 
 function Welcome() {
-  const { fontScale } = useWindowDimensions();
+  const { height, fontScale } = useWindowDimensions();
+  const hasRoom = height >= ROOM_FOR_HEADLINE.height && fontScale <= ROOM_FOR_HEADLINE.fontScale;
   return (
     <InkProvider value>
       <View style={styles.welcome}>
@@ -21,7 +22,7 @@ function Welcome() {
             MarginKite
           </Text>
         </View>
-        {fontScale > LARGE_FONT ? null : <Text size="title">Run your store from your pocket</Text>}
+        {hasRoom ? <Text size="title">Run your store from your pocket</Text> : null}
       </View>
     </InkProvider>
   );
