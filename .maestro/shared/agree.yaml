@@ -7,7 +7,8 @@ appId: com.marginkite.app
     commands:
       - tapOn:
           id: android:id/button1
-# The page behind can have a button with the same words, but not beside the way out.
+# The page behind can have the same words on a button or as its title,
+# but only the right button is both beside the way out and below the question.
 - runFlow:
     when:
       platform: iOS
@@ -15,3 +16,4 @@ appId: com.marginkite.app
       - tapOn:
           text: ${YES}
           rightOf: ${NO}
+          below: '.*\?'
