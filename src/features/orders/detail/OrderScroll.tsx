@@ -12,11 +12,13 @@ type Props = {
   context: OrderContext;
   /** Whether to show good news too. Elsewhere it would only be in the way of what comes next. */
   showsDone?: boolean;
+  /** Stays in place below what scrolls. */
+  footer?: ReactNode;
   children: ReactNode;
 };
 
 /** The scrolling body the order's screens share; pulling it reads the order again. */
-export function OrderScroll({ context, showsDone, children }: Props) {
+export function OrderScroll({ context, showsDone, footer, children }: Props) {
   const colors = useColors();
   const { bottom } = useSafeAreaInsets();
   const body = useRef<ComponentRef<typeof ScrollView>>(null);
@@ -30,23 +32,26 @@ export function OrderScroll({ context, showsDone, children }: Props) {
   }, [reportedAt]);
 
   return (
-    <ScrollView
-      ref={body}
-      contentContainerStyle={[styles.content, { paddingBottom: spacing.lg + bottom }]}
-      keyboardShouldPersistTaps="handled"
-      automaticallyAdjustKeyboardInsets
-      refreshControl={
-        <RefreshControl
-          refreshing={context.refreshing}
-          onRefresh={context.onRefresh}
-          tintColor={colors.brand}
-        />
-      }
-    >
-      {/* Scrolls with the page, as a long one would cover all of it at a large font size. */}
-      {shown ? <OutcomeNotice outcome={shown} onDismiss={dismiss} /> : null}
-      {children}
-    </ScrollView>
+    <>
+      <ScrollView
+        ref={body}
+        contentContainerStyle={[styles.content, { paddingBottom: spacing.lg + bottom }]}
+        keyboardShouldPersistTaps="handled"
+        automaticallyAdjustKeyboardInsets
+        refreshControl={
+          <RefreshControl
+            refreshing={context.refreshing}
+            onRefresh={context.onRefresh}
+            tintColor={colors.brand}
+          />
+        }
+      >
+        {/* Scrolls with the page, as a long one would cover all of it at a large font size. */}
+        {shown ? <OutcomeNotice outcome={shown} onDismiss={dismiss} /> : null}
+        {children}
+      </ScrollView>
+      {footer}
+    </>
   );
 }
 

@@ -1,4 +1,4 @@
-import { type Colors, darkColors, lightColors } from '@/shared/theme';
+import { type Colors, darkColors, inkColors, lightColors } from '@/shared/theme';
 
 // WCAG relative luminance and contrast ratio.
 function luminance(hex: string): number {
@@ -30,6 +30,7 @@ const pairs: [keyof Colors, keyof Colors][] = [
   ['danger', 'dangerSoft'],
   ['brand', 'dangerSoft'],
   ['textMuted', 'border'],
+  ['textMuted', 'brandSoft'],
   ['text', 'brandSoft'],
   ['text', 'dangerSoft'],
   ['textMuted', 'dangerSoft'],
@@ -38,6 +39,7 @@ const pairs: [keyof Colors, keyof Colors][] = [
 describe.each([
   ['light', lightColors],
   ['dark', darkColors],
+  ['ink', inkColors],
 ])('%s colours', (_scheme, colors) => {
   it.each(pairs)('%s is readable on %s', (foreground, background) => {
     expect(contrast(colors[foreground], colors[background])).toBeGreaterThanOrEqual(4.5);

@@ -1,7 +1,7 @@
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
-import { fontSize, spacing, useColors } from '@/shared/theme';
-import { Button, useAnnounce } from '@/shared/ui';
+import { iconSize, spacing, useColors } from '@/shared/theme';
+import { Button, Icon, Text, useAnnounce } from '@/shared/ui';
 
 type Props = { term: string; onSearchAll?: () => void };
 
@@ -12,7 +12,12 @@ export function NoOrders({ term, onSearchAll }: Props) {
 
   return (
     <View style={styles.block}>
-      <Text style={[styles.title, { color: colors.text }]}>
+      <Icon
+        name={searching ? 'search' : 'checkmark-done-outline'}
+        size={iconSize.md}
+        color={colors.textMuted}
+      />
+      <Text color="textMuted" style={styles.title}>
         {searching ? `No order here matches "${term.trim()}"` : 'No orders here'}
       </Text>
       {searching && onSearchAll ? (
@@ -23,6 +28,6 @@ export function NoOrders({ term, onSearchAll }: Props) {
 }
 
 const styles = StyleSheet.create({
-  block: { alignItems: 'center', padding: spacing.xl, gap: spacing.md },
-  title: { fontSize: fontSize.body, textAlign: 'center' },
+  block: { alignItems: 'center', padding: spacing.xxl, gap: spacing.md },
+  title: { textAlign: 'center' },
 });

@@ -1,10 +1,11 @@
 import type { ReactNode } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { fontSize, spacing, useColors } from '@/shared/theme';
+import { spacing, useColors } from '@/shared/theme';
 
 import { BackButton } from './BackButton';
+import { Text } from './Text';
 
 type Props = {
   title: string;
@@ -23,7 +24,8 @@ export function Screen({ title, onBack, children }: Props) {
         <Text
           accessibilityRole="header"
           testID={`screen-title-${title.toLowerCase()}`}
-          style={[styles.title, onBack && styles.opened, { color: colors.text }]}
+          // Smaller when opened, as what is opened matters more than what the screen is called.
+          size={onBack ? 'heading' : 'title'}
         >
           {title}
         </Text>
@@ -40,11 +42,8 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     flexWrap: 'wrap',
     alignItems: 'center',
-    columnGap: spacing.sm,
+    columnGap: spacing.md,
     paddingHorizontal: spacing.lg,
     paddingVertical: spacing.md,
   },
-  title: { fontSize: fontSize.title, fontWeight: '700' },
-  // Smaller, as what is opened matters more than what the screen is called.
-  opened: { fontSize: fontSize.heading },
 });

@@ -1,52 +1,68 @@
-import { type ComponentRef, useRef } from 'react';
-import { ScrollView, StyleSheet, type TextInput } from 'react-native';
+import { StatusBar } from 'expo-status-bar';
+import { ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { spacing } from '@/shared/theme';
-import { Button, ErrorText, Screen, TextField } from '@/shared/ui';
+import { InkProvider, inkColors, radius, spacing, useColors } from '@/shared/theme';
+import { Logo, Text } from '@/shared/ui';
 
-import { useSession } from './SessionProvider';
-import { useLogin } from './useLogin';
+import { LoginForm } from './LoginForm';
+
+/** Above this the words would push the form below the keyboard. */
+const LARGE_FONT = 1.3;
+
+function Welcome() {
+  const { fontScale } = useWindowDimensions();
+  return (
+    <InkProvider value>
+      <View style={styles.welcome}>
+        <View style={styles.brand}>
+          <Logo size={36} />
+          <Text accessibilityRole="header" testID="screen-title-marginkite" size="heading">
+            MarginKite
+          </Text>
+        </View>
+        {fontScale > LARGE_FONT ? null : <Text size="title">Run your store from your pocket</Text>}
+      </View>
+    </InkProvider>
+  );
+}
 
 export function LoginScreen() {
-  const password = useRef<ComponentRef<typeof TextInput>>(null);
-  const { state } = useSession();
-  const form = useLogin();
-  const message = form.error ?? (state.status === 'signedOut' ? state.notice : undefined);
+  const colors = useColors();
+  const { top, bottom } = useSafeAreaInsets();
 
   return (
-    <Screen title="MarginKite">
-      <ScrollView contentContainerStyle={styles.form} keyboardShouldPersistTaps="handled">
-        <TextField
-          label="Email"
-          testID="email"
-          value={form.email}
-          onChangeText={form.setEmail}
-          autoCapitalize="none"
-          autoComplete="email"
-          autoCorrect={false}
-          spellCheck={false}
-          keyboardType="email-address"
-          returnKeyType="next"
-          onSubmitEditing={() => password.current?.focus()}
-        />
-        <TextField
-          ref={password}
-          label="Password"
-          testID="password"
-          value={form.password}
-          onChangeText={form.setPassword}
-          autoCapitalize="none"
-          autoComplete="current-password"
-          secureTextEntry
-          onSubmitEditing={form.submit}
-        />
-        <ErrorText message={message} />
-        <Button label="Log in" onPress={form.submit} loading={form.busy} testID="log-in" />
+    <View style={styles.page}>
+      <StatusBar style="light" />
+      <ScrollView
+        contentContainerStyle={[styles.content, { paddingTop: top }]}
+        keyboardShouldPersistTaps="handled"
+        automaticallyAdjustKeyboardInsets
+        bounces={false}
+      >
+        <Welcome />
+        <View
+          style={[
+            styles.sheet,
+            { backgroundColor: colors.background, paddingBottom: spacing.xl + bottom },
+          ]}
+        >
+          <LoginForm />
+        </View>
       </ScrollView>
-    </Screen>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
-  form: { padding: spacing.lg, gap: spacing.md },
+  page: { flex: 1, backgroundColor: inkColors.background },
+  content: { flexGrow: 1 },
+  welcome: { padding: spacing.xl, paddingBottom: spacing.xxl, gap: spacing.xl },
+  brand: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
+  sheet: {
+    flexGrow: 1,
+    padding: spacing.xl,
+    borderTopLeftRadius: radius.lg,
+    borderTopRightRadius: radius.lg,
+  },
 });

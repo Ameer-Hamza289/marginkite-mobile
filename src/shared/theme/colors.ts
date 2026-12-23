@@ -24,8 +24,8 @@ export const lightColors: Colors = {
   inputBorder: '#7b8c83',
   text: '#0f1d17',
   textMuted: '#5c6b63',
-  brand: '#2a744f',
-  brandSoft: '#e2f1e9',
+  brand: '#1c6b48',
+  brandSoft: '#e3f3ea',
   onBrand: '#ffffff',
   danger: '#b42318',
   dangerSoft: '#fdecea',
@@ -49,4 +49,22 @@ export const darkColors: Colors = {
   onDanger: '#2b0a08',
   warning: '#4a3a05',
   onWarning: '#ffe9a3',
+};
+
+/** On the deep green of the logo, which is the same by day and by night. */
+export const inkColors: Colors = {
+  background: '#0f2e24',
+  surface: '#1a4033',
+  border: '#2a5445',
+  inputBorder: '#7fa694',
+  text: '#ffffff',
+  textMuted: '#b3cfc3',
+  brand: '#9eeec5',
+  brandSoft: '#1f4d3d',
+  onBrand: '#0b241c',
+  danger: '#ffb0a8',
+  dangerSoft: '#4a2522',
+  onDanger: '#2b0a08',
+  warning: '#f9e2a0',
+  onWarning: '#5c4400',
 };

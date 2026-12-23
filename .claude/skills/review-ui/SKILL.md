@@ -11,6 +11,9 @@ MarginKite is a working tool used many times a day, often one-handed. It should 
 - Group with space before adding a divider or a card. Use the `spacing` and `radius` tokens, never loose numbers.
 - A rounded thing inside another: inner radius = outer radius minus the padding.
 - One accent colour: brand is for the primary action and links, danger for destructive ones, the rest neutral.
+- Words use `Text` from `@/shared/ui` with a `size` and `color`; lint rejects React Native's own.
+- The one thing a screen is about sits in an ink card (`<Card tone="ink">`); at most one on a screen.
+- The next step of a long page stays in a `BottomBar`, under the thumb.
 - Never say something with colour alone; add words or an icon.
 - No gradients, glows or decoration. For every element ask whether removing it would hurt; if not, remove it.
 - Money and counts that line up use `fontVariant: ['tabular-nums']`.

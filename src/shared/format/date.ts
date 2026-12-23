@@ -20,6 +20,11 @@ export function dayIn(timezone: string, instant: Date): string {
   return `${part('year')}-${part('month')}-${part('day')}`;
 }
 
+/** A calendar day (YYYY-MM-DD) in short words. */
+export function shortDay(day: string): string {
+  return formatter({ timeZone: 'UTC', month: 'short', day: 'numeric' }).format(new Date(day));
+}
+
 /** The time of day in the store's time zone. */
 export function timeIn(timezone: string, instant: Date): string {
   return formatter({

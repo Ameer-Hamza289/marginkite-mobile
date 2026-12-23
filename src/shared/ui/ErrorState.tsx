@@ -8,7 +8,7 @@ type Props = {
 
 export function ErrorState({ message, onRetry }: Props) {
   return (
-    <Message title="Something went wrong" message={message} announce>
+    <Message icon="cloud-offline-outline" title="Something went wrong" message={message} announce>
       <Button label="Try again" onPress={onRetry} />
     </Message>
   );

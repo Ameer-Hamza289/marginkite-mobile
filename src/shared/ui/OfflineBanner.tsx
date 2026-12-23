@@ -1,7 +1,9 @@
-import { StyleSheet, Text } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
-import { fontSize, spacing, useColors } from '@/shared/theme';
+import { iconSize, radius, spacing, useColors } from '@/shared/theme';
 
+import { Icon } from './Icon';
+import { Text } from './Text';
 import { useAnnounce } from './useAnnounce';
 
 export function OfflineBanner({ lastUpdated }: { lastUpdated?: string }) {
@@ -11,15 +13,22 @@ export function OfflineBanner({ lastUpdated }: { lastUpdated?: string }) {
   useAnnounce(text);
 
   return (
-    <Text
-      accessibilityRole="alert"
-      style={[styles.banner, { backgroundColor: colors.warning, color: colors.onWarning }]}
-    >
-      {text}
-    </Text>
+    <View style={[styles.banner, { backgroundColor: colors.warning }]}>
+      <Icon name="cloud-offline-outline" size={iconSize.sm} color={colors.onWarning} />
+      <Text accessibilityRole="alert" size="label" color="onWarning" strong style={styles.words}>
+        {text}
+      </Text>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
-  banner: { paddingHorizontal: spacing.lg, paddingVertical: spacing.sm, fontSize: fontSize.label },
+  banner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+    padding: spacing.md,
+    borderRadius: radius.md,
+  },
+  words: { flex: 1 },
 });

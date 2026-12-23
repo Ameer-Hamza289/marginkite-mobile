@@ -1,7 +1,9 @@
 import type { ReactNode } from 'react';
-import { type AccessibilityState, Pressable, StyleSheet, Text, View } from 'react-native';
+import { type AccessibilityState, Pressable, StyleSheet, View } from 'react-native';
 
-import { fontSize, spacing, touchTarget, useColors } from '@/shared/theme';
+import { spacing, touchTarget } from '@/shared/theme';
+
+import { Text } from './Text';
 
 type Props = {
   label: string;
@@ -15,8 +17,6 @@ type Props = {
 
 /** A line of a card that can be pressed as a whole. */
 export function ListRow({ label, onPress, before, after, ...accessibility }: Props) {
-  const colors = useColors();
-
   return (
     <Pressable
       accessibilityRole="button"
@@ -26,9 +26,7 @@ export function ListRow({ label, onPress, before, after, ...accessibility }: Pro
       style={({ pressed }) => [styles.row, after ? styles.wraps : null, pressed && styles.pressed]}
     >
       {before}
-      <Text style={[styles.label, after ? styles.ownWidth : null, { color: colors.text }]}>
-        {label}
-      </Text>
+      <Text style={[styles.label, after ? styles.ownWidth : null]}>{label}</Text>
       {after ? <View style={styles.after}>{after}</View> : null}
     </Pressable>
   );
@@ -36,7 +34,7 @@ export function ListRow({ label, onPress, before, after, ...accessibility }: Pro
 
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, minHeight: touchTarget },
-  label: { flex: 1, fontSize: fontSize.body },
+  label: { flex: 1 },
   // At a large font size what comes after moves below the words, instead of squeezing them.
   wraps: { flexWrap: 'wrap', alignContent: 'center', rowGap: spacing.xs },
   ownWidth: { flexBasis: 'auto' },

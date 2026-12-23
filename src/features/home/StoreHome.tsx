@@ -1,9 +1,9 @@
 import { RefreshControl, ScrollView, StyleSheet } from 'react-native';
 
 import { spacing, useColors } from '@/shared/theme';
-import { FigureRow, OfflineBanner, QueryCard } from '@/shared/ui';
+import { OfflineBanner, QueryCard, Text } from '@/shared/ui';
 
-import { returnRateFigure, todayFigures } from './figures';
+import { MonthFigures, TodayFigures } from './FiguresCards';
 import type { Store } from './queries';
 import { useHome } from './useHome';
 import { WaitingCard } from './WaitingCard';
@@ -24,8 +24,20 @@ export function StoreHome({ store, reloadStore }: { store: Store; reloadStore: (
         <RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={colors.brand} />
       }
     >
+      <Text color="textMuted" strong>
+        {store.name}
+      </Text>
       {offline ? <OfflineBanner /> : null}
-      {/* What needs doing comes before what is only good to know. */}
+      <QueryCard
+        title="Today"
+        tone="ink"
+        query={today}
+        age={age(today.data?.generatedAt)}
+        quiet={offline}
+        loadingHeight={136}
+      >
+        {(data) => <TodayFigures dashboard={data} currency={store.currency} />}
+      </QueryCard>
       <WaitingCard
         today={today}
         tasks={tasks}
@@ -33,25 +45,19 @@ export function StoreHome({ store, reloadStore }: { store: Store; reloadStore: (
         age={age(tasks.data?.generatedAt)}
         quiet={offline}
       />
-      <QueryCard title="Today" query={today} age={age(today.data?.generatedAt)} quiet={offline}>
-        {(data) =>
-          todayFigures(data, store.currency).map((figure) => (
-            <FigureRow key={figure.label} {...figure} large />
-          ))
-        }
-      </QueryCard>
       <QueryCard
         title="Last 30 days"
         query={month}
         age={age(month.data?.generatedAt)}
         quiet={offline}
+        loadingHeight={208}
       >
-        {(data) => <FigureRow {...returnRateFigure(data)} large />}
+        {(data) => <MonthFigures dashboard={data} currency={store.currency} />}
       </QueryCard>
     </ScrollView>
   );
 }
 
 const styles = StyleSheet.create({
-  content: { padding: spacing.lg, gap: spacing.md },
+  content: { padding: spacing.lg, paddingTop: 0, gap: spacing.md },
 });

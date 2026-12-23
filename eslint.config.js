@@ -26,6 +26,24 @@ module.exports = defineConfig([
     },
   },
   {
+    files: ['src/**/*.tsx'],
+    ignores: ['src/shared/ui/Text.tsx'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          paths: [
+            {
+              name: 'react-native',
+              importNames: ['Text'],
+              message: "Use Text from '@/shared/ui', which has the app's typeface and sizes.",
+            },
+          ],
+        },
+      ],
+    },
+  },
+  {
     files: ['src/**/*.{js,jsx}'],
     rules: {
       'no-restricted-syntax': [

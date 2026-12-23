@@ -98,6 +98,28 @@ describe('home', () => {
     expect(screen.getByLabelText('Orders: 12')).toBeOnTheScreen();
   });
 
+  it('draws the sales of the last 30 days', async () => {
+    const series = [
+      { label: '2026-01-14', revenue: 9000 },
+      { label: '2026-01-15', revenue: 4000 },
+    ];
+    await openHome(get('/api/dashboard', answerDashboard({ series })));
+
+    expect(await screen.findByLabelText(/Best day: Jan 14, Rs 9,000/)).toBeOnTheScreen();
+  });
+
+  it.each([
+    ['sample', notConnected],
+    ['failed', failed],
+  ])('never draws %s sales as real ones', async (_case, shopify) => {
+    const series = [{ label: '2026-01-14', revenue: 9000 }];
+    const connections = { ...dashboard.connections, shopify };
+    await openHome(get('/api/dashboard', answerDashboard({ series, connections })));
+
+    expect(await screen.findByLabelText(/^Total revenue: /)).toBeOnTheScreen();
+    expect(screen.queryByLabelText(/Best day/)).not.toBeOnTheScreen();
+  });
+
   it('says when no parcel has finished yet', async () => {
     const kpis = { ...dashboard.kpis, returnRate: null };
     await openHome(get('/api/dashboard', answerDashboard({ kpis })));

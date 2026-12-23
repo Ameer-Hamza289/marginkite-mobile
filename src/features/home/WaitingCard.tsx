@@ -1,7 +1,4 @@
-import { Text } from 'react-native';
-
-import { fontSize, useColors } from '@/shared/theme';
-import { QueryCard } from '@/shared/ui';
+import { QueryCard, Text } from '@/shared/ui';
 
 import type { useTaskCounts, useToday } from './queries';
 import { TaskList, taskListHeight } from './TaskList';
@@ -15,7 +12,6 @@ type Props = {
 };
 
 export function WaitingCard({ today, tasks, sample, age, quiet }: Props) {
-  const colors = useColors();
   const query = {
     data: sample ? ('sample' as const) : tasks.data?.counts,
     // Until the dashboard says whose orders these are there is nothing to count, so its failure shows.
@@ -33,9 +29,7 @@ export function WaitingCard({ today, tasks, sample, age, quiet }: Props) {
     >
       {(data) =>
         data === 'sample' ? (
-          <Text style={{ fontSize: fontSize.body, color: colors.text }}>
-            Connect Shopify on the web dashboard to see your tasks.
-          </Text>
+          <Text>Connect Shopify on the web dashboard to see your tasks.</Text>
         ) : (
           <TaskList counts={data} />
         )

@@ -41,10 +41,15 @@ export function StageTabs({ rows, selected, onSelect }: Props) {
       contentContainerStyle={styles.tabs}
     >
       {stages.map(({ id, label }) => {
-        const text = `${label}: ${rows.filter((row) => inStage(row, id)).length}`;
+        const count = rows.filter((row) => inStage(row, id)).length;
         return (
           <View key={id} testID={`stage-${id}`} onLayout={measure(id)}>
-            <Chip label={text} selected={id === selected} onPress={() => onSelect(id)} />
+            <Chip
+              label={label}
+              count={count}
+              selected={id === selected}
+              onPress={() => onSelect(id)}
+            />
           </View>
         );
       })}

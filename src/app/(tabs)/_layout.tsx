@@ -2,7 +2,7 @@ import { Tabs } from 'expo-router/js-tabs';
 import type { ComponentProps } from 'react';
 import type { ColorValue } from 'react-native';
 
-import { useColors } from '@/shared/theme';
+import { fontFamily, useColors } from '@/shared/theme';
 import { TabIcon } from '@/shared/ui';
 
 type IconName = ComponentProps<typeof TabIcon>['name'];
@@ -26,6 +26,7 @@ export default function TabsLayout() {
         tabBarAllowFontScaling: false,
         tabBarActiveTintColor: colors.brand,
         tabBarInactiveTintColor: colors.textMuted,
+        tabBarLabelStyle: { fontFamily, fontWeight: '600' },
         tabBarStyle: { backgroundColor: colors.surface, borderTopColor: colors.border },
       }}
     >

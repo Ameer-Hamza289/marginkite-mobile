@@ -1,33 +1,37 @@
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
-import { fontSize, radius, spacing, useColors } from '@/shared/theme';
+import { radius, spacing, useColors } from '@/shared/theme';
 
-type Props = { text: string; tone?: 'neutral' | 'brand' | 'danger' };
+import { Text } from './Text';
 
-/** A short word or number set apart, such as where an order stands. */
-export function Pill({ text, tone = 'neutral' }: Props) {
+export type PillTone = 'neutral' | 'brand' | 'warning' | 'danger';
+
+const looks = {
+  neutral: { fill: 'border', color: 'textMuted' },
+  brand: { fill: 'brandSoft', color: 'brand' },
+  warning: { fill: 'warning', color: 'onWarning' },
+  danger: { fill: 'dangerSoft', color: 'danger' },
+} as const;
+
+/** A short word set apart, such as where an order stands. */
+export function Pill({ text, tone = 'neutral' }: { text: string; tone?: PillTone }) {
   const colors = useColors();
-  const looks = {
-    neutral: { backgroundColor: colors.border, color: colors.textMuted },
-    brand: { backgroundColor: colors.brandSoft, color: colors.brand },
-    danger: { backgroundColor: colors.dangerSoft, color: colors.danger },
-  };
-  const { backgroundColor, color } = looks[tone];
+  const { fill, color } = looks[tone];
 
   return (
-    <View style={[styles.pill, { backgroundColor }]}>
-      <Text style={[styles.text, { color }]}>{text}</Text>
+    <View style={[styles.pill, { backgroundColor: colors[fill] }]}>
+      <Text size="caption" color={color} strong>
+        {text}
+      </Text>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   pill: {
-    minWidth: spacing.xl,
-    alignItems: 'center',
-    paddingHorizontal: spacing.sm,
-    paddingVertical: spacing.xs / 2,
+    alignSelf: 'flex-start',
+    paddingHorizontal: spacing.sm + 2,
+    paddingVertical: spacing.xs,
     borderRadius: radius.round,
   },
-  text: { fontSize: fontSize.label, fontWeight: '700', fontVariant: ['tabular-nums'] },
 });

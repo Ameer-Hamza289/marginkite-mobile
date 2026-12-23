@@ -29,10 +29,15 @@ export function CityPicker({ courier, chosen, suggested, problem, onChoose }: Pr
   };
 
   return (
-    <Section title={`${courier.name} city`}>
+    <Section title={`${courier.name} city`} icon="location-outline">
       <FigureRow label="City" value={chosen || 'Not picked'} />
       <ErrorText message={problem} />
-      <TextField label={`Search ${courier.name} cities`} value={typed} onChangeText={setTyped} />
+      <TextField
+        icon="search"
+        label={`Search ${courier.name} cities`}
+        value={typed}
+        onChangeText={setTyped}
+      />
       {cities?.length === 0 ? <Line tone="muted">{noMatch}</Line> : null}
       <ErrorText message={error?.message} />
       {offered.map((city) => (

@@ -1,16 +1,13 @@
-import { StyleSheet, Text } from 'react-native';
+import { StyleSheet } from 'react-native';
 
-import { fontSize, useColors } from '@/shared/theme';
+import { Text } from './Text';
 
 export function CardTitle({ children }: { children: string }) {
-  const colors = useColors();
   return (
-    <Text accessibilityRole="header" style={[styles.title, { color: colors.text }]}>
+    <Text accessibilityRole="header" strong style={styles.title}>
       {children}
     </Text>
   );
 }
 
-const styles = StyleSheet.create({
-  title: { flexShrink: 1, fontSize: fontSize.body, fontWeight: '700' },
-});
+const styles = StyleSheet.create({ title: { flexShrink: 1 } });

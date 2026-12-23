@@ -1,3 +1,5 @@
+import type { PillTone } from '@/shared/ui';
+
 import type { OrderRow } from './schemas';
 
 /** The tabs of the web dashboard, in its order. */
@@ -18,6 +20,21 @@ export const stages = [
 export type Stage = (typeof stages)[number]['id'];
 
 export const isStage = (value: unknown): value is Stage => stages.some(({ id }) => id === value);
+
+export const stageName = (stage: string) => stages.find(({ id }) => id === stage)?.label ?? 'Open';
+
+/** Amber waits for you, green moves or arrived, red ended without a sale. */
+const tones: Partial<Record<string, PillTone>> = {
+  to_confirm: 'warning',
+  to_book: 'warning',
+  to_fulfill: 'warning',
+  in_transit: 'brand',
+  delivered: 'brand',
+  returned: 'danger',
+  cancelled: 'danger',
+};
+
+export const stageTone = (stage: string): PillTone => tones[stage] ?? 'neutral';
 
 type Staged = { stage: string; flags: readonly unknown[]; followup?: object | null };
 

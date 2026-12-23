@@ -1,6 +1,8 @@
 import type { ReactNode } from 'react';
+import { StyleSheet, View } from 'react-native';
 
-import { Button, ButtonRow } from '@/shared/ui';
+import { spacing } from '@/shared/theme';
+import { Avatar, Button, ButtonRow, Text } from '@/shared/ui';
 
 import { callUrl, openLink, whatsAppUrl } from './contact';
 import type { OrderDetail } from './schemas';
@@ -35,12 +37,22 @@ export function CustomerSection({ address, children }: Props) {
   const where = [address1, address2, city, province].filter(Boolean).join(', ');
 
   return (
-    <Section title="Customer">
-      <Line>{name || 'No name'}</Line>
-      {phone ? <Line>{phone}</Line> : null}
+    <Section title="Customer" icon="person-outline">
+      <View style={styles.person}>
+        <Avatar name={name || '?'} />
+        <View style={styles.words}>
+          <Text strong>{name || 'No name'}</Text>
+          {phone ? <Line>{phone}</Line> : null}
+        </View>
+      </View>
       <Line tone="muted">{where || 'No address'}</Line>
       {phone ? <Contact phone={phone} country={country} /> : null}
       {children}
     </Section>
   );
 }
+
+const styles = StyleSheet.create({
+  person: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
+  words: { flex: 1 },
+});

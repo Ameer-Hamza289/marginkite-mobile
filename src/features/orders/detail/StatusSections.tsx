@@ -1,11 +1,10 @@
 import type { ReactNode } from 'react';
 
 import { whenText } from '@/shared/format';
-import { Button, FigureRow } from '@/shared/ui';
+import { Button, FigureRow, Timeline } from '@/shared/ui';
 
 import type { OrderDetail } from './schemas';
 import { Line, Section } from './Section';
-import { TimelineEntry } from './TimelineEntry';
 
 const riskTitles: Record<string, string> = { high: 'High return risk', medium: 'Return risk' };
 
@@ -16,7 +15,7 @@ export function RiskSection({ risk }: { risk: OrderDetail['risk'] }) {
   const title = risk && riskTitles[risk.level];
   if (!risk || !title) return null;
   return (
-    <Section title={title}>
+    <Section title={title} icon="shield-outline">
       {risk.reasons.filter(adds).map((reason) => (
         <Line key={reason.text} tone="muted">
           {reason.text}
@@ -42,7 +41,7 @@ type ParcelProps = { order: OrderDetail; onScans: () => void; children?: ReactNo
 export function ParcelSection({ order, onScans, children }: ParcelProps) {
   if (!order.tracking) {
     return (
-      <Section title="Parcel">
+      <Section title="Parcel" icon="cube-outline">
         <Line tone="muted">
           {order.booked ? 'Booked, no tracking number' : 'Not booked with a courier'}
         </Line>
@@ -51,7 +50,7 @@ export function ParcelSection({ order, onScans, children }: ParcelProps) {
     );
   }
   return (
-    <Section title="Parcel">
+    <Section title="Parcel" icon="cube-outline">
       <FigureRow
         label={order.courierName || 'Courier'}
         value={order.trackingInfo?.status || order.px?.status || 'No status yet'}
@@ -69,14 +68,13 @@ export function ActivitySection({ activity, timezone }: ActivityProps) {
   if (!activity.length) return null;
   const now = new Date();
   return (
-    <Section title="Activity">
-      {activity.map((entry) => (
-        <TimelineEntry
-          key={`${entry.at} ${entry.message}`}
-          text={entry.message}
-          when={whenText(timezone, entry.at, now)}
-        />
-      ))}
+    <Section title="Activity" icon="time-outline">
+      <Timeline
+        entries={activity.map(({ at, message }) => ({
+          text: message,
+          when: whenText(timezone, at, now),
+        }))}
+      />
     </Section>
   );
 }

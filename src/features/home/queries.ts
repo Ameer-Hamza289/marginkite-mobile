@@ -6,7 +6,7 @@ import { homeApi } from './api';
 import type { Dashboard } from './schemas';
 import { useStoreDay } from './useStoreDay';
 
-export type Store = { id: string; currency: string; timezone: string };
+export type Store = { id: string; name: string; currency: string; timezone: string };
 
 /** A phone set to the wrong date would otherwise show another day's figures as today's. */
 function checkDay(reply: Dashboard, day: string, timezone: string): Dashboard {

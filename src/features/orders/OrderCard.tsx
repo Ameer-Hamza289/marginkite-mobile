@@ -1,10 +1,11 @@
 import { memo } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 
 import { momentIn, money } from '@/shared/format';
-import { fontSize, spacing, useColors } from '@/shared/theme';
-import { Card } from '@/shared/ui';
+import { iconSize, spacing, useColors } from '@/shared/theme';
+import { Card, Icon, Pill, ProductPicture, Text } from '@/shared/ui';
 
+import { stageName, stageTone } from './rules';
 import type { OrderRow } from './schemas';
 
 type Props = {
@@ -16,48 +17,68 @@ type Props = {
 
 const riskWarnings: Record<string, string> = { high: 'High return risk', medium: 'Return risk' };
 
-function OrderSummary({ order, currency, timezone, onOpen }: Props) {
+function Warning({ children }: { children: string }) {
   const colors = useColors();
+  return (
+    <View style={styles.warning}>
+      <Icon name="alert-circle" size={iconSize.sm} color={colors.danger} />
+      <Text size="label" color="danger" style={styles.fill}>
+        {children}
+      </Text>
+    </View>
+  );
+}
+
+function Amount({ total, payment }: { total: string; payment: string }) {
+  return (
+    <View style={styles.amount}>
+      <Text strong>{total}</Text>
+      <Text size="label" color="textMuted">
+        {payment}
+      </Text>
+    </View>
+  );
+}
+
+function OrderSummary({ order, currency, timezone, onOpen }: Props) {
   const total = money(order.total, currency);
   const placed = momentIn(timezone, new Date(order.createdAt), new Date());
   const warnings = [
     ...order.flags.map((flag) => flag.text),
     riskWarnings[order.risk?.level ?? ''],
   ].filter((text): text is string => Boolean(text));
+  const stage = stageName(order.stage);
   const who = [order.customer, order.city].filter(Boolean).join(', ');
-  const spoken = [
-    `Order ${order.name}`,
-    who,
-    total,
-    order.payment,
-    order.items,
-    placed,
-    ...warnings,
-  ];
+  const facts = [who, total, order.payment, order.items, stage, placed, ...warnings];
+  const spoken = [`Order ${order.name}`, ...facts].filter(Boolean).join(', ');
 
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={spoken.filter(Boolean).join(', ')}
+      accessibilityLabel={spoken}
       onPress={() => onOpen(order.gid)}
+      style={({ pressed }) => pressed && styles.pressed}
     >
       <Card>
-        <View style={styles.body}>
-          <View style={styles.top}>
-            <Text style={[styles.name, { color: colors.text }]}>{order.name}</Text>
-            <Text style={[styles.total, { color: colors.text }]}>{total}</Text>
-          </View>
-          <Text style={[styles.line, { color: colors.text }]}>{who}</Text>
-          <Text style={[styles.small, { color: colors.textMuted }]}>{order.items}</Text>
-          <Text style={[styles.small, { color: colors.textMuted }]}>
-            {`${order.payment} · ${placed}`}
-          </Text>
-          {warnings.map((warning) => (
-            // The words carry the meaning; the colour only draws the eye.
-            <Text key={warning} style={[styles.small, { color: colors.danger }]}>
-              {warning}
+        <View style={styles.top}>
+          <ProductPicture url={order.image} />
+          <View style={styles.who}>
+            <Text strong>{order.customer || 'No name'}</Text>
+            <Text size="label" color="textMuted">
+              {[order.name, order.city].filter(Boolean).join(' · ')}
             </Text>
-          ))}
+          </View>
+          <Amount total={total} payment={order.payment} />
+        </View>
+        <Text size="label">{order.items}</Text>
+        {warnings.map((warning) => (
+          <Warning key={warning}>{warning}</Warning>
+        ))}
+        <View style={styles.bottom}>
+          <Pill text={stage} tone={stageTone(order.stage)} />
+          <Text size="label" color="textMuted">
+            {placed}
+          </Text>
         </View>
       </Card>
     </Pressable>
@@ -68,10 +89,18 @@ function OrderSummary({ order, currency, timezone, onOpen }: Props) {
 export const OrderCard = memo(OrderSummary);
 
 const styles = StyleSheet.create({
-  body: { gap: spacing.xs },
-  top: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', gap: spacing.sm },
-  name: { fontSize: fontSize.body, fontWeight: '600' },
-  total: { fontSize: fontSize.body, fontWeight: '600', fontVariant: ['tabular-nums'] },
-  line: { fontSize: fontSize.body },
-  small: { fontSize: fontSize.label },
+  fill: { flex: 1 },
+  pressed: { opacity: 0.7 },
+  // Wraps, so at a large font size the amount moves below the name instead of squeezing it.
+  top: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: spacing.md },
+  who: { flexGrow: 1, flexShrink: 1, flexBasis: 120 },
+  amount: { alignItems: 'flex-end' },
+  warning: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
+  bottom: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: spacing.sm,
+  },
 });

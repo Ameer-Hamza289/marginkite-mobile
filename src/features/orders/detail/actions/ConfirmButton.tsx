@@ -16,7 +16,7 @@ export function ConfirmButton({ context }: { context: OrderContext }) {
   );
 }
 
-/** The way back, below the next step so that it is not pressed instead. */
+/** The way back, apart from the next step so that it is not pressed instead. */
 export function UndoConfirmationButton({ context }: { context: OrderContext }) {
   const { order } = context;
   if (order.stage !== 'to_book' || !order.confirmed) return null;

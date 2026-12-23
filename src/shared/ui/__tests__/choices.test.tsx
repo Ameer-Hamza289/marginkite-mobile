@@ -46,7 +46,7 @@ describe('ChoiceList', () => {
 describe('Chip', () => {
   it.each([true, false])('says whether it is selected (%s)', async (selected) => {
     const onPress = jest.fn();
-    await render(<Chip label="To confirm: 2" selected={selected} onPress={onPress} />);
+    await render(<Chip label="To confirm" count={2} selected={selected} onPress={onPress} />);
     const chip = choice('To confirm: 2');
 
     expect(chip.props.accessibilityState).toMatchObject({ selected });

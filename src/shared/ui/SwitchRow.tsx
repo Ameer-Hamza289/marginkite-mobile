@@ -1,6 +1,8 @@
-import { Platform, StyleSheet, Switch, Text, View } from 'react-native';
+import { Platform, StyleSheet, Switch, View } from 'react-native';
 
-import { fontSize, spacing, touchTarget, useColors } from '@/shared/theme';
+import { spacing, touchTarget, useColors } from '@/shared/theme';
+
+import { Text } from './Text';
 
 type Props = { label: string; value: boolean; onChange: (value: boolean) => void };
 
@@ -12,11 +14,7 @@ export function SwitchRow({ label, value, onChange }: Props) {
   return (
     <View style={styles.row}>
       {/* The switch itself carries the label, so it is not read twice. */}
-      <Text
-        accessible={false}
-        importantForAccessibility="no"
-        style={[styles.label, { color: colors.text }]}
-      >
+      <Text accessible={false} importantForAccessibility="no" style={styles.label}>
         {label}
       </Text>
       <Switch
@@ -32,5 +30,5 @@ export function SwitchRow({ label, value, onChange }: Props) {
 
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, minHeight: touchTarget },
-  label: { flex: 1, fontSize: fontSize.body },
+  label: { flex: 1 },
 });
