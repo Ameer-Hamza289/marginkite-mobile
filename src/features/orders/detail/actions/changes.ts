@@ -23,6 +23,8 @@ export type Change = {
   /** What to do when it failed but may have gone through; by default, to check the order. */
   ifUnclear?: string;
   send: (api: OrderActionsApi) => Promise<Outcome>;
+  /** A better outcome than `send` gave, now that the order was read again. */
+  lookAgain?: (now: OrderDetail) => Outcome | null;
 };
 
 // Money and address changes also lift the hold that kept a confirmed order from being booked.

@@ -1,4 +1,4 @@
-# What happens when a booking may or may not have gone through, and when the rider could not deliver.
+# A booking that may or may not have gone through, a rider who could not deliver, and a parcel too many.
 appId: com.marginkite.app
 ---
 - runFlow: shared/log-in.yaml
@@ -59,9 +59,9 @@ appId: com.marginkite.app
     timeout: 20000
 - runFlow: shared/log-in.yaml
 - scrollUntilVisible:
-    element: 'Needs attention: 1'
+    element: 'Needs attention: 2'
     centerElement: true
-- tapOn: 'Needs attention: 1'
+- tapOn: 'Needs attention: 2'
 - extendedWaitUntil:
     visible: '.*#1040.*'
     timeout: 20000
@@ -99,3 +99,31 @@ appId: com.marginkite.app
 - scrollUntilVisible:
     element: Arrived at Multan
 - takeScreenshot: ${SCHEME}-tracking
+- tapOn: Back
+- extendedWaitUntil:
+    visible: Courier scans
+    timeout: 20000
+- tapOn: Back
+- scrollUntilVisible:
+    element: '.*#1038.*'
+- tapOn: '.*#1038.*'
+- scrollUntilVisible:
+    element:
+      text: Cancel parcel PX-1038-B
+      enabled: true
+    centerElement: true
+    timeout: 60000
+- takeScreenshot: ${SCHEME}-booked-twice
+- tapOn: Cancel parcel PX-1038-B
+- extendedWaitUntil:
+    visible: "Cancel parcel PX-1038-B\\?"
+    timeout: 20000
+- takeScreenshot: ${SCHEME}-cancel-parcel-question
+- runFlow:
+    file: shared/agree.yaml
+    env:
+      YES: Cancel parcel
+      NO: Keep parcel
+- extendedWaitUntil:
+    visible: Parcel PX-1038-B is cancelled with PostEx.
+    timeout: 20000

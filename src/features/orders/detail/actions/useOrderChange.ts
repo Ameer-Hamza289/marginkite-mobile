@@ -104,7 +104,8 @@ export function useOrderChange({ storeId, id, order, ready }: OrderContext) {
         .send(orderActionsApi(token, id))
         .catch((error: unknown) => outcomeOfFailure(error, change.ifUnclear));
       await readEverythingAgain(queryClient, storeId, id);
-      return outcome;
+      const now = queryClient.getQueryData<OrderDetail | null>(orderKey(storeId, id));
+      return (outcome.result === 'done' && now && change.lookAgain?.(now)) || outcome;
     },
   });
 

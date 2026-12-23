@@ -8,7 +8,7 @@ type Props = {
   label: string;
   context: OrderContext;
   change: Change;
-  variant?: 'primary' | 'secondary';
+  variant?: 'primary' | 'secondary' | 'quiet';
 };
 
 /** A button that makes one change to the order. */

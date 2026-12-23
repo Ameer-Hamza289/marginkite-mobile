@@ -22,7 +22,7 @@ export function AdvanceButton({ context }: { context: OrderContext }) {
   return (
     <Button
       label={label}
-      variant="secondary"
+      variant={paidAhead ? 'secondary' : 'quiet'}
       onPress={() => router.push({ pathname: '/order/[id]/advance', params: { id } })}
     />
   );
@@ -46,8 +46,8 @@ export function WrongAmountSection({ context }: { context: OrderContext }) {
 
   const due = money(codFix.due, currency);
   return (
-    <Section title="Wrong amount on the parcel">
-      <Line tone="warning">
+    <Section title="Wrong amount on the parcel" tone="danger">
+      <Line>
         {`${codFix.courierName} will ask the customer for ${money(codFix.parcel, currency)}, but ${due} is unpaid.`}
       </Line>
       <Line tone="muted">{adviceFor(codFix, currency)}</Line>

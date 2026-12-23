@@ -4,7 +4,7 @@ import { fontSize, useColors } from '@/shared/theme';
 import { QueryCard } from '@/shared/ui';
 
 import type { useTaskCounts, useToday } from './queries';
-import { TaskList } from './TaskList';
+import { TaskList, taskListHeight } from './TaskList';
 
 type Props = {
   today: ReturnType<typeof useToday>;
@@ -24,7 +24,13 @@ export function WaitingCard({ today, tasks, sample, age, quiet }: Props) {
   };
 
   return (
-    <QueryCard title="Waiting for you" query={query} age={age} quiet={quiet}>
+    <QueryCard
+      title="Waiting for you"
+      query={query}
+      age={age}
+      quiet={quiet}
+      loadingHeight={taskListHeight}
+    >
       {(data) =>
         data === 'sample' ? (
           <Text style={{ fontSize: fontSize.body, color: colors.text }}>
