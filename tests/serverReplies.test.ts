@@ -39,7 +39,6 @@ const readers: Record<string, Reader> = {
 
 /** Fields that no recorded reply has yet, each with the reason. */
 const notRecorded = [
-  'order: unclearBooking', // Comes with tehreer-dashboard PR 17.
   'order: storeId', // The server says it for lists, but not yet for a single order.
 ];
 
