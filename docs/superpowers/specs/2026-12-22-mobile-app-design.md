@@ -97,7 +97,7 @@ encrypted storage (Keychain / Keystore). Sessions last 30 days, then the person 
 
 **Rules the app follows**
 - Every response is checked against a schema. A response that does not match shows an error, never half a screen.
-- Reading is retried automatically. **Changing something is never retried automatically.**
+- Reading is retried automatically. **Changing something is never retried automatically (except logging out, where twice does no harm).**
 - Offline: the last loaded data can be read, marked with its age; actions are switched off. Nothing is queued.
 - 401 returns to log in. A login with no store explains that a store is created on the web.
 - If Shopify is not connected, Orders says so and points to the web. The server then answers with an invented

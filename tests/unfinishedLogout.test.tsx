@@ -121,6 +121,21 @@ describe('a logout the server did not confirm', () => {
   });
 });
 
+it('does not lose the waiting logouts when the phone cannot read them', async () => {
+  savedItems.set(UNFINISHED, '["tok-1","tok-2"]');
+  brokenOperations.add('get');
+  await openApp();
+  await screen.findByRole('button', { name: 'Log in' });
+  await logIn('tok-3');
+
+  await fireEvent.press(screen.getByTestId('tab-account'));
+  await fireEvent.press(await screen.findByRole('button', { name: 'Log out' }));
+
+  await waitFor(() => expect(asked).toEqual(['tok-3']));
+  await waitFor(() => expect(savedItems.has(SESSION)).toBe(false));
+  expect(unfinished()).toEqual(['tok-1', 'tok-2']);
+});
+
 describe('a logout the server confirmed', () => {
   it('leaves nothing on the phone', async () => {
     await logOut();

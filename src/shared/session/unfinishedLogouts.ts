@@ -9,6 +9,7 @@ const tokenList = z.array(z.string());
 const MOST_KEPT = 10;
 
 async function readList(): Promise<string[]> {
+  // A failed read is not an empty list: saving over it would lose the logouts that wait there.
   const saved = await item.read();
   try {
     return tokenList.parse(JSON.parse(saved || '[]'));
