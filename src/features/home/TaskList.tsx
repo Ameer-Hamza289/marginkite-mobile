@@ -1,6 +1,6 @@
 import { useRouter } from 'expo-router';
 
-import { iconSize, useColors } from '@/shared/theme';
+import { iconSize, spacing, touchTarget, useColors } from '@/shared/theme';
 import { Icon, ListRow, Pill } from '@/shared/ui';
 
 import type { TaskCounts } from './schemas';
@@ -10,6 +10,8 @@ const tasks = [
   { stage: 'to_book', label: 'Ready to book', tone: 'brand' },
   { stage: 'flagged', label: 'Needs attention', tone: 'danger' },
 ] as const;
+
+export const taskListHeight = tasks.length * touchTarget + (tasks.length - 1) * spacing.sm;
 
 export function TaskList({ counts }: { counts: TaskCounts }) {
   const router = useRouter();

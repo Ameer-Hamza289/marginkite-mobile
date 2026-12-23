@@ -1,7 +1,7 @@
 import { HttpResponse } from 'msw';
 import { Alert, Linking } from 'react-native';
 
-import { fireEvent, openApp, screen, waitFor } from './support/app';
+import { fireEvent, openApp, screen, waitFor, within } from './support/app';
 import { savedItems } from './support/secureStore';
 import { get, orderDetail, reply, server } from './support/server';
 
@@ -43,7 +43,10 @@ describe('an order is described truthfully', () => {
     await open('/order/1042');
 
     expect(await screen.findByText('#1042')).toBeOnTheScreen();
-    expect(screen.getByLabelText(/^In transit · placed Jan 15/)).toBeOnTheScreen();
+    const standing = screen.getByLabelText(/^In transit · placed Jan 15/);
+    expect(within(standing).getByText('In transit')).toBeOnTheScreen();
+    expect(within(standing).getByText(/^Placed Jan 15/)).toBeOnTheScreen();
+    expect(screen.getByText('Total Rs 4,500')).toBeOnTheScreen();
   });
 
   it('says an order is cancelled and asks for no money', async () => {

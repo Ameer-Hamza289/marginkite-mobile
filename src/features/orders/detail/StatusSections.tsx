@@ -4,8 +4,8 @@ import { whenText } from '@/shared/format';
 import { Button, FigureRow } from '@/shared/ui';
 
 import type { OrderDetail } from './schemas';
-import { Event } from './Event';
 import { Line, Section } from './Section';
+import { TimelineEntry } from './TimelineEntry';
 
 const riskTitles: Record<string, string> = { high: 'High return risk', medium: 'Return risk' };
 
@@ -71,7 +71,7 @@ export function ActivitySection({ activity, timezone }: ActivityProps) {
   return (
     <Section title="Activity">
       {activity.map((entry) => (
-        <Event
+        <TimelineEntry
           key={`${entry.at} ${entry.message}`}
           text={entry.message}
           when={whenText(timezone, entry.at, now)}

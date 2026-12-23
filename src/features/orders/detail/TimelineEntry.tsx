@@ -5,13 +5,13 @@ import { spacing } from '@/shared/theme';
 import { Line } from './Section';
 
 /** One thing that happened, in a list of them. */
-export function Event({ text, when }: { text: string; when: string }) {
+export function TimelineEntry({ text, when }: { text: string; when: string }) {
   return (
-    <View style={styles.event}>
+    <View style={styles.entry}>
       <Line>{text}</Line>
       <Line tone="muted">{when}</Line>
     </View>
   );
 }
 
-const styles = StyleSheet.create({ event: { paddingVertical: spacing.xs } });
+const styles = StyleSheet.create({ entry: { paddingVertical: spacing.xs } });

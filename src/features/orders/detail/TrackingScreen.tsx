@@ -2,11 +2,11 @@ import { whenText } from '@/shared/format';
 import { Button, ErrorText } from '@/shared/ui';
 
 import { openLink } from './contact';
-import { Event } from './Event';
 import { OrderScroll } from './OrderScroll';
 import { type OrderContext, OrderView } from './OrderView';
 import type { OrderDetail } from './schemas';
 import { Line, Section } from './Section';
+import { TimelineEntry } from './TimelineEntry';
 
 function ScanList({ info, timezone }: { info: OrderDetail['trackingInfo']; timezone: string }) {
   if (!info) {
@@ -19,7 +19,7 @@ function ScanList({ info, timezone }: { info: OrderDetail['trackingInfo']; timez
   return (
     <Section title="Scans">
       {newestFirst.map((scan, index) => (
-        <Event
+        <TimelineEntry
           key={index}
           text={scan.message ?? ''}
           when={scan.at ? whenText(timezone, scan.at, now) : 'Time unknown'}

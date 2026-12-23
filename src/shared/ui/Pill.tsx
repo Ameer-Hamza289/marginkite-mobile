@@ -8,7 +8,7 @@ type Props = { text: string; tone?: 'neutral' | 'brand' | 'danger' };
 export function Pill({ text, tone = 'neutral' }: Props) {
   const colors = useColors();
   const looks = {
-    neutral: { backgroundColor: colors.background, color: colors.textMuted },
+    neutral: { backgroundColor: colors.border, color: colors.textMuted },
     brand: { backgroundColor: colors.brandSoft, color: colors.brand },
     danger: { backgroundColor: colors.dangerSoft, color: colors.danger },
   };
@@ -23,10 +23,10 @@ export function Pill({ text, tone = 'neutral' }: Props) {
 
 const styles = StyleSheet.create({
   pill: {
-    minWidth: 28,
+    minWidth: spacing.xl,
     alignItems: 'center',
     paddingHorizontal: spacing.sm,
-    paddingVertical: 2,
+    paddingVertical: spacing.xs / 2,
     borderRadius: radius.round,
   },
   text: { fontSize: fontSize.label, fontWeight: '700', fontVariant: ['tabular-nums'] },

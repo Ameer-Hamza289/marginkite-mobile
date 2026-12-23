@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { StyleSheet, Text } from 'react-native';
 
-import { fontSize, useColors } from '@/shared/theme';
+import { fontSize, lineHeight, useColors } from '@/shared/theme';
 import { Card, type CardTone } from '@/shared/ui';
 
 type SectionProps = { title: string; tone?: CardTone; children: ReactNode };
@@ -20,6 +20,6 @@ export function Line({ children, tone }: { children: ReactNode; tone?: 'muted' |
 }
 
 const styles = StyleSheet.create({
-  body: { fontSize: fontSize.body, lineHeight: 22 },
-  small: { fontSize: fontSize.label, lineHeight: 20 },
+  body: { fontSize: fontSize.body, lineHeight: lineHeight.body },
+  small: { fontSize: fontSize.label, lineHeight: lineHeight.label },
 });

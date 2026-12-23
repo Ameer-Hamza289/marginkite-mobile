@@ -33,6 +33,7 @@ const styles = StyleSheet.create({
     minHeight: touchTarget,
     justifyContent: 'center',
     paddingHorizontal: spacing.lg,
+    paddingVertical: spacing.sm,
     borderRadius: radius.round,
     borderWidth: 1,
   },
