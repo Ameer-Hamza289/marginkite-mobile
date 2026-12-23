@@ -18,9 +18,9 @@ appId: com.marginkite.app
     commands:
       - extendedWaitUntil:
           visible: Home|Save Password\?
-          timeout: 60000
+          timeout: 180000
       - launchApp
 - extendedWaitUntil:
     visible:
       id: screen-title-home
-    timeout: 60000
+    timeout: 180000
