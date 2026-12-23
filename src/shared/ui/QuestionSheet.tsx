@@ -1,5 +1,5 @@
-import { useSyncExternalStore } from 'react';
-import { Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { useState, useSyncExternalStore } from 'react';
+import { Modal, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { radius, spacing, useColors } from '@/shared/theme';
@@ -11,12 +11,20 @@ import { Text } from './Text';
 /** The sheet opens where the last button was, so the second tap of a double tap must not say yes. */
 const TOO_SOON_MS = 500;
 
-function Sheet({ question }: { question: AskedQuestion }) {
+type SheetProps = {
+  question: AskedQuestion;
+  /** When the sheet came into sight; nothing before that is an answer. */
+  shownAt?: number;
+};
+
+function Sheet({ question, shownAt }: SheetProps) {
   const colors = useColors();
   const { bottom } = useSafeAreaInsets();
   const { title, text, yes, no, destructive, askedAt, answer } = question;
   const agree = () => {
-    if (Date.now() - askedAt >= TOO_SOON_MS) answer(true);
+    if (shownAt === undefined) return;
+    // A question can replace another one in a sheet that is already in sight.
+    if (Date.now() - Math.max(shownAt, askedAt) >= TOO_SOON_MS) answer(true);
   };
 
   return (
@@ -50,10 +58,8 @@ function Sheet({ question }: { question: AskedQuestion }) {
   );
 }
 
-/** Shows the question that is being asked, over whatever screen is open. The app has one of these. */
-export function QuestionSheet() {
-  const question = useSyncExternalStore(questions.subscribe, questions.current);
-  if (!question) return null;
+function OpenSheet({ question }: { question: AskedQuestion }) {
+  const [shownAt, setShownAt] = useState<number>();
   const refuse = () => question.answer(false);
 
   return (
@@ -61,7 +67,9 @@ export function QuestionSheet() {
       transparent
       statusBarTranslucent
       navigationBarTranslucent
-      animationType="fade"
+      // While one fades out, an iPhone does not show the next, and that one could never be answered.
+      animationType={Platform.OS === 'ios' ? 'none' : 'fade'}
+      onShow={() => setShownAt(Date.now())}
       onRequestClose={refuse}
       testID="question"
     >
@@ -74,10 +82,16 @@ export function QuestionSheet() {
           style={styles.behind}
           testID="question-behind"
         />
-        <Sheet question={question} />
+        <Sheet question={question} shownAt={shownAt} />
       </View>
     </Modal>
   );
+}
+
+/** Shows the question that is being asked, over whatever screen is open. The app has one of these. */
+export function QuestionSheet() {
+  const question = useSyncExternalStore(questions.subscribe, questions.current);
+  return question ? <OpenSheet question={question} /> : null;
 }
 
 const styles = StyleSheet.create({

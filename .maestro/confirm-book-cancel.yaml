@@ -46,6 +46,8 @@ appId: com.marginkite.app
 - takeScreenshot: ${SCHEME}-book-question
 - tapOn:
     id: question-yes
+    # A press right after the question opens is ignored on purpose.
+    retryTapIfNoChange: true
 - extendedWaitUntil:
     visible: 'Booked with PostEx: PX-1042, collecting Rs 4,500\.'
     timeout: 180000
@@ -75,6 +77,8 @@ appId: com.marginkite.app
 - takeScreenshot: ${SCHEME}-cancel-question
 - tapOn:
     id: question-yes
+    # A press right after the question opens is ignored on purpose.
+    retryTapIfNoChange: true
 - extendedWaitUntil:
     visible: PostEx PX-1042 cancelled\. Shopify order cancelled\.
     timeout: 180000

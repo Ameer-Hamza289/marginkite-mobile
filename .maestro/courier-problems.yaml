@@ -27,6 +27,8 @@ appId: com.marginkite.app
     timeout: 180000
 - tapOn:
     id: question-yes
+    # A press right after the question opens is ignored on purpose.
+    retryTapIfNoChange: true
 - extendedWaitUntil:
     visible: Check this order
     timeout: 180000
@@ -51,6 +53,8 @@ appId: com.marginkite.app
 - takeScreenshot: ${SCHEME}-book-again-question
 - tapOn:
     id: question-yes
+    # A press right after the question opens is ignored on purpose.
+    retryTapIfNoChange: true
 - extendedWaitUntil:
     visible: 'Booked with PostEx: PX-1041.*'
     timeout: 180000
@@ -87,6 +91,8 @@ appId: com.marginkite.app
     timeout: 180000
 - tapOn:
     id: question-yes
+    # A press right after the question opens is ignored on purpose.
+    retryTapIfNoChange: true
 - extendedWaitUntil:
     visible: PostEx was asked to deliver PX-1040 again.
     timeout: 180000
@@ -121,6 +127,8 @@ appId: com.marginkite.app
 - takeScreenshot: ${SCHEME}-cancel-parcel-question
 - tapOn:
     id: question-yes
+    # A press right after the question opens is ignored on purpose.
+    retryTapIfNoChange: true
 - extendedWaitUntil:
     visible: Parcel PX-1038-B is cancelled with PostEx.
     timeout: 180000

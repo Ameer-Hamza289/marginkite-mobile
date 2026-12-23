@@ -1,10 +1,14 @@
 import { fireEvent, screen, waitFor } from './support/app';
 import { action, newOrder, open, press } from './support/orderActions';
 
-/** Moves the clock on, as a person takes a moment to read. */
-function readQuestion() {
+const pressYes = () => fireEvent.press(screen.getByTestId('question-yes'));
+
+/** The phone says when the sheet is in sight. The clock then stands still until it is moved. */
+async function comesIntoSight() {
   const now = Date.now();
-  jest.spyOn(Date, 'now').mockReturnValue(now + 600);
+  jest.spyOn(Date, 'now').mockReturnValue(now);
+  await fireEvent(screen.getByTestId('question'), 'show');
+  return { wait: (ms: number) => jest.spyOn(Date, 'now').mockReturnValue(now + ms) };
 }
 
 async function askToCancel() {
@@ -22,8 +26,8 @@ describe('the question before a change', () => {
     const sent = await askToCancel();
     expect(sent).toHaveLength(0);
 
-    readQuestion();
-    await fireEvent.press(screen.getByTestId('question-yes'));
+    (await comesIntoSight()).wait(500);
+    await pressYes();
 
     await waitFor(() => expect(sent).toHaveLength(1));
     expect(screen.queryByTestId('question-yes')).toBeNull();
@@ -32,7 +36,9 @@ describe('the question before a change', () => {
   it('does not take the second tap of a double tap for a yes', async () => {
     const sent = await askToCancel();
 
-    await fireEvent.press(screen.getByTestId('question-yes'));
+    await pressYes();
+    (await comesIntoSight()).wait(499);
+    await pressYes();
 
     expect(screen.getByTestId('question-yes')).toBeOnTheScreen();
     expect(sent).toHaveLength(0);
