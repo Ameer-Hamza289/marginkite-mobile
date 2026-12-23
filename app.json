@@ -9,17 +9,39 @@
     "userInterfaceStyle": "automatic",
     "ios": {
       "bundleIdentifier": "com.marginkite.app",
-      "supportsTablet": true
+      "supportsTablet": true,
+      "icon": {
+        "light": "./assets/icon.png",
+        "dark": "./assets/ios-icon-dark.png",
+        "tinted": "./assets/ios-icon-tinted.png"
+      }
     },
     "android": {
       "package": "com.marginkite.app",
       "adaptiveIcon": {
-        "backgroundColor": "#E6F4FE",
+        "backgroundColor": "#13392c",
         "foregroundImage": "./assets/android-icon-foreground.png",
-        "backgroundImage": "./assets/android-icon-background.png",
         "monochromeImage": "./assets/android-icon-monochrome.png"
       }
     },
-    "plugins": ["expo-router", "expo-status-bar", "expo-secure-store", "expo-font", "expo-asset"]
+    "plugins": [
+      "expo-router",
+      "expo-status-bar",
+      "expo-secure-store",
+      "expo-font",
+      "expo-asset",
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/splash.png",
+          "imageWidth": 120,
+          "backgroundColor": "#f5f7f6",
+          "dark": {
+            "image": "./assets/splash-dark.png",
+            "backgroundColor": "#0d1512"
+          }
+        }
+      ]
+    ]
   }
 }
