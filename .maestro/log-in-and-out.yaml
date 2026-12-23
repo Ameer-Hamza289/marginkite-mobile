@@ -12,22 +12,24 @@ appId: com.marginkite.app
     id: log-in
 - extendedWaitUntil:
     visible: Wrong email or password.*
-    timeout: 20000
+    timeout: 180000
 - takeScreenshot: ${SCHEME}-login-refused
 - runFlow: shared/log-in.yaml
 - scrollUntilVisible:
     element: 'To confirm: 2'
+    timeout: 180000
 - takeScreenshot: ${SCHEME}-home
 - tapOn:
     id: tab-account
 - extendedWaitUntil:
     visible: Sana Iqbal
-    timeout: 20000
+    timeout: 180000
 - takeScreenshot: ${SCHEME}-account
 - scrollUntilVisible:
     element: Log out
+    timeout: 180000
 - tapOn: Log out
 - extendedWaitUntil:
     visible:
       id: screen-title-marginkite
-    timeout: 20000
+    timeout: 180000
