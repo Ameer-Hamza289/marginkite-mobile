@@ -72,9 +72,9 @@ appId: com.marginkite.app
     element: The rider could not deliver
     timeout: 180000
 - takeScreenshot: ${SCHEME}-failed-delivery
+# Not centred: that can push the button under the page's header, where a tap does not reach it.
 - scrollUntilVisible:
     element: Ask to deliver again
-    centerElement: true
     timeout: 180000
 - tapOn: Ask to deliver again
 - scrollUntilVisible:

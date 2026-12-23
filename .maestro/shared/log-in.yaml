@@ -5,9 +5,18 @@ appId: com.marginkite.app
 - tapOn:
     id: email
 - inputText: sana@example.com
+# With large text the rest of the form is below the part of the page that the keyboard leaves free.
+- scrollUntilVisible:
+    element:
+      id: password
+    timeout: 180000
 - tapOn:
     id: password
 - inputText: right-password
+- scrollUntilVisible:
+    element:
+      id: log-in
+    timeout: 180000
 - tapOn:
     id: log-in
 # iOS may offer to save the password, at once or a minute later, and that covers the app.
