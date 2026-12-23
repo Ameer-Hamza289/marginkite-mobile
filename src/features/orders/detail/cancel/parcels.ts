@@ -9,7 +9,9 @@ const ended = new Set(['delivered', 'returned', 'cancelled']);
 const courierOf = ({ courierName }: OrderDetail) => courierName || 'the courier';
 
 function named(detail: OrderDetail, id: string | null | undefined): string {
-  return detail.couriers?.find((courier) => courier.id === id)?.name ?? courierOf(detail);
+  if (!id || !detail.couriers) return courierOf(detail);
+  // One that is not connected any more has no name here.
+  return detail.couriers.find((courier) => courier.id === id)?.name ?? 'the courier';
 }
 
 /** The parcels the server cancels before the order. An older server does not name them itself. */
@@ -21,13 +23,23 @@ export function parcelsToCancel(detail: OrderDetail): Parcel[] {
   );
 }
 
+/** How many parcels the order has or had, without the cancelled ones. */
+export function countParcels({ pxAll, toCancel }: OrderDetail): number {
+  const listed = pxAll ?? [];
+  const unlisted = (toCancel ?? []).filter(
+    (parcel) => !listed.some(({ tracking }) => tracking === parcel.tracking),
+  );
+  return listed.filter(({ group }) => group !== 'cancelled').length + unlisted.length;
+}
+
 /**
  * The parcels that should not all be on their way: every one of an order that has several, as only the
- * person knows which to keep, and any that a cancelled order still has.
+ * person knows which to keep, and any that an order still has after it was cancelled or delivered.
  */
 export function extraParcels(detail: OrderDetail) {
   const parcels = parcelsToCancel(detail);
-  if (parcels.length < 2 && !detail.order.cancelled) return [];
+  const delivered = detail.pxAll?.some(({ group }) => group === 'delivered');
+  if (parcels.length < 2 && !detail.order.cancelled && !delivered) return [];
   return parcels.map((parcel) => {
     const listed = detail.pxAll?.find(({ tracking }) => tracking === parcel.tracking);
     return { ...parcel, status: listed?.status };

@@ -13,15 +13,15 @@ export function ExtraParcelsSection({ context }: { context: OrderContext }) {
   if (!parcels.length) return null;
 
   const { cancelled } = order.order;
-  const title = cancelled ? 'Still with the courier' : `Booked ${parcels.length} times`;
+  const title = cancelled ? 'Still with the courier' : 'More than one parcel';
   const why = cancelled
     ? 'The order is cancelled, but this was not. Cancel it, or you may pay for its delivery.'
-    : 'Cancel the extra parcel, or you may pay for both.';
+    : 'Cancel any extra parcel, or you may pay for it too.';
   return (
     <Section title={title}>
       <Line tone="warning">{why}</Line>
       {parcels.map((parcel) => (
-        <Section key={parcel.tracking} title={parcel.tracking}>
+        <Section key={`${parcel.courier} ${parcel.tracking}`} title={parcel.tracking}>
           <FigureRow label={parcel.courier} value={parcel.status ?? 'No status yet'} />
           <ChangeButton
             label={`Cancel parcel ${parcel.tracking}`}

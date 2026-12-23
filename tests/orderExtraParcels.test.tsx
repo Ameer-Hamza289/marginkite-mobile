@@ -33,7 +33,7 @@ describe('an order with more parcels than it should have', () => {
     const asked = answerQuestions(true);
     const cancel = action('cancel-shipment', { ok: true }, 200, once);
     await open('/order/1042', twice, cancel.handler);
-    expect(await screen.findByText('Booked 2 times')).toBeOnTheScreen();
+    expect(await screen.findByText('More than one parcel')).toBeOnTheScreen();
     expect(screen.getByLabelText('TCS: In transit')).toBeOnTheScreen();
 
     await press('Cancel parcel TCS-2');
@@ -44,7 +44,7 @@ describe('an order with more parcels than it should have', () => {
     expect(asked[0]).toMatch(/cancelled with TCS. This cannot be undone/);
     expect(asked[0]).toMatch(/#1042 stays open/);
     expect(asked[0]).toMatch(/If TCS-2 is the tracking number in Shopify, change it there/);
-    expect(screen.queryByText('Booked 2 times')).not.toBeOnTheScreen();
+    expect(screen.queryByText('More than one parcel')).not.toBeOnTheScreen();
   });
 
   it('sends nothing when the person keeps the parcel', async () => {
@@ -62,13 +62,42 @@ describe('an order with more parcels than it should have', () => {
     answerQuestions(true);
     const cancel = action('cancel-shipment', { ok: true });
     await open('/order/1042', twice, cancel.handler);
-    await screen.findByText('Booked 2 times');
+    await screen.findByText('More than one parcel');
     store.order = once;
 
     await press('Cancel parcel PX-1');
 
     expect(await screen.findByText(/changed while you were looking: the parcels/)).toBeVisible();
     expect(cancel.sent).toEqual([]);
+  });
+
+  it('warns against cancelling the last one while the list still shows both', async () => {
+    const asked = answerQuestions(true);
+    const cancel = action('cancel-shipment', { ok: true });
+    await open('/order/1042', twice, cancel.handler);
+    await press('Cancel parcel TCS-2');
+    expect(
+      await screen.findByText(/TCS-2 is cancelled with TCS, but is still listed/),
+    ).toBeVisible();
+
+    await press('Cancel parcel PX-1');
+
+    await waitFor(() => expect(asked).toHaveLength(2));
+    expect(asked[1]).toMatch(/First check the last change.*Do not cancel another one/);
+  });
+
+  it('offers to cancel a parcel that is on its way after another was delivered', async () => {
+    await open('/order/1042', withParcels(kept, parcel('PX-0', 'delivered')));
+
+    expect(await screen.findByText('Cancel parcel PX-1')).toBeOnTheScreen();
+  });
+
+  it('does not offer to mark fulfilled while the courier has not listed the second one', async () => {
+    const unlisted = { ...twice, stage: 'to_fulfill', fulfilled: false, pxAll: [kept] };
+    await open('/order/1042', unlisted);
+
+    expect(await screen.findByText(/has 2 parcels. Cancel the extra one first/)).toBeOnTheScreen();
+    expect(screen.queryByText('Mark fulfilled')).not.toBeOnTheScreen();
   });
 
   it('says where to look when it is not known whether the parcel was cancelled', async () => {
@@ -80,10 +109,10 @@ describe('an order with more parcels than it should have', () => {
 
     expect(
       await screen.findByText(
-        /TCS did not answer. The parcel may be cancelled already. Look in your TCS account/,
+        /TCS did not answer. Parcel TCS-2 may be cancelled already, or picked up. Ask TCS/,
       ),
     ).toBeVisible();
-    expect(screen.getByText('Booked 2 times')).toBeOnTheScreen();
+    expect(screen.getByText('More than one parcel')).toBeOnTheScreen();
   });
 
   it('cancels a parcel that a cancelled order still has', async () => {

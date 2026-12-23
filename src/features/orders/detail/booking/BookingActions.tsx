@@ -3,7 +3,7 @@ import { useRouter } from 'expo-router';
 import { Button } from '@/shared/ui';
 
 import { ChangeButton } from '../actions/ChangeButton';
-import { extraParcels } from '../cancel/parcels';
+import { countParcels, extraParcels } from '../cancel/parcels';
 import type { OrderContext } from '../OrderView';
 import { Line } from '../Section';
 import { markFulfilled } from './changes';
@@ -36,7 +36,7 @@ export function FulfilAction({ context }: { context: OrderContext }) {
   const { order } = context;
   if (order.stage !== 'to_fulfill') return null;
 
-  const active = (order.pxAll ?? []).filter(({ group }) => group !== 'cancelled').length;
+  const active = countParcels(order);
   if (active > 1) {
     const next = extraParcels(order).length
       ? 'Cancel the extra one first, at the top of this page.'
