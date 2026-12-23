@@ -1,8 +1,8 @@
 import { money } from '@/shared/format';
+import type { Question } from '@/shared/ui';
 
 import type { OrderDetail } from '../schemas';
 import type { Advance, NewAddress, OrderActionsApi } from './api';
-import type { Question } from './approve';
 import { check, done, type Outcome } from './outcome';
 import { autoBookingWarning, type Warning } from './warnings';
 import type { Facts } from './whatChanged';

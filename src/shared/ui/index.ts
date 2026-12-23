@@ -17,6 +17,8 @@ export { OfflineBanner } from './OfflineBanner';
 export { Pill, type PillTone } from './Pill';
 export { ProductPicture } from './ProductPicture';
 export { QueryCard } from './QueryCard';
+export { type Question, questions } from './questions';
+export { QuestionSheet } from './QuestionSheet';
 export { Screen } from './Screen';
 export { Stat } from './Stat';
 export { SwitchRow } from './SwitchRow';

@@ -4,7 +4,7 @@ import { StyleSheet, View } from 'react-native';
 
 import { SessionProvider, useSession } from '@/features/auth';
 import { useColors } from '@/shared/theme';
-import { LoadingState } from '@/shared/ui';
+import { LoadingState, QuestionSheet } from '@/shared/ui';
 
 /** Follows the opening picture, on the same colour, until the saved login is read. */
 function Starting() {
@@ -45,6 +45,7 @@ export default function RootLayout() {
     <SessionProvider>
       <StatusBar style="auto" />
       <Navigator />
+      <QuestionSheet />
     </SessionProvider>
   );
 }
