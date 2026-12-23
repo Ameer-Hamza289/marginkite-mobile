@@ -1,12 +1,24 @@
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
+import { StyleSheet, View } from 'react-native';
 
 import { SessionProvider, useSession } from '@/features/auth';
+import { useColors } from '@/shared/theme';
 import { LoadingState } from '@/shared/ui';
+
+/** Follows the opening picture, on the same colour, until the saved login is read. */
+function Starting() {
+  const { background } = useColors();
+  return (
+    <View testID="starting" style={[styles.fill, { backgroundColor: background }]}>
+      <LoadingState label="Starting MarginKite" />
+    </View>
+  );
+}
 
 function Navigator() {
   const { state } = useSession();
-  if (state.status === 'restoring') return <LoadingState label="Starting MarginKite" />;
+  if (state.status === 'restoring') return <Starting />;
   const signedIn = state.status === 'signedIn';
 
   return (
@@ -36,3 +48,5 @@ export default function RootLayout() {
     </SessionProvider>
   );
 }
+
+const styles = StyleSheet.create({ fill: { flex: 1 } });
