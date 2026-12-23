@@ -1,23 +1,31 @@
 import { useRouter } from 'expo-router';
 
-import { Button } from '@/shared/ui';
+import { iconSize, useColors } from '@/shared/theme';
+import { Icon, ListRow, Pill } from '@/shared/ui';
 
 import type { TaskCounts } from './schemas';
 
 const tasks = [
-  { stage: 'to_confirm', label: 'To confirm' },
-  { stage: 'to_book', label: 'Ready to book' },
-  { stage: 'flagged', label: 'Needs attention' },
+  { stage: 'to_confirm', label: 'To confirm', tone: 'brand' },
+  { stage: 'to_book', label: 'Ready to book', tone: 'brand' },
+  { stage: 'flagged', label: 'Needs attention', tone: 'danger' },
 ] as const;
 
 export function TaskList({ counts }: { counts: TaskCounts }) {
   const router = useRouter();
+  const colors = useColors();
 
-  return tasks.map(({ stage, label }) => (
-    <Button
+  return tasks.map(({ stage, label, tone }) => (
+    <ListRow
       key={stage}
-      label={`${label}: ${counts[stage]}`}
-      variant="secondary"
+      label={label}
+      accessibilityLabel={`${label}: ${counts[stage]}`}
+      after={
+        <>
+          <Pill text={String(counts[stage])} tone={counts[stage] ? tone : 'neutral'} />
+          <Icon name="chevron-forward" size={iconSize.sm} color={colors.textMuted} />
+        </>
+      }
       onPress={() =>
         router.push({ pathname: '/orders', params: { stage, task: String(Date.now()) } })
       }

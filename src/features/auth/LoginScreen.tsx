@@ -1,13 +1,14 @@
 import { type ComponentRef, useRef } from 'react';
-import { ScrollView, StyleSheet, type TextInput } from 'react-native';
+import { ScrollView, StyleSheet, Text, type TextInput } from 'react-native';
 
-import { spacing } from '@/shared/theme';
+import { fontSize, spacing, useColors } from '@/shared/theme';
 import { Button, ErrorText, Screen, TextField } from '@/shared/ui';
 
 import { useSession } from './SessionProvider';
 import { useLogin } from './useLogin';
 
 export function LoginScreen() {
+  const colors = useColors();
   const password = useRef<ComponentRef<typeof TextInput>>(null);
   const { state } = useSession();
   const form = useLogin();
@@ -16,6 +17,9 @@ export function LoginScreen() {
   return (
     <Screen title="MarginKite">
       <ScrollView contentContainerStyle={styles.form} keyboardShouldPersistTaps="handled">
+        <Text style={[styles.intro, { color: colors.textMuted }]}>
+          Use the same account as on the MarginKite website.
+        </Text>
         <TextField
           label="Email"
           testID="email"
@@ -49,4 +53,5 @@ export function LoginScreen() {
 
 const styles = StyleSheet.create({
   form: { padding: spacing.lg, gap: spacing.md },
+  intro: { fontSize: fontSize.body },
 });

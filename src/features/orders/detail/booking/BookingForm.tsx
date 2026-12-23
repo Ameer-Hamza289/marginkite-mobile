@@ -27,11 +27,9 @@ export type Corrections = Partial<Omit<Fields, 'cityName'>>;
 function Issues({ issues }: { issues: string[] }) {
   if (!issues.length) return null;
   return (
-    <Section title="Check before booking">
+    <Section title="Check before booking" tone="danger">
       {issues.map((issue) => (
-        <Line key={issue} tone="warning">
-          {issue}
-        </Line>
+        <Line key={issue}>{issue}</Line>
       ))}
     </Section>
   );
@@ -73,6 +71,7 @@ export function BookingForm({ context, courier, draft, corrections, onCorrect }:
       <FigureRow
         label="Collect on delivery"
         value={money(Math.max(0, order.order.outstanding), currency)}
+        large
       />
       {/* The field itself may be off screen. A new key has each attempt read out. */}
       <ErrorText key={attempts} message={summaryOf(problems)} />

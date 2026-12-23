@@ -45,15 +45,10 @@ function Failure({ title, query, age, quiet }: FailureProps) {
 
 /** One part of a screen that loads and fails on its own, keeping what it last showed. */
 export function QueryCard<T>({ title, query, age, quiet, children }: Props<T>) {
-  const colors = useColors();
   const { data, error } = query;
-  const muted = [styles.small, { color: colors.textMuted }];
 
   return (
-    <Card>
-      <Text accessibilityRole="header" style={[styles.title, ...muted]}>
-        {title}
-      </Text>
+    <Card title={title}>
       {data === undefined && !error ? <LoadingState label={`Loading ${title}`} /> : null}
       {data === undefined ? null : children(data)}
       {error ? <Failure title={title} query={query} age={age} quiet={quiet} /> : null}
@@ -62,6 +57,5 @@ export function QueryCard<T>({ title, query, age, quiet, children }: Props<T>) {
 }
 
 const styles = StyleSheet.create({
-  title: { fontWeight: '600' },
   small: { fontSize: fontSize.label },
 });

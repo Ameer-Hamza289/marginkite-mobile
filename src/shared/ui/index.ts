@@ -1,12 +1,17 @@
 export { Button } from './Button';
-export { Card } from './Card';
+export { ButtonRow } from './ButtonRow';
+export { Card, type CardTone } from './Card';
+export { Chip } from './Chip';
 export { ChoiceList } from './ChoiceList';
 export { EmptyState } from './EmptyState';
 export { ErrorState } from './ErrorState';
 export { ErrorText } from './ErrorText';
 export { FigureRow } from './FigureRow';
+export { Icon } from './Icon';
+export { ListRow } from './ListRow';
 export { LoadingState } from './LoadingState';
 export { OfflineBanner } from './OfflineBanner';
+export { Pill } from './Pill';
 export { QueryCard } from './QueryCard';
 export { Screen } from './Screen';
 export { SwitchRow } from './SwitchRow';

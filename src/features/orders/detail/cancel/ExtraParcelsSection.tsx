@@ -18,8 +18,8 @@ export function ExtraParcelsSection({ context }: { context: OrderContext }) {
     ? 'The order is cancelled, but this was not. Cancel it, or you may pay for its delivery.'
     : 'Cancel any extra parcel, or you may pay for it too.';
   return (
-    <Section title={title}>
-      <Line tone="warning">{why}</Line>
+    <Section title={title} tone="danger">
+      <Line>{why}</Line>
       {parcels.map((parcel) => (
         <Section key={`${parcel.courier} ${parcel.tracking}`} title={parcel.tracking}>
           <FigureRow label={parcel.courier} value={parcel.status ?? 'No status yet'} />

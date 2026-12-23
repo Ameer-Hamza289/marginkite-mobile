@@ -24,6 +24,13 @@ const pairs: [keyof Colors, keyof Colors][] = [
   ['danger', 'surface'],
   ['danger', 'background'],
   ['onWarning', 'warning'],
+  ['brand', 'background'],
+  ['brand', 'surface'],
+  ['brand', 'brandSoft'],
+  ['danger', 'dangerSoft'],
+  ['text', 'brandSoft'],
+  ['text', 'dangerSoft'],
+  ['textMuted', 'dangerSoft'],
 ];
 
 describe.each([

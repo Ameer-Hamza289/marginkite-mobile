@@ -21,6 +21,11 @@ export function UndoConfirmationButton({ context }: { context: OrderContext }) {
   const { order } = context;
   if (order.stage !== 'to_book' || !order.confirmed) return null;
   return (
-    <ChangeButton label="Undo confirmation" context={context} change={undoConfirmation(order)} />
+    <ChangeButton
+      label="Undo confirmation"
+      variant="quiet"
+      context={context}
+      change={undoConfirmation(order)}
+    />
   );
 }

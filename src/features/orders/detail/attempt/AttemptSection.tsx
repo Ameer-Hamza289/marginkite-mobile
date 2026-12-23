@@ -37,9 +37,12 @@ export function AttemptSection({ context }: { context: OrderContext }) {
   const times = attempt.count > 1 ? ` · ${attempt.count} attempts` : '';
 
   return (
-    <Section title={attempt.open ? 'The rider could not deliver' : 'Earlier failed delivery'}>
-      <Line tone={attempt.open ? 'warning' : 'muted'}>{`${attempt.label}${times}`}</Line>
-      {next ? <Line tone={needsAnswer ? 'warning' : 'muted'}>{next}</Line> : null}
+    <Section
+      title={attempt.open ? 'The rider could not deliver' : 'Earlier failed delivery'}
+      tone={attempt.open ? 'danger' : undefined}
+    >
+      <Line tone={attempt.open ? undefined : 'muted'}>{`${attempt.label}${times}`}</Line>
+      {next ? <Line tone={needsAnswer ? undefined : 'muted'}>{next}</Line> : null}
       {needsAnswer ? (
         <Button
           label="Ask to deliver again"

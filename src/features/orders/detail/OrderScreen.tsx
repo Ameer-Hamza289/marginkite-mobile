@@ -21,7 +21,7 @@ function OrderBody(context: OrderContext) {
 
   return (
     <OrderScroll context={context} showsDone>
-      <HeaderSection order={order} timezone={timezone} />
+      <HeaderSection order={order} currency={currency} timezone={timezone} />
       <WarningsSection flags={order.flags} />
       <ExtraParcelsSection context={context} />
       <ConfirmButton context={context} />

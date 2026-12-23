@@ -43,14 +43,14 @@ describe('an order is described truthfully', () => {
     await open('/order/1042');
 
     expect(await screen.findByText('#1042')).toBeOnTheScreen();
-    expect(screen.getByText(/^In transit · placed Jan 15/)).toBeOnTheScreen();
+    expect(screen.getByLabelText(/^In transit · placed Jan 15/)).toBeOnTheScreen();
   });
 
   it('says an order is cancelled and asks for no money', async () => {
     const order = { ...orderDetail.order, cancelled: true };
     await open('/order/1042', detail({ order, stage: 'cancelled' }));
 
-    expect(await screen.findByText(/^Cancelled · placed/)).toBeOnTheScreen();
+    expect(await screen.findByLabelText(/^Cancelled · placed/)).toBeOnTheScreen();
     expect(screen.queryByLabelText(/^Collect on delivery/)).not.toBeOnTheScreen();
   });
 
