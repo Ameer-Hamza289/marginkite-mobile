@@ -107,6 +107,20 @@ async function prepareOrder(order: string, tell: (event: Event) => Promise<void>
   await recordOnce('advance', `${order}/advance`, { amount: 100, method: 'JazzCash' });
 }
 
+/** PostEx does not answer a booking. Returns when that was, which the server asks for the next time. */
+async function loseBooking(
+  order: string,
+  booking: object,
+  tell: (event: Event) => Promise<void>,
+): Promise<string> {
+  await tell('postexDown');
+  expectStatus('booking without an answer', await ask(`${order}/book`, booking), [500]);
+  await tell('postexUp');
+  const { unclearBooking } = await record('order whose booking got no answer', order);
+  expectStatus('booking again unwarned', await ask(`${order}/book`, booking), [400]);
+  return unclearBooking.at;
+}
+
 async function bookOrder(order: string, tell: (event: Event) => Promise<void>) {
   await record('order to book with TCS', `${order}?courier=tcs`);
   const { payload } = (await record('order to book', `${order}?courier=postex`)).draft;
@@ -123,16 +137,16 @@ async function bookOrder(order: string, tell: (event: Event) => Promise<void>) {
     // 300 less than is unpaid, as if the customer had paid that ahead.
     invoicePayment: payload.invoicePayment - 300,
   };
+  const afterUnclear = await loseBooking(order, booking, tell);
   await tell('failToFulfill');
-  await recordOnce('book', `${order}/book`, booking);
+  await recordOnce('book', `${order}/book`, { ...booking, afterUnclear });
   await tell('postexDown');
   await record('booked order while PostEx is down', order);
   await tell('postexUp');
   await record('order whose parcel collects too little', order);
 
   const again = await ask(`${order}/book`, booking);
-  // 500 until tehreer-dashboard PR 16 is live.
-  expectStatus('booking twice', again, [400, 500]);
+  expectStatus('booking twice', again, [400]);
   replies.refusal = again;
   await recordOnce('fulfill', `${order}/fulfill`, {});
 }

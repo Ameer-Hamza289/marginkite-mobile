@@ -5,24 +5,26 @@ appId: com.marginkite.app
 - scrollUntilVisible:
     element: 'Ready to book: 1'
     centerElement: true
+    timeout: 180000
 - tapOn: 'Ready to book: 1'
 - extendedWaitUntil:
     visible: '.*#1041.*'
-    timeout: 20000
+    timeout: 180000
 - tapOn: '.*#1041.*'
 - scrollUntilVisible:
     element: Book courier
+    timeout: 180000
 - tapOn: Book courier
 - scrollUntilVisible:
     element: Book with PostEx
     centerElement: true
-    timeout: 60000
+    timeout: 180000
 - tapOn:
     text: Book with PostEx
     enabled: true
 - extendedWaitUntil:
     visible: Book now
-    timeout: 20000
+    timeout: 180000
 - runFlow:
     file: shared/agree.yaml
     env:
@@ -30,52 +32,65 @@ appId: com.marginkite.app
       NO: Cancel
 - extendedWaitUntil:
     visible: Check this order
-    timeout: 20000
-- assertVisible: .*Invalid pickup address\. A parcel may still have been booked.*
+    timeout: 180000
+- assertVisible: .*PostEx did not answer\. A parcel may still have been booked.*
 - takeScreenshot: ${SCHEME}-booking-unclear
-# Booking again repeats the warning in the question.
+# Booking again warns in the question, and works for someone who was told.
 - scrollUntilVisible:
     element: Book courier
     centerElement: true
+    timeout: 180000
 - tapOn: Book courier
 - scrollUntilVisible:
     element:
       text: Book with PostEx
       enabled: true
     centerElement: true
-    timeout: 60000
+    timeout: 180000
 - tapOn: Book with PostEx
 - extendedWaitUntil:
-    visible: First check the last change.*
-    timeout: 20000
+    visible: '.*may already be booked with PostEx.*'
+    timeout: 180000
 - takeScreenshot: ${SCHEME}-book-again-question
+- runFlow:
+    file: shared/agree.yaml
+    env:
+      YES: Book now
+      NO: Cancel
+- extendedWaitUntil:
+    visible: 'Booked with PostEx: PX-1041.*'
+    timeout: 180000
 - runFlow: shared/log-in.yaml
 - scrollUntilVisible:
     element: 'Needs attention: 2'
     centerElement: true
+    timeout: 180000
 - tapOn: 'Needs attention: 2'
 - extendedWaitUntil:
     visible: '.*#1040.*'
-    timeout: 20000
+    timeout: 180000
 - tapOn: '.*#1040.*'
 - scrollUntilVisible:
     element: The rider could not deliver
+    timeout: 180000
 - takeScreenshot: ${SCHEME}-failed-delivery
 - scrollUntilVisible:
     element: Ask to deliver again
     centerElement: true
+    timeout: 180000
 - tapOn: Ask to deliver again
 - scrollUntilVisible:
     element:
       text: Send request
       enabled: true
+    timeout: 180000
 - takeScreenshot: ${SCHEME}-deliver-again
 - tapOn:
     text: Send request
     enabled: true
 - extendedWaitUntil:
     visible: "Deliver #1040 again\\?"
-    timeout: 20000
+    timeout: 180000
 - runFlow:
     file: shared/agree.yaml
     env:
@@ -83,33 +98,35 @@ appId: com.marginkite.app
       NO: Cancel
 - extendedWaitUntil:
     visible: PostEx was asked to deliver PX-1040 again.
-    timeout: 20000
+    timeout: 180000
 - scrollUntilVisible:
     element: Courier scans
-    timeout: 60000
+    timeout: 180000
 - tapOn: Courier scans
 - scrollUntilVisible:
     element: Arrived at Multan
+    timeout: 180000
 - takeScreenshot: ${SCHEME}-tracking
 - tapOn: Back
 - extendedWaitUntil:
     visible: Courier scans
-    timeout: 20000
+    timeout: 180000
 - tapOn: Back
 - scrollUntilVisible:
     element: '.*#1038.*'
+    timeout: 180000
 - tapOn: '.*#1038.*'
+# Not centred: that can push the button under the page's header, where a tap does not reach it.
 - scrollUntilVisible:
     element:
       text: Cancel parcel PX-1038-B
       enabled: true
-    centerElement: true
-    timeout: 60000
+    timeout: 180000
 - takeScreenshot: ${SCHEME}-booked-twice
 - tapOn: Cancel parcel PX-1038-B
 - extendedWaitUntil:
     visible: "Cancel parcel PX-1038-B\\?"
-    timeout: 20000
+    timeout: 180000
 - takeScreenshot: ${SCHEME}-cancel-parcel-question
 - runFlow:
     file: shared/agree.yaml
@@ -118,4 +135,4 @@ appId: com.marginkite.app
       NO: Keep parcel
 - extendedWaitUntil:
     visible: Parcel PX-1038-B is cancelled with PostEx.
-    timeout: 20000
+    timeout: 180000

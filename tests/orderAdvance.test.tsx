@@ -146,6 +146,18 @@ describe('a parcel that collects the wrong amount', () => {
     expect(screen.queryByText(/will ask the customer for/)).not.toBeOnTheScreen();
   });
 
+  it('says to look in the courier account when the new booking may have been lost', async () => {
+    answerQuestions(true);
+    const rebook = action('rebook', { error: 'PostEx did not answer' }, 500);
+    await open('/order/1042', wrongCod, rebook.handler);
+
+    await press('Rebook to collect Rs 4,000');
+
+    expect(
+      await screen.findByText(/did not answer\. Check the order and your PostEx account before/),
+    ).toBeOnTheScreen();
+  });
+
   it('says when Shopify did not get the new tracking number', async () => {
     answerQuestions(true);
     const answer = { tracking: 'PX-900', cod: 4000, fulfilled: false, fulfillError: 'No access' };
