@@ -39,7 +39,6 @@ const readers: Record<string, Reader> = {
 
 /** Fields that no recorded reply has yet, each with the reason. */
 const notRecorded = [
-  'order: draft.limits', // Comes with tehreer-dashboard PR 16.
   'order: storeId', // The server says it for lists, but not yet for a single order.
 ];
 
@@ -84,8 +83,8 @@ describe('the replies of the real server', () => {
   });
 
   it('refuse with a status the app takes for a failure', () => {
-    // 400 tells the app that nothing happened. It is 500 until tehreer-dashboard PR 16 is live.
-    expect([400, 500]).toContain(replies.refusal?.status);
+    // 400 tells the app that nothing happened.
+    expect(replies.refusal?.status).toBe(400);
   });
 
   it('would show a renamed field', () => {

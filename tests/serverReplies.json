@@ -9,19 +9,19 @@
     "status": 200,
     "body": {
       "user": {
-        "id": "b4fa55f6-8013-4365-87db-abaa3679b129",
-        "email": "phone-360d77e6-41f9-499b-b240-aa784b2078a3@example.com",
+        "id": "3117c445-cb25-43c7-aaa6-2275d9857609",
+        "email": "phone-605295bd-8cae-4d34-8484-01b42cb99f10@example.com",
         "name": "Phone"
       },
       "stores": [
         {
-          "id": "6b3e22e5-1608-4886-90d5-467211b43b08",
+          "id": "43fa2cb6-b472-4333-be84-c07b913952c4",
           "name": "Phone Shop",
           "role": "owner"
         }
       ],
       "store": {
-        "id": "6b3e22e5-1608-4886-90d5-467211b43b08",
+        "id": "43fa2cb6-b472-4333-be84-c07b913952c4",
         "name": "Phone Shop",
         "shop": null,
         "timezone": "Asia/Karachi",
@@ -311,8 +311,8 @@
   "sample dashboard": {
     "status": 200,
     "body": {
-      "storeId": "6b3e22e5-1608-4886-90d5-467211b43b08",
-      "generatedAt": "2026-12-22T22:48:48.997Z",
+      "storeId": "43fa2cb6-b472-4333-be84-c07b913952c4",
+      "generatedAt": "2026-12-23T05:57:49.907Z",
       "connections": {
         "shopify": {
           "status": "demo",
@@ -348,15 +348,15 @@
         "revenue": 1530558,
         "orders": 356,
         "aov": 4299.320224719101,
-        "cancelled": 36,
-        "spend": 414135,
-        "cpo": 1163.3005617977528,
+        "cancelled": 37,
+        "spend": 418244,
+        "cpo": 1174.8426966292134,
         "metaOrders": 215,
         "metaRevenue": 957825,
-        "metaRoas": 2.3128327719221993,
-        "blendedRoas": 3.695794849505596,
+        "metaRoas": 2.290110557473628,
+        "blendedRoas": 3.6594858503648586,
         "deliveredRoas": 0,
-        "metaCpa": 1926.2093023255813,
+        "metaCpa": 1945.320930232558,
         "deliveredAmt": 0,
         "deliveredCount": 0,
         "returnedCount": 0,
@@ -371,37 +371,37 @@
         "paidOut": 0,
         "payoutDue": 0,
         "cogs": 0,
-        "net": -414135,
+        "net": -418244,
         "cogsPct": 0,
         "cogsCoverage": null,
         "orderProfit": {
-          "orders": 392,
+          "orders": 393,
           "delivered": 0,
           "returned": 0,
-          "cancelled": 36,
+          "cancelled": 37,
           "pending": 356,
           "revenue": 0,
           "productCost": 0,
           "courierFees": 0,
-          "adCost": 56333.08,
+          "adCost": 56902.09,
           "deliveredProductCost": 0,
           "returnsUsedUp": 0,
           "beforeAds": 0,
-          "profit": -56333.08,
+          "profit": -56902.09,
           "deliveredProfit": 0,
           "returnsLoss": 0,
-          "cancelledLoss": 56333.08,
-          "pendingIfDelivered": 420525.88,
+          "cancelledLoss": 56902.09,
+          "pendingIfDelivered": 416985.57,
           "estimatedOrders": 356,
           "perDelivered": null,
           "perReturn": null,
-          "adsTotal": 414135,
+          "adsTotal": 418244,
           "adsUnallocated": 0,
-          "spend": 414135,
+          "spend": 418244,
           "expectRate": 0.75,
           "pendingExpected": 521371,
-          "profitSoFar": -414135,
-          "expectedProfit": 107236
+          "profitSoFar": -418244,
+          "expectedProfit": 103127
         },
         "codShare": 0.9297752808988764,
         "returningShare": 0.1348314606741573
@@ -412,6 +412,64 @@
     "status": 200,
     "body": {
       "rows": [
+        {
+          "gid": "gid://shopify/Order/952644",
+          "id": "952644",
+          "name": "#52644",
+          "createdAt": "2026-12-04T15:45:00.000Z",
+          "customer": "Hira Butt",
+          "city": "Hyderabad",
+          "phone": "03999465092",
+          "total": 4499,
+          "outstanding": 0,
+          "advance": 0,
+          "payment": "Prepaid",
+          "discount": 0,
+          "coupons": [],
+          "couponRemoved": 0,
+          "address": null,
+          "gateway": "Cash on Delivery (COD)",
+          "source": "meta_ads",
+          "tags": [],
+          "cancelled": true,
+          "fulfillmentStatus": "UNFULFILLED",
+          "items": "1× Fitness Smart Watch with Calling",
+          "image": null,
+          "qty": 1,
+          "stage": "cancelled",
+          "booked": false,
+          "fulfilled": false,
+          "confirmed": false,
+          "tracking": null,
+          "courier": "tcs",
+          "courierName": "TCS",
+          "labelUrl": null,
+          "px": null,
+          "pxAll": [],
+          "toCancel": [],
+          "flags": [],
+          "codFix": null,
+          "advanceCoupon": null,
+          "cancelledParcel": null,
+          "econ": {
+            "outcome": "cancelled",
+            "final": true,
+            "adCost": 918.25,
+            "adBasis": {
+              "campaign": "Retargeting | Viewers + Add to cart 7D",
+              "spend": 44076,
+              "orders": 48,
+              "days": 21
+            },
+            "estimated": [],
+            "costMissing": false,
+            "revenue": 0,
+            "productCost": 0,
+            "courierFees": 0,
+            "profit": -918.25
+          },
+          "risk": null
+        },
         {
           "gid": "gid://shopify/Order/952603",
           "id": "952603",
@@ -460,10 +518,10 @@
           "econ": {
             "outcome": "not_shipped",
             "final": false,
-            "adCost": 1291.01,
+            "adCost": 1310.36,
             "adBasis": {
               "campaign": "Prospecting | Watches | Broad",
-              "spend": 112318,
+              "spend": 114001,
               "orders": 87,
               "days": 21
             },
@@ -475,20 +533,20 @@
             "productCost": null,
             "courierFees": null,
             "profit": null,
-            "ifDelivered": 1937.99,
-            "ifReturned": -1411.01,
+            "ifDelivered": 1918.64,
+            "ifReturned": -1430.36,
             "scenarios": {
               "delivered": {
                 "revenue": 4999,
                 "productCost": 1770,
                 "courierFees": 0,
-                "profit": 1937.99
+                "profit": 1918.64
               },
               "returned": {
                 "revenue": 0,
                 "productCost": 120,
                 "courierFees": 0,
-                "profit": -1411.01
+                "profit": -1430.36
               }
             }
           },
@@ -683,64 +741,6 @@
           }
         },
         {
-          "gid": "gid://shopify/Order/952644",
-          "id": "952644",
-          "name": "#52644",
-          "createdAt": "2026-12-04T15:45:00.000Z",
-          "customer": "Hira Butt",
-          "city": "Hyderabad",
-          "phone": "03999465092",
-          "total": 4499,
-          "outstanding": 0,
-          "advance": 0,
-          "payment": "Prepaid",
-          "discount": 0,
-          "coupons": [],
-          "couponRemoved": 0,
-          "address": null,
-          "gateway": "Cash on Delivery (COD)",
-          "source": "meta_ads",
-          "tags": [],
-          "cancelled": true,
-          "fulfillmentStatus": "UNFULFILLED",
-          "items": "1× Fitness Smart Watch with Calling",
-          "image": null,
-          "qty": 1,
-          "stage": "cancelled",
-          "booked": false,
-          "fulfilled": false,
-          "confirmed": false,
-          "tracking": null,
-          "courier": "tcs",
-          "courierName": "TCS",
-          "labelUrl": null,
-          "px": null,
-          "pxAll": [],
-          "toCancel": [],
-          "flags": [],
-          "codFix": null,
-          "advanceCoupon": null,
-          "cancelledParcel": null,
-          "econ": {
-            "outcome": "cancelled",
-            "final": true,
-            "adCost": 906.33,
-            "adBasis": {
-              "campaign": "Retargeting | Viewers + Add to cart 7D",
-              "spend": 43504,
-              "orders": 48,
-              "days": 21
-            },
-            "estimated": [],
-            "costMissing": false,
-            "revenue": 0,
-            "productCost": 0,
-            "courierFees": 0,
-            "profit": -906.33
-          },
-          "risk": null
-        },
-        {
           "gid": "gid://shopify/Order/952615",
           "id": "952615",
           "name": "#52615",
@@ -873,10 +873,10 @@
           "econ": {
             "outcome": "delivered",
             "final": true,
-            "adCost": 3418.48,
+            "adCost": 3463.17,
             "adBasis": {
               "campaign": "Advantage+ Catalogue | All products",
-              "spend": 78625,
+              "spend": 79653,
               "orders": 23,
               "days": 21
             },
@@ -885,28 +885,149 @@
             "revenue": 1499,
             "productCost": 460,
             "courierFees": 302,
-            "profit": -2681.48
+            "profit": -2726.17
           },
           "risk": null
         }
       ],
       "counts": {
         "to_confirm": 6,
-        "to_book": 10,
+        "to_book": 9,
         "to_fulfill": 0,
-        "in_transit": 38,
+        "in_transit": 39,
         "delivered": 141,
         "returned": 58,
         "fulfilled": 0,
-        "cancelled": 20,
+        "cancelled": 21,
         "flagged": 0,
         "followup": 0,
         "followup_due": 0
       },
       "lookbackDays": 21,
-      "generatedAt": "2026-12-22T22:48:49.128Z",
-      "storeId": "6b3e22e5-1608-4886-90d5-467211b43b08",
+      "generatedAt": "2026-12-23T05:57:50.131Z",
+      "storeId": "43fa2cb6-b472-4333-be84-c07b913952c4",
       "sample": true
+    }
+  },
+  "sample order: cancelled": {
+    "status": 200,
+    "body": {
+      "order": {
+        "id": "gid://shopify/Order/952644",
+        "name": "#52644",
+        "num": "52644",
+        "createdAt": "2026-12-04T15:45:00.000Z",
+        "date": "2026-12-04",
+        "cancelled": true,
+        "total": 4499,
+        "discount": 0,
+        "financialStatus": "PENDING",
+        "fulfillmentStatus": "UNFULFILLED",
+        "gateway": "Cash on Delivery (COD)",
+        "isCOD": true,
+        "advance": 0,
+        "city": "Hyderabad",
+        "returning": true,
+        "source": "meta_ads",
+        "campaignId": "demo-campaign-2",
+        "items": [
+          {
+            "title": "Fitness Smart Watch with Calling",
+            "sku": "DM-SMW-01",
+            "qty": 1,
+            "total": 4499
+          }
+        ],
+        "gid": "gid://shopify/Order/952644",
+        "numericId": "952644",
+        "tags": [],
+        "note": "",
+        "noteTracking": [],
+        "cancelReason": "CUSTOMER",
+        "outstanding": 0,
+        "taggedAdvance": 0,
+        "shopifyAdvance": 0,
+        "discounts": [],
+        "weightKg": 0.5,
+        "address": {
+          "name": "Hira Butt",
+          "address1": "House 180, Street 22, Model Town",
+          "address2": "",
+          "city": "Hyderabad",
+          "province": "Sindh",
+          "phone": "03999465092",
+          "provinceCode": "",
+          "zip": "",
+          "country": "PK",
+          "email": "",
+          "firstName": "Hira",
+          "lastName": "Butt",
+          "company": "",
+          "shipPhone": "03999465092"
+        },
+        "currency": "",
+        "customerOrders": 4,
+        "lines": [
+          {
+            "title": "Fitness Smart Watch with Calling",
+            "qty": 1,
+            "sku": "DM-SMW-01",
+            "variant": "",
+            "image": null,
+            "price": 4499
+          }
+        ],
+        "openFulfillmentOrders": [],
+        "fulfillments": [],
+        "shopifyTotal": 4499,
+        "shopifyOutstanding": 0,
+        "couponRemoved": 0
+      },
+      "stage": "cancelled",
+      "booked": false,
+      "fulfilled": false,
+      "confirmed": false,
+      "tracking": null,
+      "courier": "tcs",
+      "courierName": "TCS",
+      "labelUrl": null,
+      "px": null,
+      "pxAll": [],
+      "toCancel": [],
+      "flags": [],
+      "codFix": null,
+      "address": null,
+      "advanceCoupon": null,
+      "cancelledParcel": null,
+      "risk": null,
+      "riskHold": false,
+      "draft": null,
+      "trackingInfo": null,
+      "attempt": null,
+      "followup": null,
+      "remarks": null,
+      "couriers": [],
+      "canAdvise": false,
+      "adviceSent": [],
+      "economics": {
+        "outcome": "cancelled",
+        "final": true,
+        "adCost": 918.25,
+        "adBasis": {
+          "campaign": "Retargeting | Viewers + Add to cart 7D",
+          "spend": 44076,
+          "orders": 48,
+          "days": 21
+        },
+        "estimated": [],
+        "costMissing": false,
+        "revenue": 0,
+        "productCost": 0,
+        "courierFees": 0,
+        "profit": -918.25
+      },
+      "trackUrl": null,
+      "activity": []
     }
   },
   "sample order: to_book": {
@@ -1044,10 +1165,10 @@
       "economics": {
         "outcome": "not_shipped",
         "final": false,
-        "adCost": 1291.01,
+        "adCost": 1310.36,
         "adBasis": {
           "campaign": "Prospecting | Watches | Broad",
-          "spend": 112318,
+          "spend": 114001,
           "orders": 87,
           "days": 21
         },
@@ -1059,20 +1180,20 @@
         "productCost": null,
         "courierFees": null,
         "profit": null,
-        "ifDelivered": 1937.99,
-        "ifReturned": -1411.01,
+        "ifDelivered": 1918.64,
+        "ifReturned": -1430.36,
         "scenarios": {
           "delivered": {
             "revenue": 4999,
             "productCost": 1770,
             "courierFees": 0,
-            "profit": 1937.99
+            "profit": 1918.64
           },
           "returned": {
             "revenue": 0,
             "productCost": 120,
             "courierFees": 0,
-            "profit": -1411.01
+            "profit": -1430.36
           }
         }
       },
@@ -1422,127 +1543,6 @@
       "activity": []
     }
   },
-  "sample order: cancelled": {
-    "status": 200,
-    "body": {
-      "order": {
-        "id": "gid://shopify/Order/952644",
-        "name": "#52644",
-        "num": "52644",
-        "createdAt": "2026-12-04T15:45:00.000Z",
-        "date": "2026-12-04",
-        "cancelled": true,
-        "total": 4499,
-        "discount": 0,
-        "financialStatus": "PENDING",
-        "fulfillmentStatus": "UNFULFILLED",
-        "gateway": "Cash on Delivery (COD)",
-        "isCOD": true,
-        "advance": 0,
-        "city": "Hyderabad",
-        "returning": true,
-        "source": "meta_ads",
-        "campaignId": "demo-campaign-2",
-        "items": [
-          {
-            "title": "Fitness Smart Watch with Calling",
-            "sku": "DM-SMW-01",
-            "qty": 1,
-            "total": 4499
-          }
-        ],
-        "gid": "gid://shopify/Order/952644",
-        "numericId": "952644",
-        "tags": [],
-        "note": "",
-        "noteTracking": [],
-        "cancelReason": "CUSTOMER",
-        "outstanding": 0,
-        "taggedAdvance": 0,
-        "shopifyAdvance": 0,
-        "discounts": [],
-        "weightKg": 0.5,
-        "address": {
-          "name": "Hira Butt",
-          "address1": "House 180, Street 22, Model Town",
-          "address2": "",
-          "city": "Hyderabad",
-          "province": "Sindh",
-          "phone": "03999465092",
-          "provinceCode": "",
-          "zip": "",
-          "country": "PK",
-          "email": "",
-          "firstName": "Hira",
-          "lastName": "Butt",
-          "company": "",
-          "shipPhone": "03999465092"
-        },
-        "currency": "",
-        "customerOrders": 4,
-        "lines": [
-          {
-            "title": "Fitness Smart Watch with Calling",
-            "qty": 1,
-            "sku": "DM-SMW-01",
-            "variant": "",
-            "image": null,
-            "price": 4499
-          }
-        ],
-        "openFulfillmentOrders": [],
-        "fulfillments": [],
-        "shopifyTotal": 4499,
-        "shopifyOutstanding": 0,
-        "couponRemoved": 0
-      },
-      "stage": "cancelled",
-      "booked": false,
-      "fulfilled": false,
-      "confirmed": false,
-      "tracking": null,
-      "courier": "tcs",
-      "courierName": "TCS",
-      "labelUrl": null,
-      "px": null,
-      "pxAll": [],
-      "toCancel": [],
-      "flags": [],
-      "codFix": null,
-      "address": null,
-      "advanceCoupon": null,
-      "cancelledParcel": null,
-      "risk": null,
-      "riskHold": false,
-      "draft": null,
-      "trackingInfo": null,
-      "attempt": null,
-      "followup": null,
-      "remarks": null,
-      "couriers": [],
-      "canAdvise": false,
-      "adviceSent": [],
-      "economics": {
-        "outcome": "cancelled",
-        "final": true,
-        "adCost": 906.33,
-        "adBasis": {
-          "campaign": "Retargeting | Viewers + Add to cart 7D",
-          "spend": 43504,
-          "orders": 48,
-          "days": 21
-        },
-        "estimated": [],
-        "costMissing": false,
-        "revenue": 0,
-        "productCost": 0,
-        "courierFees": 0,
-        "profit": -906.33
-      },
-      "trackUrl": null,
-      "activity": []
-    }
-  },
   "sample order: returned": {
     "status": 200,
     "body": {
@@ -1848,10 +1848,10 @@
       "economics": {
         "outcome": "delivered",
         "final": true,
-        "adCost": 3418.48,
+        "adCost": 3463.17,
         "adBasis": {
           "campaign": "Advantage+ Catalogue | All products",
-          "spend": 78625,
+          "spend": 79653,
           "orders": 23,
           "days": 21
         },
@@ -1860,7 +1860,7 @@
         "revenue": 1499,
         "productCost": 460,
         "courierFees": 302,
-        "profit": -2681.48
+        "profit": -2726.17
       },
       "trackUrl": "https://postex.pk/tracking?cn=DEMO52610",
       "activity": []
@@ -1874,7 +1874,7 @@
           "gid": "gid://shopify/Order/5001",
           "id": "5001",
           "name": "#1042",
-          "createdAt": "2026-12-22T22:48:48.276Z",
+          "createdAt": "2026-12-23T05:57:48.214Z",
           "customer": "Ayesha Khan",
           "city": "Lahor Cant",
           "phone": "03990000001",
@@ -1981,8 +1981,8 @@
         "followup_due": 0
       },
       "lookbackDays": 21,
-      "generatedAt": "2026-12-22T22:48:49.351Z",
-      "storeId": "6b3e22e5-1608-4886-90d5-467211b43b08",
+      "generatedAt": "2026-12-23T05:57:50.518Z",
+      "storeId": "43fa2cb6-b472-4333-be84-c07b913952c4",
       "sample": false
     }
   },
@@ -1993,7 +1993,7 @@
         "id": "gid://shopify/Order/5001",
         "name": "#1042",
         "num": "1042",
-        "createdAt": "2026-12-22T22:48:48.276Z",
+        "createdAt": "2026-12-23T05:57:48.214Z",
         "date": "2026-12-23",
         "cancelled": false,
         "total": 4500,
@@ -2179,8 +2179,8 @@
   "dashboard while PostEx is down": {
     "status": 200,
     "body": {
-      "storeId": "6b3e22e5-1608-4886-90d5-467211b43b08",
-      "generatedAt": "2026-12-22T22:48:49.380Z",
+      "storeId": "43fa2cb6-b472-4333-be84-c07b913952c4",
+      "generatedAt": "2026-12-23T05:57:50.581Z",
       "connections": {
         "shopify": {
           "status": "live",
@@ -2220,12 +2220,12 @@
         "orders": 1,
         "aov": 4500,
         "cancelled": 0,
-        "spend": 414135,
-        "cpo": 414135,
+        "spend": 418244,
+        "cpo": 418244,
         "metaOrders": 0,
         "metaRevenue": 0,
         "metaRoas": 0,
-        "blendedRoas": 0.010866021949364337,
+        "blendedRoas": 0.010759269708591158,
         "deliveredRoas": 0,
         "metaCpa": null,
         "deliveredAmt": 0,
@@ -2242,7 +2242,7 @@
         "paidOut": 0,
         "payoutDue": 0,
         "cogs": 0,
-        "net": -414135,
+        "net": -418244,
         "cogsPct": 0,
         "cogsCoverage": null,
         "orderProfit": {
@@ -2266,13 +2266,13 @@
           "estimatedOrders": 1,
           "perDelivered": null,
           "perReturn": null,
-          "adsTotal": 414135,
-          "adsUnallocated": 414135,
-          "spend": 414135,
+          "adsTotal": 418244,
+          "adsUnallocated": 418244,
+          "spend": 418244,
           "expectRate": 0.75,
           "pendingExpected": 3375,
-          "profitSoFar": -414135,
-          "expectedProfit": -410760
+          "profitSoFar": -418244,
+          "expectedProfit": -414869
         },
         "codShare": 1,
         "returningShare": 0
@@ -2286,7 +2286,7 @@
         "id": "gid://shopify/Order/5001",
         "name": "#1042",
         "num": "1042",
-        "createdAt": "2026-12-22T22:48:48.276Z",
+        "createdAt": "2026-12-23T05:57:48.214Z",
         "date": "2026-12-23",
         "cancelled": false,
         "total": 4500,
@@ -2445,6 +2445,7 @@
         "courier": "postex",
         "courierName": "PostEx",
         "phoneHint": "03xxxxxxxxx",
+        "limits": null,
         "fullAddress": false,
         "rates": false,
         "rateRule": null,
@@ -2597,7 +2598,7 @@
         "id": "gid://shopify/Order/5001",
         "name": "#1042",
         "num": "1042",
-        "createdAt": "2026-12-22T22:48:48.276Z",
+        "createdAt": "2026-12-23T05:57:48.214Z",
         "date": "2026-12-23",
         "cancelled": false,
         "total": 4500,
@@ -2743,6 +2744,11 @@
         "courier": "tcs",
         "courierName": "TCS",
         "phoneHint": "03xxxxxxxxx",
+        "limits": {
+          "address": 120,
+          "minWeight": 0.5,
+          "cod": 250000
+        },
         "fullAddress": false,
         "rates": false,
         "rateRule": null,
@@ -2815,13 +2821,13 @@
       "trackUrl": null,
       "activity": [
         {
-          "at": "2026-12-22T22:48:49.452Z",
+          "at": "2026-12-23T05:57:50.728Z",
           "type": "payment",
           "message": "#1042: advance of Rs 100 recorded (JazzCash) in Shopify. Still to collect on delivery: Rs 4,400",
           "order": "#1042"
         },
         {
-          "at": "2026-12-22T22:48:49.437Z",
+          "at": "2026-12-23T05:57:50.695Z",
           "type": "review",
           "message": "#1042: delivery address updated from the customer's reply",
           "order": "#1042"
@@ -2836,7 +2842,7 @@
         "id": "gid://shopify/Order/5001",
         "name": "#1042",
         "num": "1042",
-        "createdAt": "2026-12-22T22:48:48.276Z",
+        "createdAt": "2026-12-23T05:57:48.214Z",
         "date": "2026-12-23",
         "cancelled": false,
         "total": 4500,
@@ -2983,6 +2989,7 @@
         "courier": "postex",
         "courierName": "PostEx",
         "phoneHint": "03xxxxxxxxx",
+        "limits": null,
         "fullAddress": false,
         "rates": false,
         "rateRule": null,
@@ -3055,13 +3062,13 @@
       "trackUrl": null,
       "activity": [
         {
-          "at": "2026-12-22T22:48:49.452Z",
+          "at": "2026-12-23T05:57:50.728Z",
           "type": "payment",
           "message": "#1042: advance of Rs 100 recorded (JazzCash) in Shopify. Still to collect on delivery: Rs 4,400",
           "order": "#1042"
         },
         {
-          "at": "2026-12-22T22:48:49.437Z",
+          "at": "2026-12-23T05:57:50.695Z",
           "type": "review",
           "message": "#1042: delivery address updated from the customer's reply",
           "order": "#1042"
@@ -3089,7 +3096,7 @@
         "id": "gid://shopify/Order/5001",
         "name": "#1042",
         "num": "1042",
-        "createdAt": "2026-12-22T22:48:48.276Z",
+        "createdAt": "2026-12-23T05:57:48.214Z",
         "date": "2026-12-23",
         "cancelled": false,
         "total": 4500,
@@ -3259,7 +3266,7 @@
       "trackUrl": "https://postex.pk/tracking?cn=PX-1",
       "activity": [
         {
-          "at": "2026-12-22T22:48:49.513Z",
+          "at": "2026-12-23T05:57:50.861Z",
           "type": "error",
           "message": "#1042: booked but Shopify fulfilment failed: Fulfilment: The fulfillment order is on hold",
           "order": "#1042",
@@ -3267,7 +3274,7 @@
           "tracking": "PX-1"
         },
         {
-          "at": "2026-12-22T22:48:49.512Z",
+          "at": "2026-12-23T05:57:50.859Z",
           "type": "booked",
           "message": "#1042 booked with PostEx (PX-1) → Lahore, COD Rs 4,100",
           "order": "#1042",
@@ -3276,13 +3283,13 @@
           "tracking": "PX-1"
         },
         {
-          "at": "2026-12-22T22:48:49.452Z",
+          "at": "2026-12-23T05:57:50.728Z",
           "type": "payment",
           "message": "#1042: advance of Rs 100 recorded (JazzCash) in Shopify. Still to collect on delivery: Rs 4,400",
           "order": "#1042"
         },
         {
-          "at": "2026-12-22T22:48:49.437Z",
+          "at": "2026-12-23T05:57:50.695Z",
           "type": "review",
           "message": "#1042: delivery address updated from the customer's reply",
           "order": "#1042"
@@ -3297,7 +3304,7 @@
         "id": "gid://shopify/Order/5001",
         "name": "#1042",
         "num": "1042",
-        "createdAt": "2026-12-22T22:48:48.276Z",
+        "createdAt": "2026-12-23T05:57:48.214Z",
         "date": "2026-12-23",
         "cancelled": false,
         "total": 4500,
@@ -3395,7 +3402,7 @@
           "tracking": "PX-1",
           "status": "Unbooked",
           "group": "unbooked",
-          "date": "2026-12-22",
+          "date": "2026-12-23",
           "courier": "postex"
         }
       ],
@@ -3436,7 +3443,7 @@
           {
             "code": "0001",
             "message": "Unbooked",
-            "at": "2026-12-22T22:48:49.506Z"
+            "at": "2026-12-23T05:57:50.844Z"
           }
         ]
       },
@@ -3488,7 +3495,7 @@
       "trackUrl": "https://postex.pk/tracking?cn=PX-1",
       "activity": [
         {
-          "at": "2026-12-22T22:48:49.513Z",
+          "at": "2026-12-23T05:57:50.861Z",
           "type": "error",
           "message": "#1042: booked but Shopify fulfilment failed: Fulfilment: The fulfillment order is on hold",
           "order": "#1042",
@@ -3496,7 +3503,7 @@
           "tracking": "PX-1"
         },
         {
-          "at": "2026-12-22T22:48:49.512Z",
+          "at": "2026-12-23T05:57:50.859Z",
           "type": "booked",
           "message": "#1042 booked with PostEx (PX-1) → Lahore, COD Rs 4,100",
           "order": "#1042",
@@ -3505,13 +3512,13 @@
           "tracking": "PX-1"
         },
         {
-          "at": "2026-12-22T22:48:49.452Z",
+          "at": "2026-12-23T05:57:50.728Z",
           "type": "payment",
           "message": "#1042: advance of Rs 100 recorded (JazzCash) in Shopify. Still to collect on delivery: Rs 4,400",
           "order": "#1042"
         },
         {
-          "at": "2026-12-22T22:48:49.437Z",
+          "at": "2026-12-23T05:57:50.695Z",
           "type": "review",
           "message": "#1042: delivery address updated from the customer's reply",
           "order": "#1042"
@@ -3520,7 +3527,7 @@
     }
   },
   "refusal": {
-    "status": 500,
+    "status": 400,
     "body": {
       "error": "#1042 is already booked with PostEx (PX-1)"
     }
@@ -3553,7 +3560,7 @@
         "id": "gid://shopify/Order/5001",
         "name": "#1042",
         "num": "1042",
-        "createdAt": "2026-12-22T22:48:48.276Z",
+        "createdAt": "2026-12-23T05:57:48.214Z",
         "date": "2026-12-23",
         "cancelled": false,
         "total": 4500,
@@ -3626,7 +3633,7 @@
           {
             "id": "gid://shopify/Fulfillment/1",
             "status": "SUCCESS",
-            "createdAt": "2026-12-22T22:48:49.584Z",
+            "createdAt": "2026-12-23T05:57:51.020Z",
             "tracking": [
               {
                 "number": "PX-1",
@@ -3662,7 +3669,7 @@
           "tracking": "PX-1",
           "status": "Unbooked",
           "group": "unbooked",
-          "date": "2026-12-22",
+          "date": "2026-12-23",
           "courier": "postex"
         }
       ],
@@ -3702,7 +3709,7 @@
           {
             "code": "0001",
             "message": "Unbooked",
-            "at": "2026-12-22T22:48:49.506Z"
+            "at": "2026-12-23T05:57:50.844Z"
           }
         ]
       },
@@ -3754,13 +3761,13 @@
       "trackUrl": "https://postex.pk/tracking?cn=PX-1",
       "activity": [
         {
-          "at": "2026-12-22T22:48:49.602Z",
+          "at": "2026-12-23T05:57:51.058Z",
           "type": "payment",
           "message": "#1042: advance of Rs 400 recorded (JazzCash) in Shopify. Still to collect on delivery: Rs 4,000",
           "order": "#1042"
         },
         {
-          "at": "2026-12-22T22:48:49.584Z",
+          "at": "2026-12-23T05:57:51.020Z",
           "type": "fulfilled",
           "message": "#1042 fulfilled with tracking PX-1",
           "order": "#1042",
@@ -3768,7 +3775,7 @@
           "tracking": "PX-1"
         },
         {
-          "at": "2026-12-22T22:48:49.513Z",
+          "at": "2026-12-23T05:57:50.861Z",
           "type": "error",
           "message": "#1042: booked but Shopify fulfilment failed: Fulfilment: The fulfillment order is on hold",
           "order": "#1042",
@@ -3776,7 +3783,7 @@
           "tracking": "PX-1"
         },
         {
-          "at": "2026-12-22T22:48:49.512Z",
+          "at": "2026-12-23T05:57:50.859Z",
           "type": "booked",
           "message": "#1042 booked with PostEx (PX-1) → Lahore, COD Rs 4,100",
           "order": "#1042",
@@ -3785,13 +3792,13 @@
           "tracking": "PX-1"
         },
         {
-          "at": "2026-12-22T22:48:49.452Z",
+          "at": "2026-12-23T05:57:50.728Z",
           "type": "payment",
           "message": "#1042: advance of Rs 100 recorded (JazzCash) in Shopify. Still to collect on delivery: Rs 4,400",
           "order": "#1042"
         },
         {
-          "at": "2026-12-22T22:48:49.437Z",
+          "at": "2026-12-23T05:57:50.695Z",
           "type": "review",
           "message": "#1042: delivery address updated from the customer's reply",
           "order": "#1042"
@@ -3821,7 +3828,7 @@
         "id": "gid://shopify/Order/5001",
         "name": "#1042",
         "num": "1042",
-        "createdAt": "2026-12-22T22:48:48.276Z",
+        "createdAt": "2026-12-23T05:57:48.214Z",
         "date": "2026-12-23",
         "cancelled": false,
         "total": 4500,
@@ -3894,7 +3901,7 @@
           {
             "id": "gid://shopify/Fulfillment/1",
             "status": "SUCCESS",
-            "createdAt": "2026-12-22T22:48:49.584Z",
+            "createdAt": "2026-12-23T05:57:51.020Z",
             "tracking": [
               {
                 "number": "PX-2",
@@ -3930,14 +3937,14 @@
           "tracking": "PX-1",
           "status": "Cancelled",
           "group": "cancelled",
-          "date": "2026-12-22",
+          "date": "2026-12-23",
           "courier": "postex"
         },
         {
           "tracking": "PX-2",
           "status": "Delivery Under Review",
           "group": "transit",
-          "date": "2026-12-22",
+          "date": "2026-12-23",
           "courier": "postex"
         }
       ],
@@ -3970,17 +3977,17 @@
           {
             "code": "0001",
             "message": "Unbooked",
-            "at": "2026-12-22T22:48:49.676Z"
+            "at": "2026-12-23T05:57:51.203Z"
           },
           {
             "code": "0001",
             "message": "Attempt Made: CNA (Consignee Not Available)",
-            "at": "2026-12-22T22:48:49.692Z"
+            "at": "2026-12-23T05:57:51.232Z"
           },
           {
             "code": "0001",
             "message": "Delivery Under Review",
-            "at": "2026-12-22T22:48:49.692Z"
+            "at": "2026-12-23T05:57:51.232Z"
           }
         ]
       },
@@ -3989,14 +3996,14 @@
         "reason": "Consignee Not Available",
         "kind": "unavailable",
         "label": "Customer not available",
-        "at": "2026-12-22T22:48:49.692Z",
+        "at": "2026-12-23T05:57:51.232Z",
         "open": true,
         "latest": "Delivery Under Review",
         "count": 1,
         "canAdvise": true,
         "courier": "postex",
-        "reviewSince": "2026-12-22T22:48:49.692Z",
-        "returnBy": "2026-12-24T22:48:49.692Z"
+        "reviewSince": "2026-12-23T05:57:51.232Z",
+        "returnBy": "2026-12-25T05:57:51.232Z"
       },
       "followup": null,
       "remarks": [],
@@ -4045,7 +4052,7 @@
       "trackUrl": "https://postex.pk/tracking?cn=PX-2",
       "activity": [
         {
-          "at": "2026-12-22T22:48:49.684Z",
+          "at": "2026-12-23T05:57:51.219Z",
           "type": "fulfilled",
           "message": "#1042: Shopify tracking changed to PX-2",
           "order": "#1042",
@@ -4053,7 +4060,7 @@
           "tracking": "PX-2"
         },
         {
-          "at": "2026-12-22T22:48:49.683Z",
+          "at": "2026-12-23T05:57:51.216Z",
           "type": "booked",
           "message": "#1042 booked with PostEx (PX-2) → Lahore, COD Rs 4,000",
           "order": "#1042",
@@ -4062,20 +4069,20 @@
           "tracking": "PX-2"
         },
         {
-          "at": "2026-12-22T22:48:49.659Z",
+          "at": "2026-12-23T05:57:51.168Z",
           "type": "cancelled",
           "message": "#1042: PostEx booking PX-1 cancelled to fix its COD (Rs 4,100 → Rs 4,000)",
           "order": "#1042",
           "tracking": "PX-1"
         },
         {
-          "at": "2026-12-22T22:48:49.602Z",
+          "at": "2026-12-23T05:57:51.058Z",
           "type": "payment",
           "message": "#1042: advance of Rs 400 recorded (JazzCash) in Shopify. Still to collect on delivery: Rs 4,000",
           "order": "#1042"
         },
         {
-          "at": "2026-12-22T22:48:49.584Z",
+          "at": "2026-12-23T05:57:51.020Z",
           "type": "fulfilled",
           "message": "#1042 fulfilled with tracking PX-1",
           "order": "#1042",
@@ -4083,7 +4090,7 @@
           "tracking": "PX-1"
         },
         {
-          "at": "2026-12-22T22:48:49.513Z",
+          "at": "2026-12-23T05:57:50.861Z",
           "type": "error",
           "message": "#1042: booked but Shopify fulfilment failed: Fulfilment: The fulfillment order is on hold",
           "order": "#1042",
@@ -4091,7 +4098,7 @@
           "tracking": "PX-1"
         },
         {
-          "at": "2026-12-22T22:48:49.512Z",
+          "at": "2026-12-23T05:57:50.859Z",
           "type": "booked",
           "message": "#1042 booked with PostEx (PX-1) → Lahore, COD Rs 4,100",
           "order": "#1042",
@@ -4100,13 +4107,13 @@
           "tracking": "PX-1"
         },
         {
-          "at": "2026-12-22T22:48:49.452Z",
+          "at": "2026-12-23T05:57:50.728Z",
           "type": "payment",
           "message": "#1042: advance of Rs 100 recorded (JazzCash) in Shopify. Still to collect on delivery: Rs 4,400",
           "order": "#1042"
         },
         {
-          "at": "2026-12-22T22:48:49.437Z",
+          "at": "2026-12-23T05:57:50.695Z",
           "type": "review",
           "message": "#1042: delivery address updated from the customer's reply",
           "order": "#1042"
@@ -4122,7 +4129,7 @@
           "gid": "gid://shopify/Order/5001",
           "id": "5001",
           "name": "#1042",
-          "createdAt": "2026-12-22T22:48:48.276Z",
+          "createdAt": "2026-12-23T05:57:48.214Z",
           "customer": "Ayesha Khan",
           "city": "Lahore",
           "phone": "03990000001",
@@ -4169,14 +4176,14 @@
               "tracking": "PX-1",
               "status": "Cancelled",
               "group": "cancelled",
-              "date": "2026-12-22",
+              "date": "2026-12-23",
               "courier": "postex"
             },
             {
               "tracking": "PX-2",
               "status": "Delivery Under Review",
               "group": "transit",
-              "date": "2026-12-22",
+              "date": "2026-12-23",
               "courier": "postex"
             }
           ],
@@ -4232,14 +4239,14 @@
             "reason": "Consignee Not Available",
             "kind": "unavailable",
             "label": "Customer not available",
-            "at": "2026-12-22T22:48:49.692Z",
+            "at": "2026-12-23T05:57:51.232Z",
             "open": true,
             "latest": "Delivery Under Review",
             "count": 1,
             "canAdvise": true,
             "courier": "postex",
-            "reviewSince": "2026-12-22T22:48:49.692Z",
-            "returnBy": "2026-12-24T22:48:49.692Z"
+            "reviewSince": "2026-12-23T05:57:51.232Z",
+            "returnBy": "2026-12-25T05:57:51.232Z"
           }
         }
       ],
@@ -4257,8 +4264,8 @@
         "followup_due": 0
       },
       "lookbackDays": 21,
-      "generatedAt": "2026-12-22T22:48:49.728Z",
-      "storeId": "6b3e22e5-1608-4886-90d5-467211b43b08",
+      "generatedAt": "2026-12-23T05:57:51.327Z",
+      "storeId": "43fa2cb6-b472-4333-be84-c07b913952c4",
       "sample": false
     }
   },
@@ -4279,7 +4286,7 @@
         "id": "gid://shopify/Order/5001",
         "name": "#1042",
         "num": "1042",
-        "createdAt": "2026-12-22T22:48:48.276Z",
+        "createdAt": "2026-12-23T05:57:48.214Z",
         "date": "2026-12-23",
         "cancelled": false,
         "total": 4500,
@@ -4352,7 +4359,7 @@
           {
             "id": "gid://shopify/Fulfillment/1",
             "status": "SUCCESS",
-            "createdAt": "2026-12-22T22:48:49.584Z",
+            "createdAt": "2026-12-23T05:57:51.020Z",
             "tracking": [
               {
                 "number": "PX-2",
@@ -4388,14 +4395,14 @@
           "tracking": "PX-1",
           "status": "Cancelled",
           "group": "cancelled",
-          "date": "2026-12-22",
+          "date": "2026-12-23",
           "courier": "postex"
         },
         {
           "tracking": "PX-2",
           "status": "Delivery Under Review",
           "group": "transit",
-          "date": "2026-12-22",
+          "date": "2026-12-23",
           "courier": "postex"
         }
       ],
@@ -4423,17 +4430,17 @@
           {
             "code": "0001",
             "message": "Unbooked",
-            "at": "2026-12-22T22:48:49.676Z"
+            "at": "2026-12-23T05:57:51.203Z"
           },
           {
             "code": "0001",
             "message": "Attempt Made: CNA (Consignee Not Available)",
-            "at": "2026-12-22T22:48:49.692Z"
+            "at": "2026-12-23T05:57:51.232Z"
           },
           {
             "code": "0001",
             "message": "Delivery Under Review",
-            "at": "2026-12-22T22:48:49.692Z"
+            "at": "2026-12-23T05:57:51.232Z"
           }
         ]
       },
@@ -4442,18 +4449,18 @@
         "reason": "Consignee Not Available",
         "kind": "unavailable",
         "label": "Customer not available",
-        "at": "2026-12-22T22:48:49.692Z",
+        "at": "2026-12-23T05:57:51.232Z",
         "open": false,
         "latest": "Delivery Under Review",
         "count": 1,
         "canAdvise": true,
         "courier": "postex",
-        "reviewSince": "2026-12-22T22:48:49.692Z",
-        "returnBy": "2026-12-24T22:48:49.692Z",
+        "reviewSince": "2026-12-23T05:57:51.232Z",
+        "returnBy": "2026-12-25T05:57:51.232Z",
         "advice": {
           "action": "reattempt",
           "remarks": "Call first",
-          "at": "2026-12-22T22:48:49.746Z"
+          "at": "2026-12-23T05:57:51.371Z"
         }
       },
       "followup": null,
@@ -4473,7 +4480,7 @@
         {
           "action": "reattempt",
           "remarks": "Call first",
-          "at": "2026-12-22T22:48:49.746Z"
+          "at": "2026-12-23T05:57:51.371Z"
         }
       ],
       "economics": {
@@ -4509,14 +4516,14 @@
       "trackUrl": "https://postex.pk/tracking?cn=PX-2",
       "activity": [
         {
-          "at": "2026-12-22T22:48:49.750Z",
+          "at": "2026-12-23T05:57:51.378Z",
           "type": "reattempt",
           "message": "#1042: re-attempt requested on PostEx (PX-2). Note: Call first",
           "order": "#1042",
           "tracking": "PX-2"
         },
         {
-          "at": "2026-12-22T22:48:49.684Z",
+          "at": "2026-12-23T05:57:51.219Z",
           "type": "fulfilled",
           "message": "#1042: Shopify tracking changed to PX-2",
           "order": "#1042",
@@ -4524,7 +4531,7 @@
           "tracking": "PX-2"
         },
         {
-          "at": "2026-12-22T22:48:49.683Z",
+          "at": "2026-12-23T05:57:51.216Z",
           "type": "booked",
           "message": "#1042 booked with PostEx (PX-2) → Lahore, COD Rs 4,000",
           "order": "#1042",
@@ -4533,20 +4540,20 @@
           "tracking": "PX-2"
         },
         {
-          "at": "2026-12-22T22:48:49.659Z",
+          "at": "2026-12-23T05:57:51.168Z",
           "type": "cancelled",
           "message": "#1042: PostEx booking PX-1 cancelled to fix its COD (Rs 4,100 → Rs 4,000)",
           "order": "#1042",
           "tracking": "PX-1"
         },
         {
-          "at": "2026-12-22T22:48:49.602Z",
+          "at": "2026-12-23T05:57:51.058Z",
           "type": "payment",
           "message": "#1042: advance of Rs 400 recorded (JazzCash) in Shopify. Still to collect on delivery: Rs 4,000",
           "order": "#1042"
         },
         {
-          "at": "2026-12-22T22:48:49.584Z",
+          "at": "2026-12-23T05:57:51.020Z",
           "type": "fulfilled",
           "message": "#1042 fulfilled with tracking PX-1",
           "order": "#1042",
@@ -4554,7 +4561,7 @@
           "tracking": "PX-1"
         },
         {
-          "at": "2026-12-22T22:48:49.513Z",
+          "at": "2026-12-23T05:57:50.861Z",
           "type": "error",
           "message": "#1042: booked but Shopify fulfilment failed: Fulfilment: The fulfillment order is on hold",
           "order": "#1042",
@@ -4562,7 +4569,7 @@
           "tracking": "PX-1"
         },
         {
-          "at": "2026-12-22T22:48:49.512Z",
+          "at": "2026-12-23T05:57:50.859Z",
           "type": "booked",
           "message": "#1042 booked with PostEx (PX-1) → Lahore, COD Rs 4,100",
           "order": "#1042",
@@ -4571,13 +4578,13 @@
           "tracking": "PX-1"
         },
         {
-          "at": "2026-12-22T22:48:49.452Z",
+          "at": "2026-12-23T05:57:50.728Z",
           "type": "payment",
           "message": "#1042: advance of Rs 100 recorded (JazzCash) in Shopify. Still to collect on delivery: Rs 4,400",
           "order": "#1042"
         },
         {
-          "at": "2026-12-22T22:48:49.437Z",
+          "at": "2026-12-23T05:57:50.695Z",
           "type": "review",
           "message": "#1042: delivery address updated from the customer's reply",
           "order": "#1042"
@@ -4602,7 +4609,7 @@
         "id": "gid://shopify/Order/5001",
         "name": "#1042",
         "num": "1042",
-        "createdAt": "2026-12-22T22:48:48.276Z",
+        "createdAt": "2026-12-23T05:57:48.214Z",
         "date": "2026-12-23",
         "cancelled": true,
         "total": 4500,
@@ -4675,7 +4682,7 @@
           {
             "id": "gid://shopify/Fulfillment/1",
             "status": "SUCCESS",
-            "createdAt": "2026-12-22T22:48:49.584Z",
+            "createdAt": "2026-12-23T05:57:51.020Z",
             "tracking": [
               {
                 "number": "PX-2",
@@ -4703,14 +4710,14 @@
           "tracking": "PX-1",
           "status": "Cancelled",
           "group": "cancelled",
-          "date": "2026-12-22",
+          "date": "2026-12-23",
           "courier": "postex"
         },
         {
           "tracking": "PX-2",
           "status": "Cancelled",
           "group": "cancelled",
-          "date": "2026-12-22",
+          "date": "2026-12-23",
           "courier": "postex"
         }
       ],
@@ -4756,27 +4763,27 @@
       "trackUrl": null,
       "activity": [
         {
-          "at": "2026-12-22T22:48:49.791Z",
+          "at": "2026-12-23T05:57:51.538Z",
           "type": "cancelled",
           "message": "#1042 cancelled in Shopify (customer, restocked)",
           "order": "#1042"
         },
         {
-          "at": "2026-12-22T22:48:49.790Z",
+          "at": "2026-12-23T05:57:51.536Z",
           "type": "cancelled",
           "message": "#1042: PostEx booking PX-2 cancelled",
           "order": "#1042",
           "tracking": "PX-2"
         },
         {
-          "at": "2026-12-22T22:48:49.750Z",
+          "at": "2026-12-23T05:57:51.378Z",
           "type": "reattempt",
           "message": "#1042: re-attempt requested on PostEx (PX-2). Note: Call first",
           "order": "#1042",
           "tracking": "PX-2"
         },
         {
-          "at": "2026-12-22T22:48:49.684Z",
+          "at": "2026-12-23T05:57:51.219Z",
           "type": "fulfilled",
           "message": "#1042: Shopify tracking changed to PX-2",
           "order": "#1042",
@@ -4784,7 +4791,7 @@
           "tracking": "PX-2"
         },
         {
-          "at": "2026-12-22T22:48:49.683Z",
+          "at": "2026-12-23T05:57:51.216Z",
           "type": "booked",
           "message": "#1042 booked with PostEx (PX-2) → Lahore, COD Rs 4,000",
           "order": "#1042",
@@ -4793,20 +4800,20 @@
           "tracking": "PX-2"
         },
         {
-          "at": "2026-12-22T22:48:49.659Z",
+          "at": "2026-12-23T05:57:51.168Z",
           "type": "cancelled",
           "message": "#1042: PostEx booking PX-1 cancelled to fix its COD (Rs 4,100 → Rs 4,000)",
           "order": "#1042",
           "tracking": "PX-1"
         },
         {
-          "at": "2026-12-22T22:48:49.602Z",
+          "at": "2026-12-23T05:57:51.058Z",
           "type": "payment",
           "message": "#1042: advance of Rs 400 recorded (JazzCash) in Shopify. Still to collect on delivery: Rs 4,000",
           "order": "#1042"
         },
         {
-          "at": "2026-12-22T22:48:49.584Z",
+          "at": "2026-12-23T05:57:51.020Z",
           "type": "fulfilled",
           "message": "#1042 fulfilled with tracking PX-1",
           "order": "#1042",
@@ -4814,7 +4821,7 @@
           "tracking": "PX-1"
         },
         {
-          "at": "2026-12-22T22:48:49.513Z",
+          "at": "2026-12-23T05:57:50.861Z",
           "type": "error",
           "message": "#1042: booked but Shopify fulfilment failed: Fulfilment: The fulfillment order is on hold",
           "order": "#1042",
@@ -4822,7 +4829,7 @@
           "tracking": "PX-1"
         },
         {
-          "at": "2026-12-22T22:48:49.512Z",
+          "at": "2026-12-23T05:57:50.859Z",
           "type": "booked",
           "message": "#1042 booked with PostEx (PX-1) → Lahore, COD Rs 4,100",
           "order": "#1042",
@@ -4831,13 +4838,13 @@
           "tracking": "PX-1"
         },
         {
-          "at": "2026-12-22T22:48:49.452Z",
+          "at": "2026-12-23T05:57:50.728Z",
           "type": "payment",
           "message": "#1042: advance of Rs 100 recorded (JazzCash) in Shopify. Still to collect on delivery: Rs 4,400",
           "order": "#1042"
         },
         {
-          "at": "2026-12-22T22:48:49.437Z",
+          "at": "2026-12-23T05:57:50.695Z",
           "type": "review",
           "message": "#1042: delivery address updated from the customer's reply",
           "order": "#1042"
@@ -4848,8 +4855,8 @@
   "dashboard": {
     "status": 200,
     "body": {
-      "storeId": "6b3e22e5-1608-4886-90d5-467211b43b08",
-      "generatedAt": "2026-12-22T22:48:49.816Z",
+      "storeId": "43fa2cb6-b472-4333-be84-c07b913952c4",
+      "generatedAt": "2026-12-23T05:57:51.633Z",
       "connections": {
         "shopify": {
           "status": "live",
@@ -4887,7 +4894,7 @@
         "orders": 0,
         "aov": null,
         "cancelled": 1,
-        "spend": 14761,
+        "spend": 6300,
         "cpo": null,
         "metaOrders": 0,
         "metaRevenue": 0,
@@ -4909,7 +4916,7 @@
         "paidOut": 0,
         "payoutDue": 0,
         "cogs": 0,
-        "net": -15109,
+        "net": -6648,
         "cogsPct": 0,
         "cogsCoverage": null,
         "orderProfit": {
@@ -4933,13 +4940,13 @@
           "estimatedOrders": 1,
           "perDelivered": null,
           "perReturn": null,
-          "adsTotal": 14761,
-          "adsUnallocated": 14761,
-          "spend": 14761,
+          "adsTotal": 6300,
+          "adsUnallocated": 6300,
+          "spend": 6300,
           "expectRate": 0.75,
           "pendingExpected": 0,
-          "profitSoFar": -14935,
-          "expectedProfit": -14935
+          "profitSoFar": -6474,
+          "expectedProfit": -6474
         },
         "codShare": null,
         "returningShare": null
