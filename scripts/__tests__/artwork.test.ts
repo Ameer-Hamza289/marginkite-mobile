@@ -38,17 +38,23 @@ async function reach(name: string) {
   return furthest / info.width;
 }
 
-test('app.json names every picture, and none is left over', () => {
-  const named = [
-    expo.icon,
-    ...Object.values(ios.icon),
-    android.adaptiveIcon.foregroundImage,
-    android.adaptiveIcon.monochromeImage,
-    splash.image,
-    splash.dark.image,
-  ].map((name) => path.basename(name));
+test('app.json uses each picture where it belongs', () => {
+  expect(expo.icon).toBe('./assets/icon.png');
+  expect(ios.icon).toEqual({
+    light: './assets/icon.png',
+    dark: './assets/ios-icon-dark.png',
+    tinted: './assets/ios-icon-tinted.png',
+  });
+  expect(android.adaptiveIcon).toEqual({
+    backgroundColor: '#13392c',
+    foregroundImage: './assets/android-icon-foreground.png',
+    monochromeImage: './assets/android-icon-monochrome.png',
+  });
+  expect(splash.image).toBe('./assets/splash.png');
+  expect(splash.dark.image).toBe('./assets/splash-dark.png');
+});
 
-  expect([...new Set(named)].sort()).toEqual(Object.keys(pictures).sort());
+test('no picture is left over', () => {
   expect(readdirSync(assets).sort()).toEqual(Object.keys(pictures).sort());
 });
 
@@ -82,7 +88,7 @@ test('Android does not cut the logo on the opening screen', async () => {
   expect((await reach('splash.png')) * splash.imageWidth).toBeLessThan(192 / 2);
 });
 
-test('the opening screen has the colour of the first screen, so nothing flashes', () => {
+test('the opening screen has the background colour of the app', () => {
   expect(splash.backgroundColor).toBe(lightColors.background);
   expect(splash.dark.backgroundColor).toBe(darkColors.background);
 });
