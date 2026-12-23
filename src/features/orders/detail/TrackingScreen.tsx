@@ -6,6 +6,7 @@ import { OrderScroll } from './OrderScroll';
 import { type OrderContext, OrderView } from './OrderView';
 import type { OrderDetail } from './schemas';
 import { Line, Section } from './Section';
+import { TimelineEntry } from './TimelineEntry';
 
 function ScanList({ info, timezone }: { info: OrderDetail['trackingInfo']; timezone: string }) {
   if (!info) {
@@ -15,11 +16,17 @@ function ScanList({ info, timezone }: { info: OrderDetail['trackingInfo']; timez
   if (!newestFirst.length) return info.error ? null : <Line tone="muted">No scans yet</Line>;
   const now = new Date();
 
-  return newestFirst.map((scan, index) => (
-    <Section key={index} title={scan.at ? whenText(timezone, scan.at, now) : 'Time unknown'}>
-      <Line>{scan.message}</Line>
+  return (
+    <Section title="Scans">
+      {newestFirst.map((scan, index) => (
+        <TimelineEntry
+          key={index}
+          text={scan.message ?? ''}
+          when={scan.at ? whenText(timezone, scan.at, now) : 'Time unknown'}
+        />
+      ))}
     </Section>
-  ));
+  );
 }
 
 function Scans(context: OrderContext) {

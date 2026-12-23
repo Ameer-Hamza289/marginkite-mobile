@@ -60,7 +60,8 @@ export function OrderList({ rows, currency, timezone, refreshing, onRefresh }: P
       <View style={styles.search}>
         <TextField
           label="Search orders"
-          placeholder="Number, name or phone"
+          hidesLabel
+          placeholder="Search number, name or phone"
           value={term}
           onChangeText={setTerm}
           autoCorrect={false}

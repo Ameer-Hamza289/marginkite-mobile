@@ -1,45 +1,57 @@
 import { ActivityIndicator, Pressable, StyleSheet, Text } from 'react-native';
 
-import { type Colors, fontSize, radius, spacing, touchTarget, useColors } from '@/shared/theme';
+import {
+  type Colors,
+  fontSize,
+  iconSize,
+  radius,
+  spacing,
+  touchTarget,
+  useColors,
+} from '@/shared/theme';
 
-type Variant = 'primary' | 'secondary' | 'danger';
+import { Icon, type IconName } from './Icon';
+
+/** `quiet` is for what is seldom needed: words without a box, so the main action stands out. */
+type Variant = 'primary' | 'secondary' | 'quiet' | 'danger' | 'quietDanger';
 
 type Props = {
   label: string;
   onPress: () => void;
   variant?: Variant;
+  icon?: IconName;
   disabled?: boolean;
   /** The action is running: shows a spinner and ignores further presses. */
   loading?: boolean;
   testID?: string;
   /** Read by screen readers instead of the label. */
   accessibilityLabel?: string;
-  selected?: boolean;
 };
 
-function appearance(variant: Variant, colors: Colors) {
-  if (variant === 'danger') return { fill: colors.danger, text: colors.onDanger };
-  if (variant === 'secondary') return { fill: colors.surface, text: colors.text };
-  return { fill: colors.brand, text: colors.onBrand };
-}
+const appearance = (colors: Colors) => ({
+  primary: { fill: colors.brand, border: colors.brand, text: colors.onBrand },
+  secondary: { fill: colors.surface, border: colors.inputBorder, text: colors.text },
+  quiet: { fill: 'transparent', border: 'transparent', text: colors.brand },
+  danger: { fill: colors.danger, border: colors.danger, text: colors.onDanger },
+  quietDanger: { fill: 'transparent', border: 'transparent', text: colors.danger },
+});
 
 export function Button(props: Props) {
-  const { label, onPress, variant = 'primary', disabled, loading, selected, testID } = props;
-  const colors = useColors();
-  const { fill, text } = appearance(variant, colors);
+  const { label, onPress, variant = 'primary', icon, disabled, loading, testID } = props;
+  const { fill, border, text } = appearance(useColors())[variant];
   const inactive = Boolean(disabled || loading);
 
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={props.accessibilityLabel ?? label}
-      accessibilityState={{ disabled: inactive, busy: Boolean(loading), selected }}
+      accessibilityState={{ disabled: inactive, busy: Boolean(loading) }}
       disabled={inactive}
       onPress={onPress}
       testID={testID}
       style={({ pressed }) => [
         styles.button,
-        { backgroundColor: fill, borderColor: variant === 'secondary' ? colors.border : fill },
+        { backgroundColor: fill, borderColor: border },
         pressed && styles.pressed,
         inactive && styles.inactive,
       ]}
@@ -47,7 +59,10 @@ export function Button(props: Props) {
       {loading ? (
         <ActivityIndicator color={text} />
       ) : (
-        <Text style={[styles.label, { color: text }]}>{label}</Text>
+        <>
+          {icon ? <Icon name={icon} size={iconSize.sm} color={text} /> : null}
+          <Text style={[styles.label, { color: text }]}>{label}</Text>
+        </>
       )}
     </Pressable>
   );
@@ -55,6 +70,8 @@ export function Button(props: Props) {
 
 const styles = StyleSheet.create({
   button: {
+    flexDirection: 'row',
+    gap: spacing.sm,
     minHeight: touchTarget,
     paddingHorizontal: spacing.lg,
     paddingVertical: spacing.sm,
@@ -63,7 +80,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  label: { fontSize: fontSize.body, fontWeight: '600', textAlign: 'center' },
-  pressed: { opacity: 0.8 },
+  label: { flexShrink: 1, fontSize: fontSize.body, fontWeight: '600', textAlign: 'center' },
+  pressed: { opacity: 0.7 },
   inactive: { opacity: 0.5 },
 });

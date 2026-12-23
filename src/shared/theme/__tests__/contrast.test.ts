@@ -24,6 +24,15 @@ const pairs: [keyof Colors, keyof Colors][] = [
   ['danger', 'surface'],
   ['danger', 'background'],
   ['onWarning', 'warning'],
+  ['brand', 'background'],
+  ['brand', 'surface'],
+  ['brand', 'brandSoft'],
+  ['danger', 'dangerSoft'],
+  ['brand', 'dangerSoft'],
+  ['textMuted', 'border'],
+  ['text', 'brandSoft'],
+  ['text', 'dangerSoft'],
+  ['textMuted', 'dangerSoft'],
 ];
 
 describe.each([
@@ -35,7 +44,10 @@ describe.each([
   });
 
   // WCAG 1.4.11: the outline is what shows where a field is.
-  it.each(['surface', 'background'] as const)('an input outline is visible on %s', (behind) => {
-    expect(contrast(colors.inputBorder, colors[behind])).toBeGreaterThanOrEqual(3);
-  });
+  it.each(['surface', 'background', 'dangerSoft'] as const)(
+    'an input outline is visible on %s',
+    (behind) => {
+      expect(contrast(colors.inputBorder, colors[behind])).toBeGreaterThanOrEqual(3);
+    },
+  );
 });

@@ -26,7 +26,7 @@ export function AddressActions({ context }: { context: OrderContext }) {
           <ChangeButton label="Address is fine" context={context} change={acceptAddress(order)} />
         </>
       )}
-      <Button label="Change address" variant="secondary" onPress={change} />
+      <Button label="Change address" variant="quiet" onPress={change} />
     </>
   );
 }

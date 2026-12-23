@@ -37,6 +37,30 @@ describe('account', () => {
     expect(asked).toEqual({ storeId: 's2' });
   });
 
+  it('asks once when a store is pressed again while it is being switched to', async () => {
+    let asked = 0;
+    let answer = () => {};
+    const held = new Promise<void>((resolve) => (answer = resolve));
+    server.use(
+      get('/api/me', reply(me)),
+      post('/api/stores/switch', async () => {
+        asked += 1;
+        await held;
+        return HttpResponse.json({ ok: true });
+      }),
+    );
+    await openApp('/account');
+    const other = () => screen.getByRole('button', { name: 'Second Shop' });
+
+    await fireEvent.press(await screen.findByRole('button', { name: 'Second Shop' }));
+    await waitFor(() => expect(other()).toBeBusy());
+    await fireEvent.press(other());
+    answer();
+    await waitFor(() => expect(other()).not.toBeBusy());
+
+    expect(asked).toBe(1);
+  });
+
   it('keeps the old store open and says why when switching is refused', async () => {
     server.use(
       get('/api/me', reply(me)),

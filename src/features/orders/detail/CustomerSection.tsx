@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 
-import { Button } from '@/shared/ui';
+import { Button, ButtonRow } from '@/shared/ui';
 
 import { callUrl, openLink, whatsAppUrl } from './contact';
 import type { OrderDetail } from './schemas';
@@ -9,12 +9,22 @@ import { Line, Section } from './Section';
 function Contact({ phone, country }: { phone: string; country?: string | null }) {
   const whatsApp = whatsAppUrl(phone, country);
   return (
-    <>
-      <Button label="Call" variant="secondary" onPress={() => openLink(callUrl(phone))} />
+    <ButtonRow>
+      <Button
+        label="Call"
+        icon="call-outline"
+        variant="secondary"
+        onPress={() => openLink(callUrl(phone))}
+      />
       {whatsApp ? (
-        <Button label="WhatsApp" variant="secondary" onPress={() => openLink(whatsApp)} />
+        <Button
+          label="WhatsApp"
+          icon="logo-whatsapp"
+          variant="secondary"
+          onPress={() => openLink(whatsApp)}
+        />
       ) : null}
-    </>
+    </ButtonRow>
   );
 }
 
