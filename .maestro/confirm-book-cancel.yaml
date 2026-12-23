@@ -1,0 +1,87 @@
+# One order's whole way: confirmed, booked with a courier, then cancelled with its parcel.
+appId: com.marginkite.app
+---
+- runFlow: shared/log-in.yaml
+- tapOn:
+    id: tab-orders
+- extendedWaitUntil:
+    visible: '.*#1042.*'
+    timeout: 20000
+- takeScreenshot: ${SCHEME}-orders
+- tapOn: '.*#1042.*'
+- extendedWaitUntil:
+    visible: To confirm · placed.*
+    timeout: 20000
+- takeScreenshot: ${SCHEME}-order
+- scrollUntilVisible:
+    element:
+      text: Confirm order
+      enabled: true
+- tapOn: Confirm order
+- extendedWaitUntil:
+    visible: '#1042 is confirmed.'
+    timeout: 20000
+- takeScreenshot: ${SCHEME}-order-confirmed
+- scrollUntilVisible:
+    element: Book courier
+- tapOn: Book courier
+- extendedWaitUntil:
+    visible:
+      id: screen-title-book courier
+    timeout: 20000
+- takeScreenshot: ${SCHEME}-book
+- scrollUntilVisible:
+    element: Book with PostEx
+    centerElement: true
+    timeout: 60000
+- takeScreenshot: ${SCHEME}-book-end
+- tapOn:
+    text: Book with PostEx
+    enabled: true
+- extendedWaitUntil:
+    visible: Book now
+    timeout: 20000
+- takeScreenshot: ${SCHEME}-book-question
+- runFlow:
+    file: shared/agree.yaml
+    env:
+      YES: Book now
+      NO: Cancel
+- extendedWaitUntil:
+    visible: 'Booked with PostEx: PX-1042, collecting Rs 4,500\.'
+    timeout: 20000
+- takeScreenshot: ${SCHEME}-order-booked
+- scrollUntilVisible:
+    element:
+      text: Cancel order
+      enabled: true
+    centerElement: true
+    timeout: 60000
+- takeScreenshot: ${SCHEME}-order-end
+- tapOn: Cancel order
+- extendedWaitUntil:
+    visible: Why is it cancelled\?
+    timeout: 20000
+- takeScreenshot: ${SCHEME}-cancel
+- scrollUntilVisible:
+    element: 'Cancel #1042'
+    centerElement: true
+    timeout: 60000
+- tapOn:
+    text: 'Cancel #1042'
+    enabled: true
+- extendedWaitUntil:
+    visible: Keep order
+    timeout: 20000
+- takeScreenshot: ${SCHEME}-cancel-question
+- runFlow:
+    file: shared/agree.yaml
+    env:
+      YES: Cancel order
+      NO: Keep order
+- extendedWaitUntil:
+    visible: PostEx PX-1042 cancelled\. Shopify order cancelled\.
+    timeout: 20000
+- takeScreenshot: ${SCHEME}-order-cancelled
+- scrollUntilVisible:
+    element: Cancelled · placed.*

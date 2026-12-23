@@ -63,7 +63,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  label: { fontSize: fontSize.body, fontWeight: '600' },
+  label: { fontSize: fontSize.body, fontWeight: '600', textAlign: 'center' },
   pressed: { opacity: 0.8 },
   inactive: { opacity: 0.5 },
 });

@@ -10,7 +10,9 @@ on:
       - .github/workflows/ios.yml
       - .github/actions/**
       - .maestro/**
+      - e2e/**
       - app.json
+      - app.config.ts
       - package.json
   workflow_dispatch:
 
@@ -23,8 +25,9 @@ concurrency:
 
 jobs:
   ios:
+    # Older machines have no Xcode that can build this Expo version (26.3 is too old).
     runs-on: macos-26
-    timeout-minutes: 60
+    timeout-minutes: 90
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -33,14 +36,26 @@ jobs:
           cache: npm
       - uses: ./.github/actions/install-maestro
       - run: npm ci --no-audit --no-fund
+      # The built app talks to a fake server on this machine, never to a real store.
+      - run: cp e2e/app.env .env
       - run: npx expo prebuild --platform ios
+      # Signed for this machine only, which needs no account. Unsigned, the app may not use the keychain.
       - name: Build for the simulator
         run: |
           set -o pipefail
           xcodebuild -workspace ios/MarginKite.xcworkspace -scheme MarginKite -configuration Release \
             -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -derivedDataPath build \
-            CODE_SIGNING_ALLOWED=NO -quiet
+            CODE_SIGN_IDENTITY=- -quiet
+          # Otherwise the tests would talk to the real server.
+          grep -c localhost:4010 build/Build/Products/Release-iphonesimulator/MarginKite.app/main.jsbundle
+      - name: Start the fake server
+        run: |
+          npm run e2e:server > fake-server.log 2>&1 &
+          curl --silent --output /dev/null --retry 10 --retry-delay 1 --retry-connrefused http://127.0.0.1:4010
       - name: End-to-end tests
+        env:
+          # Five minutes, in milliseconds: these machines can be slow to start the test tool.
+          MAESTRO_DRIVER_STARTUP_TIMEOUT: 300000
         run: |
           device=$(xcrun simctl list devices available -j | node -e '
             const list = JSON.parse(require("fs").readFileSync(0, "utf8")).devices;
@@ -63,5 +78,7 @@ jobs:
         if: failure()
         with:
           name: ios-e2e-report
-          path: e2e-output
+          path: |
+            e2e-output
+            fake-server.log
           include-hidden-files: true

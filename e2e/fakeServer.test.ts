@@ -1,0 +1,95 @@
+import { loginReply, meReply, okReply } from '@/features/auth/schemas';
+import { dashboardReply, taskCountsReply } from '@/features/home/schemas';
+import { detailReply } from '@/features/orders/detail/schemas';
+import { ordersReply } from '@/features/orders/schemas';
+
+import { type Call, createFakeServer } from './fakeServer';
+
+const query = new URLSearchParams();
+
+const booking = (invoicePayment: number) => ({
+  courier: 'postex',
+  cityName: 'Lahore',
+  invoicePayment,
+});
+
+/** A fake server and a person logged in to it. */
+function loggedIn() {
+  const answer = createFakeServer();
+  const password = 'right-password';
+  const login = answer({
+    method: 'POST',
+    path: '/auth/login',
+    query,
+    marked: true,
+    body: { password },
+  });
+  const { token } = loginReply.parse(login.body);
+  const call = (method: string, path: string, body?: Call['body']) =>
+    answer({ method, path, query, token, marked: true, body });
+  const order = (id: string) => detailReply.parse(call('GET', `/api/ops/orders/${id}`).body);
+  return { call, order };
+}
+
+describe('the fake server of the device tests', () => {
+  it('answers every screen the way the app reads it', () => {
+    const { call } = loggedIn();
+
+    expect(() => meReply.parse(call('GET', '/api/me').body)).not.toThrow();
+    expect(() => dashboardReply.parse(call('GET', '/api/dashboard').body)).not.toThrow();
+    expect(() => okReply.parse(call('POST', '/auth/logout').body)).not.toThrow();
+    const list = call('GET', '/api/ops/orders').body;
+    expect(taskCountsReply.parse(list).counts).toEqual({ to_confirm: 2, to_book: 1, flagged: 1 });
+    for (const { gid } of ordersReply.parse(list).rows) {
+      const one = call('GET', `/api/ops/orders/${gid.split('/').pop()}`);
+      expect(() => detailReply.parse(one.body)).not.toThrow();
+    }
+  });
+
+  it('lets nobody in without the password, a session or the mark of the app', () => {
+    const answer = createFakeServer();
+    const login = { method: 'POST', path: '/auth/login', query, body: { password: 'wrong' } };
+
+    expect(answer({ ...login, marked: true }).status).toBe(401);
+    expect(answer(login).status).toBe(403);
+    expect(answer({ method: 'GET', path: '/api/me', query }).status).toBe(401);
+  });
+
+  it('takes an order from confirmed to booked to cancelled', () => {
+    const { call, order } = loggedIn();
+
+    call('POST', '/api/ops/orders/1042/confirm', { on: true });
+    expect(order('1042')).toMatchObject({ stage: 'to_book', confirmed: true });
+    call('POST', '/api/ops/orders/1042/book', booking(4500));
+    expect(order('1042')).toMatchObject({ stage: 'in_transit', tracking: 'PX-1042' });
+    expect(
+      call('POST', '/api/ops/orders/1042/cancel', { parcels: ['PX-1042'] }).body,
+    ).toMatchObject({
+      results: ['PostEx PX-1042 cancelled', 'Shopify order cancelled'],
+    });
+    expect(order('1042')).toMatchObject({ stage: 'cancelled', toCancel: [] });
+  });
+
+  it('refuses the booking of one order and leaves it as it was', () => {
+    const { call, order } = loggedIn();
+
+    expect(call('POST', '/api/ops/orders/1041/book', booking(1200)).status).toBe(500);
+    expect(order('1041').stage).toBe('to_book');
+  });
+
+  it("refuses a wrong amount to collect and parcels that are not the order's", () => {
+    const { call } = loggedIn();
+
+    expect(call('POST', '/api/ops/orders/1042/book', booking(1)).status).toBe(400);
+    expect(call('POST', '/api/ops/orders/1042/cancel', { parcels: ['PX-9'] }).status).toBe(400);
+  });
+
+  it('starts again with the same orders at every login', () => {
+    const { call } = loggedIn();
+    call('POST', '/api/ops/orders/1042/confirm', { on: true });
+    call('POST', '/auth/login', { password: 'right-password' });
+
+    const { rows } = ordersReply.parse(call('GET', '/api/ops/orders').body);
+    expect(rows[0]).toMatchObject({ name: '#1042', stage: 'to_confirm' });
+  });
+});

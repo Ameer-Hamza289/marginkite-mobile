@@ -90,6 +90,6 @@ export function OrderList({ rows, currency, timezone, refreshing, onRefresh }: P
 
 const styles = StyleSheet.create({
   fill: { flex: 1 },
-  search: { paddingHorizontal: spacing.lg, paddingBottom: spacing.sm },
+  search: { paddingHorizontal: spacing.lg, paddingVertical: spacing.sm },
   list: { padding: spacing.lg, gap: spacing.md },
 });

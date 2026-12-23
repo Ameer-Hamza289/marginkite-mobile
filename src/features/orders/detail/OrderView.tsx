@@ -5,7 +5,6 @@ import { StoreGate } from '@/features/auth';
 import { EmptyState, ErrorState, LoadingState, Screen } from '@/shared/ui';
 
 import { Outdated } from '../Outdated';
-import { OutcomeNotice } from './actions/OutcomeNotice';
 import type { OrderDetail } from './schemas';
 import { useOrder } from './useOrder';
 
@@ -51,7 +50,6 @@ function Loaded({ store, id, children }: { store: Store; id: string; children: R
   return (
     <>
       <Outdated error={error} timezone={timezone} />
-      <OutcomeNotice storeId={store.id} id={id} />
       {children({ ...context, ready, refreshing, onRefresh })}
     </>
   );

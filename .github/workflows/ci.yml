@@ -53,10 +53,21 @@ jobs:
       - uses: ./.github/actions/install-maestro
       - uses: gradle/actions/setup-gradle@v6
       - run: npm ci --no-audit --no-fund
+      # The built app talks to a fake server on this machine, never to a real store.
+      - run: cp e2e/app.env .env
       - run: npx expo prebuild --platform android
+      # Android refuses unencrypted calls, also to this machine. Only the tested build allows them.
+      - name: Allow calls to the fake server
+        run: |
+          manifest=android/app/src/main/AndroidManifest.xml
+          sed -i 's/<application /<application android:usesCleartextTraffic="true" /' "$manifest"
+          grep -q usesCleartextTraffic "$manifest"
       - name: Build the app
         working-directory: android
         run: ./gradlew assembleRelease -PreactNativeArchitectures=x86_64
+      # Otherwise the tests would talk to the real server.
+      - name: Check that the app calls the fake server
+        run: unzip -p android/app/build/outputs/apk/release/app-release.apk assets/index.android.bundle | grep -c localhost:4010
       # The emulator's system image does not fit beside the build tools the runner ships with. The app is
       # already built, so the native toolkit and other unused tool sets can go.
       - name: Free disk space for the emulator
@@ -69,6 +80,12 @@ jobs:
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
+      - name: Start the fake server
+        run: |
+          npm run e2e:server > fake-server.log 2>&1 &
+          curl --silent --output /dev/null --retry 10 --retry-delay 1 --retry-connrefused http://127.0.0.1:4010
+      # Pop-ups about other apps, such as a slow launcher, would cover MarginKite. If MarginKite itself
+      # stops, the tests still fail, as the screen they wait for does not come.
       - name: End-to-end tests
         uses: reactivecircus/android-emulator-runner@v2
         with:
@@ -76,10 +93,15 @@ jobs:
           arch: x86_64
           target: google_apis
           script: |
+            adb shell settings put global hide_error_dialogs 1
             adb install android/app/build/outputs/apk/release/app-release.apk
+            adb reverse tcp:4010 tcp:4010
             maestro test --test-output-dir e2e-output -e SCHEME=light .maestro
             adb shell cmd uimode night yes
             maestro test --test-output-dir e2e-output -e SCHEME=dark .maestro
+            adb shell cmd uimode night no
+            adb shell settings put system font_scale 2.0
+            maestro test --test-output-dir e2e-output -e SCHEME=large-text .maestro
       - uses: actions/upload-artifact@v7
         if: success()
         with:
@@ -90,5 +112,7 @@ jobs:
         if: failure()
         with:
           name: android-e2e-report
-          path: e2e-output
+          path: |
+            e2e-output
+            fake-server.log
           include-hidden-files: true

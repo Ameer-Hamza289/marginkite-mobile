@@ -1,0 +1,175 @@
+import { booked, cancelled, confirmed, type FakeOrder, freshOrders } from './orders.ts';
+
+export type Call = {
+  method: string;
+  path: string;
+  query: URLSearchParams;
+  /** The token the app sent, if any. */
+  token?: string;
+  /** Whether the app marked the call as its own, which the real server demands of every change. */
+  marked?: boolean;
+  body?: Record<string, unknown>;
+};
+export type Answer = { status: number; body: unknown };
+
+const ok = (body: unknown): Answer => ({ status: 200, body });
+const refused = (status: number, error: string): Answer => ({ status, body: { error } });
+
+const TOKEN = 'e2e-session';
+const storeId = 's1';
+const live = { status: 'live' };
+const cities = ['Karachi', 'Lahore', 'Lala Musa', 'Multan', 'Rawalpindi'];
+
+const me = {
+  user: { id: 'u1', email: 'sana@example.com', name: 'Sana Iqbal' },
+  stores: [
+    { id: storeId, name: 'Pearl House', role: 'owner' },
+    { id: 's2', name: 'Second Shop', role: 'staff' },
+  ],
+  store: {
+    id: storeId,
+    name: 'Pearl House',
+    role: 'owner',
+    currency: 'PKR',
+    timezone: 'Asia/Karachi',
+  },
+};
+
+function rowOf({ id, order, stage, flags, tracking, followup, px }: FakeOrder) {
+  return {
+    gid: `gid://shopify/Order/${id}`,
+    name: order.name,
+    createdAt: order.createdAt,
+    customer: order.address.name,
+    city: order.address.city,
+    phone: order.address.phone,
+    total: order.total,
+    payment: 'COD',
+    items: order.lines.map(({ qty, title }) => `${qty}× ${title}`).join(', '),
+    stage,
+    flags,
+    tracking,
+    followup,
+    px,
+  };
+}
+
+function listOf(orders: FakeOrder[]) {
+  const inStage = (stage: string) => orders.filter((order) => order.stage === stage).length;
+  return {
+    storeId,
+    generatedAt: new Date().toISOString(),
+    rows: orders.map(rowOf),
+    counts: {
+      to_confirm: inStage('to_confirm'),
+      to_book: inStage('to_book'),
+      flagged: orders.filter(({ flags }) => flags.length > 0).length,
+    },
+  };
+}
+
+const dashboard = (query: URLSearchParams) => ({
+  storeId,
+  from: query.get('from'),
+  to: query.get('to'),
+  generatedAt: new Date().toISOString(),
+  connections: { shopify: live, meta: live, postex: live },
+  kpis: { orders: 12, revenue: 45600, spend: 3000, returnRate: 0.125 },
+});
+
+/** What an action answers, and the order as it is afterwards. */
+type Done = { answer: Answer; becomes?: FakeOrder };
+type Action = (order: FakeOrder, body: Record<string, unknown>) => Done;
+
+const actions: Record<string, Action> = {
+  confirm: (order, { on }) => ({
+    answer: ok({ ok: true }),
+    becomes: on ? confirmed(order) : { ...order, confirmed: false, stage: 'to_confirm' },
+  }),
+  book: (order, { courier, cityName, invoicePayment }) => {
+    const isRight =
+      courier === 'postex' &&
+      cities.includes(String(cityName)) &&
+      invoicePayment === order.order.outstanding;
+    if (!isRight) return { answer: refused(400, 'The app sent a wrong booking.') };
+    // The real server answers 500 when a courier refuses, as it does for a failure halfway.
+    if (order.refusesBooking) return { answer: refused(500, 'PostEx: Invalid pickup address') };
+    const tracking = `PX-${order.id}`;
+    return {
+      answer: ok({ tracking, courierName: 'PostEx', fulfilled: true, fulfillError: null }),
+      becomes: booked(order, tracking),
+    };
+  },
+  cancel: (order, { parcels }) => {
+    const expected = (order.toCancel ?? []).map(({ tracking }) => tracking);
+    if (String(parcels) !== String(expected)) {
+      return { answer: refused(400, 'The app named the wrong parcels.') };
+    }
+    const results = [
+      ...expected.map((tracking) => `PostEx ${tracking} cancelled`),
+      'Shopify order cancelled',
+    ];
+    return { answer: ok({ results, pending: false }), becomes: cancelled(order) };
+  },
+  reattempt: (order) => ({
+    answer: ok({ tracking: order.tracking, warning: null }),
+    becomes: order.attempt
+      ? {
+          ...order,
+          attempt: {
+            ...order.attempt,
+            open: false,
+            canAdvise: false,
+            advice: { at: new Date().toISOString() },
+          },
+        }
+      : undefined,
+  }),
+};
+
+/**
+ * Stands in for the MarginKite server while the built app is tested on a device. It keeps orders in memory
+ * and has nothing behind it: no store, no courier. Logging in starts again with the same orders.
+ */
+export function createFakeServer() {
+  let orders = freshOrders();
+
+  function logIn(body: Call['body']): Answer {
+    if (body?.password !== 'right-password') return refused(401, 'Wrong email or password.');
+    orders = freshOrders();
+    return ok({ token: TOKEN });
+  }
+
+  function change(id: string, name: string, body: Call['body']): Answer {
+    const order = orders.find((candidate) => candidate.id === id);
+    const action = actions[name];
+    if (!order || !action) return refused(404, `The fake server cannot do "${name}" to ${id}.`);
+    const { answer, becomes } = action(order, body ?? {});
+    if (becomes) orders = orders.map((candidate) => (candidate === order ? becomes : candidate));
+    return answer;
+  }
+
+  function read(path: string, query: URLSearchParams): Answer {
+    const search = (query.get('q') ?? '').toLowerCase();
+    if (path === '/api/me') return ok(me);
+    if (path === '/api/dashboard') return ok(dashboard(query));
+    if (path === '/api/ops/orders') return ok(listOf(orders));
+    if (path === '/api/ops/service')
+      return ok({ autoBook: false, settings: { notifyCustomer: false } });
+    if (path === '/api/couriers/postex/cities')
+      return ok(cities.filter((city) => city.toLowerCase().includes(search)));
+    const order = orders.find(({ id }) => path === `/api/ops/orders/${id}`);
+    return order ? ok({ storeId, ...order }) : refused(404, `The fake server has no ${path}.`);
+  }
+
+  return function answer({ method, path, query, token, marked, body }: Call): Answer {
+    if (method === 'POST' && !marked)
+      return refused(403, 'The call does not say it is from the app.');
+    if (path === '/auth/login') return logIn(body);
+    if (token !== TOKEN) return refused(401, 'Please log in.');
+    if (path === '/auth/logout') return ok({ ok: true });
+    const [, id, name] = path.match(/^\/api\/ops\/orders\/(\d+)\/([a-z-]+)$/) ?? [];
+    if (method === 'POST' && id && name) return change(id, name, body);
+    return method === 'GET' ? read(path, query) : refused(404, `The fake server has no ${path}.`);
+  };
+}

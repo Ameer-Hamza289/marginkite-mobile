@@ -1,0 +1,26 @@
+# Opens the app afresh and logs in, which also resets the fake server's orders.
+appId: com.marginkite.app
+---
+- runFlow: start-fresh.yaml
+- tapOn:
+    id: email
+- inputText: sana@example.com
+- tapOn:
+    id: password
+- inputText: right-password
+- tapOn:
+    id: log-in
+# iOS may offer to save the password, at once or a minute later, and that covers the app.
+# Opening the app again takes the offer away. The person stays logged in.
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - extendedWaitUntil:
+          visible: Home|Save Password\?
+          timeout: 60000
+      - launchApp
+- extendedWaitUntil:
+    visible:
+      id: screen-title-home
+    timeout: 60000

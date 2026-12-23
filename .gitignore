@@ -16,3 +16,4 @@ google-services.json
 GoogleService-Info.plist
 .DS_Store
 e2e-output/
+fake-server.log

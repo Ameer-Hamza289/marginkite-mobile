@@ -1,0 +1,93 @@
+# What happens when a booking may or may not have gone through, and when the rider could not deliver.
+appId: com.marginkite.app
+---
+- runFlow: shared/log-in.yaml
+- scrollUntilVisible:
+    element: 'Ready to book: 1'
+    centerElement: true
+- tapOn: 'Ready to book: 1'
+- extendedWaitUntil:
+    visible: '.*#1041.*'
+    timeout: 20000
+- tapOn: '.*#1041.*'
+- scrollUntilVisible:
+    element: Book courier
+- tapOn: Book courier
+- scrollUntilVisible:
+    element: Book with PostEx
+    centerElement: true
+    timeout: 60000
+- tapOn:
+    text: Book with PostEx
+    enabled: true
+- extendedWaitUntil:
+    visible: Book now
+    timeout: 20000
+- runFlow:
+    file: shared/agree.yaml
+    env:
+      YES: Book now
+      NO: Cancel
+- extendedWaitUntil:
+    visible: Check this order
+    timeout: 20000
+- assertVisible: .*Invalid pickup address\. A parcel may still have been booked.*
+- takeScreenshot: ${SCHEME}-booking-unclear
+# Booking again repeats the warning in the question.
+- scrollUntilVisible:
+    element: Book courier
+    centerElement: true
+- tapOn: Book courier
+- scrollUntilVisible:
+    element:
+      text: Book with PostEx
+      enabled: true
+    centerElement: true
+    timeout: 60000
+- tapOn: Book with PostEx
+- extendedWaitUntil:
+    visible: First check the last change.*
+    timeout: 20000
+- takeScreenshot: ${SCHEME}-book-again-question
+- runFlow: shared/log-in.yaml
+- scrollUntilVisible:
+    element: 'Needs attention: 1'
+    centerElement: true
+- tapOn: 'Needs attention: 1'
+- extendedWaitUntil:
+    visible: '.*#1040.*'
+    timeout: 20000
+- tapOn: '.*#1040.*'
+- scrollUntilVisible:
+    element: The rider could not deliver
+- takeScreenshot: ${SCHEME}-failed-delivery
+- scrollUntilVisible:
+    element: Ask to deliver again
+    centerElement: true
+- tapOn: Ask to deliver again
+- scrollUntilVisible:
+    element:
+      text: Send request
+      enabled: true
+- takeScreenshot: ${SCHEME}-deliver-again
+- tapOn:
+    text: Send request
+    enabled: true
+- extendedWaitUntil:
+    visible: "Deliver #1040 again\\?"
+    timeout: 20000
+- runFlow:
+    file: shared/agree.yaml
+    env:
+      YES: Send request
+      NO: Cancel
+- extendedWaitUntil:
+    visible: PostEx was asked to deliver PX-1040 again.
+    timeout: 20000
+- scrollUntilVisible:
+    element: Courier scans
+    timeout: 60000
+- tapOn: Courier scans
+- scrollUntilVisible:
+    element: Arrived at Multan
+- takeScreenshot: ${SCHEME}-tracking

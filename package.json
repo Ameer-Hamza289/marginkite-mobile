@@ -46,6 +46,7 @@
     "ios": "expo run:ios",
     "test": "jest",
     "test:ci": "jest --ci --coverage",
+    "e2e:server": "node e2e/start.ts",
     "typecheck": "tsc --noEmit",
     "lint": "eslint . --max-warnings 0",
     "format": "prettier --write .",

@@ -15,16 +15,22 @@ import { orderActionsApi } from './api';
 import { approve } from './approve';
 import type { Change } from './changes';
 import { notDone, type Outcome, outcomeOfFailure } from './outcome';
-import { useReportOutcome } from './useOutcome';
+import { useLastOutcome, useReportOutcome } from './useOutcome';
 import { type Facts, whatChanged } from './whatChanged';
 
 const changeKey = (storeId: string, id: string) => ['order-change', storeId, id];
 
-/** Whether the person agrees, asking only when there is something to say. */
-async function isApproved({ question, alwaysAsk, warning }: Change, token: string) {
+/**
+ * Whether the person agrees, asking only when there is something to say. A last change that still has to
+ * be checked is repeated here: its notice may be out of sight, and this is where a second parcel starts.
+ */
+async function isApproved(change: Change, token: string, last: Outcome | null) {
+  const { question, alwaysAsk, warning } = change;
   const alsoSay = await warning?.(token);
-  if (!alwaysAsk && !alsoSay) return true;
-  return approve({ ...question, text: [question.text, alsoSay].filter(Boolean).join('\n\n') });
+  const toCheck = last?.result === 'check' ? `First check the last change. ${last.text}` : null;
+  if (!alwaysAsk && !alsoSay && !toCheck) return true;
+  const text = [toCheck, question.text, alsoSay].filter(Boolean).join('\n\n');
+  return approve({ ...question, text });
 }
 
 /** Reads the order again; an outcome means it is not safe to go on. */
@@ -70,6 +76,7 @@ export function useOrderChange({ storeId, id, order, ready }: OrderContext) {
   const mutationKey = changeKey(storeId, id);
   const running = useIsChanging(storeId, id);
   const report = useReportOutcome(storeId, id);
+  const { outcome: lastOutcome } = useLastOutcome(storeId, id);
 
   const mutation = useMutation({
     mutationKey,
@@ -78,7 +85,7 @@ export function useOrderChange({ storeId, id, order, ready }: OrderContext) {
       if (outcome) report(outcome);
     },
     mutationFn: async (change: Change): Promise<Outcome | null> => {
-      if (!(await isApproved(change, token))) return null;
+      if (!(await isApproved(change, token, lastOutcome))) return null;
       const readAgain = () =>
         queryClient.fetchQuery({
           queryKey: orderKey(storeId, id),

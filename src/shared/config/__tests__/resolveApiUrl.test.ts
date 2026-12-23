@@ -14,7 +14,14 @@ describe('resolveApiUrl', () => {
     expect(() => resolveApiUrl(raw)).toThrow('https://');
   });
 
-  it('refuses plain http, which would send the password unencrypted', () => {
-    expect(() => resolveApiUrl('http://x.test')).toThrow('must be https://');
+  it.each(['http://x.test', 'http://localhost.x.test', 'http://localhost:80@x.test'])(
+    'refuses "%s", which would send the password unencrypted',
+    (raw) => {
+      expect(() => resolveApiUrl(raw)).toThrow('must be https://');
+    },
+  );
+
+  it('takes plain http for a server on the device itself, as the device tests use', () => {
+    expect(resolveApiUrl('http://localhost:4010')).toBe('http://localhost:4010');
   });
 });

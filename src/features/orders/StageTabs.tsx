@@ -58,7 +58,7 @@ export function StageTabs({ rows, selected, onSelect }: Props) {
 }
 
 const styles = StyleSheet.create({
-  // Without this a horizontal list takes half the screen's height.
-  strip: { flexGrow: 0 },
+  // Without these a horizontal list takes half the screen's height, or is cut off at a large font size.
+  strip: { flexGrow: 0, flexShrink: 0 },
   tabs: { paddingHorizontal: spacing.lg, gap: spacing.sm },
 });

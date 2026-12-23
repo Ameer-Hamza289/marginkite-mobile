@@ -18,6 +18,7 @@ export function LoginScreen() {
       <ScrollView contentContainerStyle={styles.form} keyboardShouldPersistTaps="handled">
         <TextField
           label="Email"
+          testID="email"
           value={form.email}
           onChangeText={form.setEmail}
           autoCapitalize="none"
@@ -31,6 +32,7 @@ export function LoginScreen() {
         <TextField
           ref={password}
           label="Password"
+          testID="password"
           value={form.password}
           onChangeText={form.setPassword}
           autoCapitalize="none"
