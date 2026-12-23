@@ -42,5 +42,5 @@ export function Stat({ label, value, large }: Props) {
 }
 
 const styles = StyleSheet.create({
-  stat: { flexGrow: 1, gap: spacing.xs / 2 },
+  stat: { flexGrow: 1, flexShrink: 1, gap: spacing.xs / 2 },
 });

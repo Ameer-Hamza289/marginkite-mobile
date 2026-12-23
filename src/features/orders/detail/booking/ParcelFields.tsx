@@ -63,5 +63,5 @@ export function ParcelFields({ fields, problems, onChange }: Props) {
 const styles = StyleSheet.create({
   // Wraps at a large font size.
   line: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.md },
-  cell: { flexGrow: 1 },
+  cell: { flexGrow: 1, flexShrink: 1 },
 });

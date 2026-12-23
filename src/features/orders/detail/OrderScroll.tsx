@@ -3,7 +3,6 @@ import { RefreshControl, ScrollView, StyleSheet } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { spacing, useColors } from '@/shared/theme';
-import { KeyboardSpace } from '@/shared/ui';
 
 import { OutcomeNotice } from './actions/OutcomeNotice';
 import { useLastOutcome } from './actions/useOutcome';
@@ -33,7 +32,7 @@ export function OrderScroll({ context, showsDone, footer, children }: Props) {
   }, [reportedAt]);
 
   return (
-    <KeyboardSpace>
+    <>
       <ScrollView
         ref={body}
         contentContainerStyle={[styles.content, { paddingBottom: spacing.lg + bottom }]}
@@ -52,7 +51,7 @@ export function OrderScroll({ context, showsDone, footer, children }: Props) {
         {children}
       </ScrollView>
       {footer}
-    </KeyboardSpace>
+    </>
   );
 }
 
