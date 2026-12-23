@@ -40,7 +40,8 @@ disable a rule to get past it; split the code.
 
 ## Money and orders
 
-A reply with status 500, or no reply, does not mean a change failed. Never retry a change automatically. The spec
+A reply with status 500, or no reply, does not mean a change failed. Never retry a change automatically; logging out is the
+one exception, as doing it twice is harmless. The spec
 section "Talking to the server" is binding.
 
 ## Before saying a task is done

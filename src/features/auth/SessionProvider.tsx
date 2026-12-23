@@ -3,7 +3,8 @@ import { createContext, type ReactNode, useContext, useEffect, useMemo } from 'r
 
 import { createQueryClient } from '@/shared/api';
 
-import { authApi } from './api';
+import { endSession, finishLogouts } from './endSession';
+import { useFinishLogouts } from './useFinishLogouts';
 import { type SessionState, useSessionState } from './useSessionState';
 
 type Session = {
@@ -22,6 +23,7 @@ export function useSession(): Session {
 
 export function SessionProvider({ children }: { children: ReactNode }) {
   const { state, start, end } = useSessionState();
+  useFinishLogouts();
   const token = state.status === 'signedIn' ? state.token : null;
 
   // Each session gets its own cache, so nothing one person loaded can be shown to the next. A 401
@@ -38,10 +40,14 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   const session = useMemo<Session>(
     () => ({
       state,
-      signIn: start,
+      signIn: async (newToken) => {
+        await start(newToken);
+        // The server was just reached, so this is a good moment.
+        void finishLogouts();
+      },
       signOut: () => {
         // The phone forgets the session at once; the server is told without making anyone wait.
-        if (token && end(token)) void authApi.logOut(token).catch(() => {});
+        if (token && end(token)) endSession(token);
       },
     }),
     [state, token, start, end],
