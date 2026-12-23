@@ -1,10 +1,16 @@
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import { StyleSheet, View } from 'react-native';
+import { Platform, StyleSheet, View } from 'react-native';
 
 import { SessionProvider, useSession } from '@/features/auth';
 import { useColors } from '@/shared/theme';
 import { LoadingState } from '@/shared/ui';
+
+/**
+ * A light clock on the login screen's dark colour. An iPhone takes this from the route and ignores the
+ * `StatusBar` component, which the login screen has for Android.
+ */
+const loginOptions = Platform.OS === 'ios' ? { statusBarStyle: 'light' as const } : undefined;
 
 /** Follows the opening picture, on the same colour, until the saved login is read. */
 function Starting() {
@@ -34,7 +40,7 @@ function Navigator() {
         <Stack.Screen name="order/[id]/reattempt" />
       </Stack.Protected>
       <Stack.Protected guard={!signedIn}>
-        <Stack.Screen name="login" />
+        <Stack.Screen name="login" options={loginOptions} />
       </Stack.Protected>
     </Stack>
   );
