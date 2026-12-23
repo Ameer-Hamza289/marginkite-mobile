@@ -50,6 +50,8 @@ export type Booking = Parcel & {
   cityConfirmed: true;
   /** What the rider collects. */
   invoicePayment: number;
+  /** The unclear try the person was told about. The server does not book over one they have not seen. */
+  afterUnclear?: string;
 };
 export type Advance = { amount: number; method: string };
 export type NewAddress = { address1: string; address2: string; city: string };

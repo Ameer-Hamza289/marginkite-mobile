@@ -4,8 +4,8 @@ import type { OrderDetail } from '@/features/orders/detail/schemas';
 export type FakeOrder = OrderDetail & {
   id: string;
   followup: object | null;
-  /** The courier turns the booking down. */
-  refusesBooking?: boolean;
+  /** The courier does not answer when asked for a parcel. */
+  losesBooking?: boolean;
 };
 
 type Person = { name: string; phone: string; address1: string; city: string };
@@ -147,7 +147,7 @@ export function freshOrders(): FakeOrder[] {
   const bilal = person('Bilal Ahmed', 'House 7, Block 5, Clifton', 'Karachi');
   return [
     newOrder('1042', person('Ayesha Khan', 'House 12, Model Town', 'Lahore'), 'Pearl Watch', 4500),
-    { ...confirmed(newOrder('1041', bilal, 'Leather Strap', 1200)), refusesBooking: true },
+    { ...confirmed(newOrder('1041', bilal, 'Leather Strap', 1200)), losesBooking: true },
     notDelivered(booked(confirmed(newOrder('1040', sana, 'Pearl Earrings', 2300)), 'PX-1040')),
     newOrder('1039', hina, 'Rose Bracelet', 3100),
   ];

@@ -86,14 +86,18 @@ const actions: Record<string, Action> = {
     answer: ok({ ok: true }),
     becomes: on ? confirmed(order) : { ...order, confirmed: false, stage: 'to_confirm' },
   }),
-  book: (order, { courier, cityName, invoicePayment }) => {
+  book: (order, { courier, cityName, invoicePayment, afterUnclear }) => {
     const isRight =
+      afterUnclear === order.unclearBooking?.at &&
       courier === 'postex' &&
       cities.includes(String(cityName)) &&
       invoicePayment === order.order.outstanding;
     if (!isRight) return { answer: refused(400, 'The app sent a wrong booking.') };
-    // The real server answers 500 when a courier refuses, as it does for a failure halfway.
-    if (order.refusesBooking) return { answer: refused(500, 'PostEx: Invalid pickup address') };
+    if (order.losesBooking) {
+      const reason = 'PostEx did not answer';
+      const unclearBooking = { at: new Date().toISOString(), courierName: 'PostEx', reason };
+      return { answer: refused(500, reason), becomes: { ...order, unclearBooking } };
+    }
     const tracking = `PX-${order.id}`;
     return {
       answer: ok({ tracking, courierName: 'PostEx', fulfilled: true, fulfillError: null }),
