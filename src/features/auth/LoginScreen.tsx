@@ -23,6 +23,8 @@ export function LoginScreen() {
           onChangeText={form.setEmail}
           autoCapitalize="none"
           autoComplete="email"
+          autoCorrect={false}
+          spellCheck={false}
           keyboardType="email-address"
           returnKeyType="next"
           onSubmitEditing={() => password.current?.focus()}
