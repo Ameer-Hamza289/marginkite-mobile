@@ -1,4 +1,11 @@
-import { booked, cancelled, confirmed, type FakeOrder, freshOrders } from './orders.ts';
+import {
+  booked,
+  cancelled,
+  confirmed,
+  type FakeOrder,
+  freshOrders,
+  withoutParcel,
+} from './orders.ts';
 
 export type Call = {
   method: string;
@@ -111,6 +118,10 @@ const actions: Record<string, Action> = {
     ];
     return { answer: ok({ results, pending: false }), becomes: cancelled(order) };
   },
+  'cancel-shipment': (order, { tracking }) =>
+    order.toCancel?.some((parcel) => parcel.tracking === tracking)
+      ? { answer: ok({ ok: true }), becomes: withoutParcel(order, tracking) }
+      : { answer: refused(400, 'The app named the wrong parcel.') },
   reattempt: (order) => ({
     answer: ok({ tracking: order.tracking, warning: null }),
     becomes: order.attempt

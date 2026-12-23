@@ -12,7 +12,7 @@ export function CancelButton({ context }: { context: OrderContext }) {
   return (
     <Button
       label="Cancel order"
-      variant="secondary"
+      variant="quietDanger"
       onPress={() => router.push({ pathname: '/order/[id]/cancel', params: { id } })}
     />
   );

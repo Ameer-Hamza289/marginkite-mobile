@@ -91,6 +91,29 @@ export function booked(order: FakeOrder, tracking: string): FakeOrder {
   };
 }
 
+/** Booked a second time by mistake. */
+function bookedTwice(order: FakeOrder): FakeOrder {
+  const extra = { tracking: `${order.tracking}-B`, group: 'unbooked', courier: 'postex' };
+  return {
+    ...order,
+    flags: [{ tone: 'bad', text: 'Booked 2× with couriers' }],
+    pxAll: [...(order.pxAll ?? []), extra].map((parcel) => ({ ...parcel, status: 'Booked' })),
+    toCancel: [...(order.toCancel ?? []), extra],
+  };
+}
+
+/** One of the two parcels of an order is cancelled. */
+export function withoutParcel(order: FakeOrder, gone: unknown): FakeOrder {
+  return {
+    ...order,
+    flags: [],
+    pxAll: (order.pxAll ?? []).map((parcel) =>
+      parcel.tracking === gone ? { ...parcel, status: 'Cancelled', group: 'cancelled' } : parcel,
+    ),
+    toCancel: (order.toCancel ?? []).filter(({ tracking }) => tracking !== gone),
+  };
+}
+
 export function cancelled(order: FakeOrder): FakeOrder {
   const gone = { status: 'Cancelled', group: 'cancelled', amount: order.order.outstanding };
   return {
@@ -150,5 +173,6 @@ export function freshOrders(): FakeOrder[] {
     { ...confirmed(newOrder('1041', bilal, 'Leather Strap', 1200)), refusesBooking: true },
     notDelivered(booked(confirmed(newOrder('1040', sana, 'Pearl Earrings', 2300)), 'PX-1040')),
     newOrder('1039', hina, 'Rose Bracelet', 3100),
+    bookedTwice(booked(confirmed(newOrder('1038', bilal, 'Silver Ring', 2100)), 'PX-1038')),
   ];
 }

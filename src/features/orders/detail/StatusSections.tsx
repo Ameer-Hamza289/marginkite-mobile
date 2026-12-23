@@ -5,6 +5,7 @@ import { Button, FigureRow } from '@/shared/ui';
 
 import type { OrderDetail } from './schemas';
 import { Line, Section } from './Section';
+import { TimelineEntry } from './TimelineEntry';
 
 const riskTitles: Record<string, string> = { high: 'High return risk', medium: 'Return risk' };
 
@@ -28,11 +29,9 @@ export function RiskSection({ risk }: { risk: OrderDetail['risk'] }) {
 export function WarningsSection({ flags }: { flags: OrderDetail['flags'] }) {
   if (!flags.length) return null;
   return (
-    <Section title="Needs a look">
+    <Section title="Needs a look" tone="danger">
       {flags.map((flag) => (
-        <Line key={flag.text} tone="warning">
-          {flag.text}
-        </Line>
+        <Line key={flag.text}>{flag.text}</Line>
       ))}
     </Section>
   );
@@ -59,7 +58,7 @@ export function ParcelSection({ order, onScans, children }: ParcelProps) {
       />
       <Line tone="muted">{order.tracking}</Line>
       {children}
-      <Button label="Courier scans" variant="secondary" onPress={onScans} />
+      <Button label="Courier scans" variant="quiet" onPress={onScans} />
     </Section>
   );
 }
@@ -72,9 +71,11 @@ export function ActivitySection({ activity, timezone }: ActivityProps) {
   return (
     <Section title="Activity">
       {activity.map((entry) => (
-        <Section key={`${entry.at} ${entry.message}`} title={whenText(timezone, entry.at, now)}>
-          <Line>{entry.message}</Line>
-        </Section>
+        <TimelineEntry
+          key={`${entry.at} ${entry.message}`}
+          text={entry.message}
+          when={whenText(timezone, entry.at, now)}
+        />
       ))}
     </Section>
   );

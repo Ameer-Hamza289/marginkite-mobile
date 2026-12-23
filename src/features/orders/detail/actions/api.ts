@@ -80,6 +80,8 @@ export function orderActionsApi(token: string, id: string) {
     // It cancels nothing unless all of `parcels` can be.
     cancel: (cancellation: Cancellation, parcels: string[]) =>
       change('cancel', cancelReply, { ...cancellation, cancelPostex: true, parcels }, onceOnly()),
+    /** Leaves the order as it is. Needs no id: a parcel already cancelled just stays cancelled. */
+    cancelParcel: (tracking: string) => change('cancel-shipment', done, { tracking }),
     reattempt: (remarks: string) => change('reattempt', reattemptReply, { remarks }, onceOnly()),
     address: (address: NewAddress) => change('address', addressReply, address),
     addressOk: () => change('address-ok', done),

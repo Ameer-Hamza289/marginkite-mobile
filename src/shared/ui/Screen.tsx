@@ -4,7 +4,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { fontSize, spacing, useColors } from '@/shared/theme';
 
-import { Button } from './Button';
+import { BackButton } from './BackButton';
 
 type Props = {
   title: string;
@@ -19,11 +19,11 @@ export function Screen({ title, onBack, children }: Props) {
   return (
     <SafeAreaView edges={['top']} style={[styles.fill, { backgroundColor: colors.background }]}>
       <View style={styles.top}>
-        {onBack ? <Button label="Back" variant="secondary" onPress={onBack} /> : null}
+        {onBack ? <BackButton onPress={onBack} /> : null}
         <Text
           accessibilityRole="header"
           testID={`screen-title-${title.toLowerCase()}`}
-          style={[styles.title, { color: colors.text }]}
+          style={[styles.title, onBack && styles.opened, { color: colors.text }]}
         >
           {title}
         </Text>
@@ -40,9 +40,11 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     flexWrap: 'wrap',
     alignItems: 'center',
-    columnGap: spacing.md,
+    columnGap: spacing.sm,
     paddingHorizontal: spacing.lg,
     paddingVertical: spacing.md,
   },
   title: { fontSize: fontSize.title, fontWeight: '700' },
+  // Smaller, as what is opened matters more than what the screen is called.
+  opened: { fontSize: fontSize.heading },
 });

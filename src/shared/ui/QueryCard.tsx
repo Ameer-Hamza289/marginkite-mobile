@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { StyleSheet, Text } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 
 import { fontSize, useColors } from '@/shared/theme';
 
@@ -15,6 +15,8 @@ type Props<T> = {
   age?: string;
   /** The screen already says what is wrong (offline), so a card with data need not repeat it. */
   quiet?: boolean;
+  /** About how tall the content will be, so that what is below does not jump when it comes. */
+  loadingHeight?: number;
   children: (data: T) => ReactNode;
 };
 
@@ -44,17 +46,16 @@ function Failure({ title, query, age, quiet }: FailureProps) {
 }
 
 /** One part of a screen that loads and fails on its own, keeping what it last showed. */
-export function QueryCard<T>({ title, query, age, quiet, children }: Props<T>) {
-  const colors = useColors();
+export function QueryCard<T>({ title, query, age, quiet, loadingHeight, children }: Props<T>) {
   const { data, error } = query;
-  const muted = [styles.small, { color: colors.textMuted }];
 
   return (
-    <Card>
-      <Text accessibilityRole="header" style={[styles.title, ...muted]}>
-        {title}
-      </Text>
-      {data === undefined && !error ? <LoadingState label={`Loading ${title}`} /> : null}
+    <Card title={title}>
+      {data === undefined && !error ? (
+        <View style={{ minHeight: loadingHeight }}>
+          <LoadingState label={`Loading ${title}`} />
+        </View>
+      ) : null}
       {data === undefined ? null : children(data)}
       {error ? <Failure title={title} query={query} age={age} quiet={quiet} /> : null}
     </Card>
@@ -62,6 +63,5 @@ export function QueryCard<T>({ title, query, age, quiet, children }: Props<T>) {
 }
 
 const styles = StyleSheet.create({
-  title: { fontWeight: '600' },
   small: { fontSize: fontSize.label },
 });

@@ -11,14 +11,16 @@ type Props = Omit<
 > & {
   label: string;
   error?: string;
+  /** The placeholder says enough. Screen readers still hear the label. */
+  hidesLabel?: boolean;
 };
 
-export function TextField({ label, error, ...input }: Props) {
+export function TextField({ label, error, hidesLabel, ...input }: Props) {
   const colors = useColors();
 
   return (
     <View style={styles.field}>
-      <Text style={[styles.label, { color: colors.textMuted }]}>{label}</Text>
+      {hidesLabel ? null : <Text style={[styles.label, { color: colors.textMuted }]}>{label}</Text>}
       <TextInput
         {...input}
         accessibilityLabel={label}

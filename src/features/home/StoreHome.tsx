@@ -25,10 +25,18 @@ export function StoreHome({ store, reloadStore }: { store: Store; reloadStore: (
       }
     >
       {offline ? <OfflineBanner /> : null}
+      {/* What needs doing comes before what is only good to know. */}
+      <WaitingCard
+        today={today}
+        tasks={tasks}
+        sample={sample}
+        age={age(tasks.data?.generatedAt)}
+        quiet={offline}
+      />
       <QueryCard title="Today" query={today} age={age(today.data?.generatedAt)} quiet={offline}>
         {(data) =>
           todayFigures(data, store.currency).map((figure) => (
-            <FigureRow key={figure.label} {...figure} />
+            <FigureRow key={figure.label} {...figure} large />
           ))
         }
       </QueryCard>
@@ -38,15 +46,8 @@ export function StoreHome({ store, reloadStore }: { store: Store; reloadStore: (
         age={age(month.data?.generatedAt)}
         quiet={offline}
       >
-        {(data) => <FigureRow {...returnRateFigure(data)} />}
+        {(data) => <FigureRow {...returnRateFigure(data)} large />}
       </QueryCard>
-      <WaitingCard
-        today={today}
-        tasks={tasks}
-        sample={sample}
-        age={age(tasks.data?.generatedAt)}
-        quiet={offline}
-      />
     </ScrollView>
   );
 }

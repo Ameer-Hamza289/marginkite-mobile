@@ -1,20 +1,13 @@
 import type { ReactNode } from 'react';
 import { StyleSheet, Text } from 'react-native';
 
-import { fontSize, useColors } from '@/shared/theme';
-import { Card } from '@/shared/ui';
+import { fontSize, lineHeight, useColors } from '@/shared/theme';
+import { Card, type CardTone } from '@/shared/ui';
 
-export function Section({ title, children }: { title: string; children: ReactNode }) {
-  const colors = useColors();
+type SectionProps = { title: string; tone?: CardTone; children: ReactNode };
 
-  return (
-    <Card>
-      <Text accessibilityRole="header" style={[styles.title, { color: colors.textMuted }]}>
-        {title}
-      </Text>
-      {children}
-    </Card>
-  );
+export function Section(props: SectionProps) {
+  return <Card {...props} />;
 }
 
 /** A line of body text; `muted` for detail, `warning` for what needs a look. */
@@ -27,7 +20,6 @@ export function Line({ children, tone }: { children: ReactNode; tone?: 'muted' |
 }
 
 const styles = StyleSheet.create({
-  title: { fontSize: fontSize.label, fontWeight: '600' },
-  body: { fontSize: fontSize.body },
-  small: { fontSize: fontSize.label },
+  body: { fontSize: fontSize.body, lineHeight: lineHeight.body },
+  small: { fontSize: fontSize.label, lineHeight: lineHeight.label },
 });

@@ -39,7 +39,7 @@ describe('the fake server of the device tests', () => {
     expect(() => dashboardReply.parse(call('GET', '/api/dashboard').body)).not.toThrow();
     expect(() => okReply.parse(call('POST', '/auth/logout').body)).not.toThrow();
     const list = call('GET', '/api/ops/orders').body;
-    expect(taskCountsReply.parse(list).counts).toEqual({ to_confirm: 2, to_book: 1, flagged: 1 });
+    expect(taskCountsReply.parse(list).counts).toEqual({ to_confirm: 2, to_book: 1, flagged: 2 });
     for (const { gid } of ordersReply.parse(list).rows) {
       const one = call('GET', `/api/ops/orders/${gid.split('/').pop()}`);
       expect(() => detailReply.parse(one.body)).not.toThrow();
@@ -82,6 +82,20 @@ describe('the fake server of the device tests', () => {
 
     expect(call('POST', '/api/ops/orders/1042/book', booking(1)).status).toBe(400);
     expect(call('POST', '/api/ops/orders/1042/cancel', { parcels: ['PX-9'] }).status).toBe(400);
+  });
+
+  it('cancels one of two parcels and keeps the order', () => {
+    const { call, order } = loggedIn();
+    const cancel = (tracking: string) =>
+      call('POST', '/api/ops/orders/1038/cancel-shipment', { tracking }).status;
+
+    expect(cancel('PX-9')).toBe(400);
+    expect(cancel('PX-1038-B')).toBe(200);
+
+    expect(order('1038')).toMatchObject({
+      stage: 'in_transit',
+      toCancel: [{ tracking: 'PX-1038' }],
+    });
   });
 
   it('starts again with the same orders at every login', () => {

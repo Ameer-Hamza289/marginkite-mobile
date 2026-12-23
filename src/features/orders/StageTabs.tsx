@@ -2,7 +2,7 @@ import { type ComponentRef, useCallback, useEffect, useRef } from 'react';
 import { type LayoutChangeEvent, ScrollView, StyleSheet, View } from 'react-native';
 
 import { spacing } from '@/shared/theme';
-import { Button } from '@/shared/ui';
+import { Chip } from '@/shared/ui';
 
 import { inStage, type Stage, stages } from './rules';
 import type { OrderRow } from './schemas';
@@ -44,12 +44,7 @@ export function StageTabs({ rows, selected, onSelect }: Props) {
         const text = `${label}: ${rows.filter((row) => inStage(row, id)).length}`;
         return (
           <View key={id} testID={`stage-${id}`} onLayout={measure(id)}>
-            <Button
-              label={text}
-              selected={id === selected}
-              variant={id === selected ? 'primary' : 'secondary'}
-              onPress={() => onSelect(id)}
-            />
+            <Chip label={text} selected={id === selected} onPress={() => onSelect(id)} />
           </View>
         );
       })}

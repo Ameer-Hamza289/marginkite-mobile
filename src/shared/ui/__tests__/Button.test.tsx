@@ -34,7 +34,7 @@ describe('Button', () => {
     expect(button()).toBeBusy();
   });
 
-  it.each(['primary', 'secondary', 'danger'] as const)(
+  it.each(['primary', 'secondary', 'quiet', 'danger', 'quietDanger'] as const)(
     'is at least 44 points tall (%s)',
     async (variant) => {
       await render(<Button label="Book courier" onPress={jest.fn()} variant={variant} />);
