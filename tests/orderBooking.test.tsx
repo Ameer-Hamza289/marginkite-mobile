@@ -208,8 +208,8 @@ describe('booking a courier', () => {
       await waitFor(() => expect(asked[0]).toMatch(/no clear answer\. Look in your PostEx/));
     });
 
-    it('stops when someone else tried while the form was open', async () => {
-      answerQuestions(true);
+    it('stops when someone else tried while the form was open, and books once that was seen', async () => {
+      const asked = answerQuestions(true);
       const book = action('book', bookReply, 200, booked);
       await open('/order/1042/book', toBook, book.handler);
       await screen.findByRole('button', { name: 'Book with PostEx' });
@@ -221,6 +221,28 @@ describe('booking a courier', () => {
         await screen.findByText(/changed while you were looking: the last booking/),
       ).toBeVisible();
       expect(book.sent).toEqual([]);
+
+      await press('Start again with the latest');
+      await press('Book with PostEx');
+      await waitFor(() => expect(book.sent[0]).toMatchObject({ afterUnclear: unclearBooking.at }));
+      expect(asked[1]).toMatch(/may already be booked/);
+    });
+
+    it('says it once on the phone that made the try', async () => {
+      const asked = answerQuestions(true);
+      const reply = { error: 'PostEx timed out' };
+      const book = action('book', reply, 500, { ...toBook, unclearBooking });
+      await open('/order/1042', toBook, book.handler);
+      await press('Book courier');
+      await press('Book with PostEx');
+      await screen.findByText(/A parcel may still have been booked/);
+
+      await press('Book courier');
+      await press('Book with PostEx');
+
+      await waitFor(() => expect(asked).toHaveLength(2));
+      expect(asked[1]).toMatch(/may already be booked/);
+      expect(asked[1]).not.toMatch(/First check the last change/);
     });
   });
 

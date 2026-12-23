@@ -4,7 +4,7 @@ import type { OrderDetail } from '@/features/orders/detail/schemas';
 export type FakeOrder = OrderDetail & {
   id: string;
   followup: object | null;
-  /** The courier does not answer when asked for a parcel. */
+  /** The courier does not answer the first time it is asked for a parcel. */
   losesBooking?: boolean;
 };
 
@@ -82,6 +82,8 @@ export function booked(order: FakeOrder, tracking: string): FakeOrder {
     fulfilled: true,
     address: null,
     draft: null,
+    unclearBooking: null,
+    flags: [],
     tracking,
     courierName: 'PostEx',
     px: { status: 'Booked', group: 'unbooked', amount: order.order.outstanding },

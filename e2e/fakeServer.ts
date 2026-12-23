@@ -93,10 +93,11 @@ const actions: Record<string, Action> = {
       cities.includes(String(cityName)) &&
       invoicePayment === order.order.outstanding;
     if (!isRight) return { answer: refused(400, 'The app sent a wrong booking.') };
-    if (order.losesBooking) {
+    if (order.losesBooking && !order.unclearBooking) {
       const reason = 'PostEx did not answer';
+      const flags = [{ tone: 'bad', text: 'May already be booked: check PostEx' }];
       const unclearBooking = { at: new Date().toISOString(), courierName: 'PostEx', reason };
-      return { answer: refused(500, reason), becomes: { ...order, unclearBooking } };
+      return { answer: refused(500, reason), becomes: { ...order, unclearBooking, flags } };
     }
     const tracking = `PX-${order.id}`;
     return {

@@ -16,6 +16,10 @@ export type Change = {
   warning?: Warning;
   /** What it rests on besides the facts every change does. */
   restsOn?: Facts;
+  /** It books a parcel, so its outcome is about a booking. */
+  isBooking?: boolean;
+  /** Its question already says how the last booking ended, from what the server remembers. */
+  tellsLastBooking?: boolean;
   /** What to do when it failed but may have gone through; by default, to check the order. */
   ifUnclear?: string;
   send: (api: OrderActionsApi) => Promise<Outcome>;
@@ -127,6 +131,8 @@ export function rebook({ order, fulfilled }: OrderDetail, fix: CodFix, currency:
       yes: 'Cancel and rebook',
     },
     alwaysAsk: true,
+    isBooking: true,
+    ifUnclear: `Check the order and your ${fix.courierName} account before you book again.`,
     send: async (api) => {
       const { tracking, cod, fulfillError } = await api.rebook();
       const text = `Booked again as ${tracking}, collecting ${money(cod, currency)}. Print the new label.`;

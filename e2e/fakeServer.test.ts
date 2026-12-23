@@ -70,7 +70,7 @@ describe('the fake server of the device tests', () => {
     expect(order('1042')).toMatchObject({ stage: 'cancelled', toCancel: [] });
   });
 
-  it('loses the booking of one order, and books over it only for someone who saw that', () => {
+  it('loses the first booking of one order, and books over it only for someone who saw that', () => {
     const { call, order } = loggedIn();
     const book = (body: object) => call('POST', '/api/ops/orders/1041/book', body as Call['body']);
 
@@ -80,7 +80,8 @@ describe('the fake server of the device tests', () => {
     expect(stage).toBe('to_book');
     expect(unclearBooking).toMatchObject({ courierName: 'PostEx' });
     expect(book(booking(1200)).status).toBe(400);
-    expect(book({ ...booking(1200), afterUnclear: unclearBooking?.at }).status).toBe(500);
+    expect(book({ ...booking(1200), afterUnclear: unclearBooking?.at }).status).toBe(200);
+    expect(order('1041')).toMatchObject({ tracking: 'PX-1041', unclearBooking: null });
   });
 
   it("refuses a wrong amount to collect and parcels that are not the order's", () => {

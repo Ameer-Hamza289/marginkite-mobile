@@ -6,7 +6,12 @@ import { ApiError } from '@/shared/api';
  * - `check`: it may have happened, or happened only partly; the person has to look.
  * - `not-done`: it certainly did not happen.
  */
-export type Outcome = { result: 'done' | 'check' | 'not-done'; text: string };
+export type Outcome = {
+  result: 'done' | 'check' | 'not-done';
+  text: string;
+  /** Whether it is about booking a parcel. The server remembers a booking that ended unclearly. */
+  isBooking?: boolean;
+};
 
 export const done = (text: string): Outcome => ({ result: 'done', text });
 export const check = (text: string): Outcome => ({ result: 'check', text });
