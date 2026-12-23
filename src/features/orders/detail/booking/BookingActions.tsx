@@ -3,6 +3,7 @@ import { useRouter } from 'expo-router';
 import { Button } from '@/shared/ui';
 
 import { ChangeButton } from '../actions/ChangeButton';
+import { extraParcels } from '../cancel/parcels';
 import type { OrderContext } from '../OrderView';
 import { Line } from '../Section';
 import { markFulfilled } from './changes';
@@ -37,11 +38,10 @@ export function FulfilAction({ context }: { context: OrderContext }) {
 
   const active = (order.pxAll ?? []).filter(({ group }) => group !== 'cancelled').length;
   if (active > 1) {
-    return (
-      <Line tone="warning">
-        {`This order has ${active} parcels. Cancel the extra one on the web dashboard first.`}
-      </Line>
-    );
+    const next = extraParcels(order).length
+      ? 'Cancel the extra one first, at the top of this page.'
+      : 'Mark it fulfilled on the web dashboard, with the tracking number of the right one.';
+    return <Line tone="warning">{`This order has ${active} parcels. ${next}`}</Line>;
   }
   if (!order.tracking) {
     return (

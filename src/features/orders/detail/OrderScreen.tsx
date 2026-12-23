@@ -2,6 +2,7 @@ import { useRouter } from 'expo-router';
 
 import { AttemptSection } from './attempt/AttemptSection';
 import { CancelButton } from './cancel/CancelButton';
+import { ExtraParcelsSection } from './cancel/ExtraParcelsSection';
 import { AddressActions } from './actions/AddressActions';
 import { ConfirmButton, UndoConfirmationButton } from './actions/ConfirmButton';
 import { AdvanceButton, WrongAmountSection } from './actions/PaymentActions';
@@ -22,6 +23,7 @@ function OrderBody(context: OrderContext) {
     <OrderScroll context={context} showsDone>
       <HeaderSection order={order} timezone={timezone} />
       <WarningsSection flags={order.flags} />
+      <ExtraParcelsSection context={context} />
       <ConfirmButton context={context} />
       <BookButton context={context} />
       <UndoConfirmationButton context={context} />

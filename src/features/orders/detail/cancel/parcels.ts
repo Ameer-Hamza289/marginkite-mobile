@@ -2,7 +2,7 @@ import type { Facts } from '../actions/whatChanged';
 import { isBeforeTheDoor } from '../figures';
 import type { OrderDetail } from '../schemas';
 
-type Parcel = { tracking: string; courier: string };
+export type Parcel = { tracking: string; courier: string };
 
 const ended = new Set(['delivered', 'returned', 'cancelled']);
 
@@ -19,6 +19,19 @@ export function parcelsToCancel(detail: OrderDetail): Parcel[] {
   return parcels.flatMap(({ tracking, courier }) =>
     tracking ? [{ tracking, courier: named(detail, courier) }] : [],
   );
+}
+
+/**
+ * The parcels that should not all be on their way: every one of an order that has several, as only the
+ * person knows which to keep, and any that a cancelled order still has.
+ */
+export function extraParcels(detail: OrderDetail) {
+  const parcels = parcelsToCancel(detail);
+  if (parcels.length < 2 && !detail.order.cancelled) return [];
+  return parcels.map((parcel) => {
+    const listed = detail.pxAll?.find(({ tracking }) => tracking === parcel.tracking);
+    return { ...parcel, status: listed?.status };
+  });
 }
 
 /** A booked parcel that may still be on its way, but that the server cannot cancel. */
