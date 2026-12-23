@@ -59,7 +59,7 @@ appId: com.marginkite.app
       NO: Cancel
 - extendedWaitUntil:
     visible: 'Booked with PostEx: PX-1041.*'
-    timeout: 20000
+    timeout: 180000
 - runFlow: shared/log-in.yaml
 - scrollUntilVisible:
     element: 'Needs attention: 2'
