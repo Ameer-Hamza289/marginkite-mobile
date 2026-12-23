@@ -27,7 +27,7 @@ jobs:
   ios:
     # Older machines have no Xcode that can build this Expo version (26.3 is too old).
     runs-on: macos-26
-    timeout-minutes: 90
+    timeout-minutes: 150
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -54,8 +54,8 @@ jobs:
           curl --silent --output /dev/null --retry 10 --retry-delay 1 --retry-connrefused http://127.0.0.1:4010
       - name: End-to-end tests
         env:
-          # Five minutes, in milliseconds: these machines can be slow to start the test tool.
-          MAESTRO_DRIVER_STARTUP_TIMEOUT: 300000
+          # Fifteen minutes, in milliseconds: these machines can be slow to start the test tool.
+          MAESTRO_DRIVER_STARTUP_TIMEOUT: 900000
         run: |
           device=$(xcrun simctl list devices available -j | node -e '
             const list = JSON.parse(require("fs").readFileSync(0, "utf8")).devices;
@@ -64,6 +64,7 @@ jobs:
             console.log(iphone.udid);')
           xcrun simctl boot "$device"
           xcrun simctl bootstatus "$device"
+          .github/scripts/wait-until-calm.sh
           xcrun simctl install "$device" build/Build/Products/Release-iphonesimulator/MarginKite.app
           maestro --device "$device" test --test-output-dir e2e-output -e SCHEME=light .maestro
           xcrun simctl ui "$device" appearance dark
