@@ -39,6 +39,8 @@ export function StageProgress({ stage }: { stage: string }) {
               strong={isDone}
               // Four words share the width of the phone.
               maxFontSizeMultiplier={1.1}
+              numberOfLines={1}
+              adjustsFontSizeToFit
             >
               {step}
             </Text>

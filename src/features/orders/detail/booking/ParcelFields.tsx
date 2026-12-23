@@ -1,5 +1,5 @@
 import type { ComponentProps } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { StyleSheet, useWindowDimensions, View } from 'react-native';
 
 import { spacing } from '@/shared/theme';
 
@@ -35,6 +35,7 @@ type Props = {
 };
 
 export function ParcelFields({ fields, problems, onChange }: Props) {
+  const { fontScale } = useWindowDimensions();
   return (
     <Section title="Parcel" icon="cube-outline">
       <Line tone="muted">
@@ -43,7 +44,7 @@ export function ParcelFields({ fields, problems, onChange }: Props) {
       {lines.map((inputs) => (
         <View key={inputs[0]?.name} style={styles.line}>
           {inputs.map(({ name, label, input }) => (
-            <View key={name} style={styles.cell}>
+            <View key={name} style={[styles.cell, { flexBasis: 120 * fontScale }]}>
               <TextField
                 {...input}
                 label={label}
@@ -62,5 +63,5 @@ export function ParcelFields({ fields, problems, onChange }: Props) {
 const styles = StyleSheet.create({
   // Wraps at a large font size.
   line: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.md },
-  cell: { flexGrow: 1, flexBasis: 120 },
+  cell: { flexGrow: 1 },
 });

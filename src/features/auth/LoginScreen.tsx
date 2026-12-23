@@ -3,7 +3,7 @@ import { ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { InkProvider, inkColors, radius, spacing, useColors } from '@/shared/theme';
-import { Logo, Text } from '@/shared/ui';
+import { KeyboardSpace, Logo, Text } from '@/shared/ui';
 
 import { LoginForm } from './LoginForm';
 
@@ -34,22 +34,24 @@ export function LoginScreen() {
   return (
     <View style={styles.page}>
       <StatusBar style="light" />
-      <ScrollView
-        contentContainerStyle={[styles.content, { paddingTop: top }]}
-        keyboardShouldPersistTaps="handled"
-        automaticallyAdjustKeyboardInsets
-        bounces={false}
-      >
-        <Welcome />
-        <View
-          style={[
-            styles.sheet,
-            { backgroundColor: colors.background, paddingBottom: spacing.xl + bottom },
-          ]}
+      <KeyboardSpace>
+        <ScrollView
+          contentContainerStyle={[styles.content, { paddingTop: top }]}
+          keyboardShouldPersistTaps="handled"
+          automaticallyAdjustKeyboardInsets
+          bounces={false}
         >
-          <LoginForm />
-        </View>
-      </ScrollView>
+          <Welcome />
+          <View
+            style={[
+              styles.sheet,
+              { backgroundColor: colors.background, paddingBottom: spacing.xl + bottom },
+            ]}
+          >
+            <LoginForm />
+          </View>
+        </ScrollView>
+      </KeyboardSpace>
     </View>
   );
 }
