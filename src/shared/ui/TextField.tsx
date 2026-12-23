@@ -26,6 +26,7 @@ export function TextField({ label, error, ...input }: Props) {
         placeholderTextColor={colors.textMuted}
         style={[
           styles.input,
+          input.multiline && styles.multiline,
           {
             color: colors.text,
             backgroundColor: colors.surface,
@@ -50,4 +51,6 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     fontSize: fontSize.body,
   },
+  // The iPhone starts these at the top edge instead of centring them.
+  multiline: { paddingVertical: spacing.md },
 });

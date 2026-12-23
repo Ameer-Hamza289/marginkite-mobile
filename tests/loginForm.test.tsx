@@ -20,4 +20,13 @@ describe('the login form', () => {
 
     expect(focus).toHaveBeenCalled();
   });
+
+  it('does not let the phone correct or underline the email', async () => {
+    await openApp();
+
+    const email = await screen.findByLabelText('Email');
+
+    expect(email).toHaveProp('autoCorrect', false);
+    expect(email).toHaveProp('spellCheck', false);
+  });
 });
