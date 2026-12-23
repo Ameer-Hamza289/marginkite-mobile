@@ -5,6 +5,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { spacing, useColors } from '@/shared/theme';
 
 import { BackButton } from './BackButton';
+import { KeyboardSpace } from './KeyboardSpace';
 import { Text } from './Text';
 
 type Props = {
@@ -18,20 +19,22 @@ export function Screen({ title, onBack, children }: Props) {
   const colors = useColors();
 
   return (
-    <SafeAreaView edges={['top']} style={[styles.fill, { backgroundColor: colors.background }]}>
-      <View style={styles.top}>
-        {onBack ? <BackButton onPress={onBack} /> : null}
-        <Text
-          accessibilityRole="header"
-          testID={`screen-title-${title.toLowerCase()}`}
-          // Smaller when opened, as what is opened matters more than what the screen is called.
-          size={onBack ? 'heading' : 'title'}
-        >
-          {title}
-        </Text>
-      </View>
-      <View style={styles.fill}>{children}</View>
-    </SafeAreaView>
+    <KeyboardSpace>
+      <SafeAreaView edges={['top']} style={[styles.fill, { backgroundColor: colors.background }]}>
+        <View style={styles.top}>
+          {onBack ? <BackButton onPress={onBack} /> : null}
+          <Text
+            accessibilityRole="header"
+            testID={`screen-title-${title.toLowerCase()}`}
+            // Smaller when opened, as what is opened matters more than what the screen is called.
+            size={onBack ? 'heading' : 'title'}
+          >
+            {title}
+          </Text>
+        </View>
+        <View style={styles.fill}>{children}</View>
+      </SafeAreaView>
+    </KeyboardSpace>
   );
 }
 
