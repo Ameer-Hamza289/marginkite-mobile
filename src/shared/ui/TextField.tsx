@@ -32,8 +32,9 @@ type Props = Omit<
 function useBorder(error: string | undefined) {
   const colors = useColors();
   const [focused, setFocused] = useState(false);
-  const color = error ? colors.danger : focused ? colors.brand : colors.inputBorder;
-  return { color, onFocus: () => setFocused(true), onBlur: () => setFocused(false) };
+  const focus = { onFocus: () => setFocused(true), onBlur: () => setFocused(false) };
+  if (error) return { ...focus, color: colors.danger };
+  return { ...focus, color: focused ? colors.brand : colors.inputBorder };
 }
 
 export function TextField({ label, error, hidesLabel, icon, after, ...input }: Props) {
@@ -54,16 +55,26 @@ export function TextField({ label, error, hidesLabel, icon, after, ...input }: P
           input.editable === false && styles.disabled,
         ]}
       >
-        {icon ? <Icon name={icon} size={iconSize.sm} color={colors.textMuted} /> : null}
         <TextInput
           {...input}
           {...focus}
           accessibilityLabel={label}
           accessibilityHint={error}
           placeholderTextColor={colors.textMuted}
-          style={[styles.input, input.multiline && styles.multiline, { color: colors.text }]}
+          style={[
+            styles.input,
+            icon && styles.besideIcon,
+            input.multiline && styles.multiline,
+            { color: colors.text },
+          ]}
         />
-        {after}
+        {/* Over the input, so that a press on it reaches the input too. */}
+        {icon ? (
+          <View style={styles.icon}>
+            <Icon name={icon} size={iconSize.sm} color={colors.textMuted} />
+          </View>
+        ) : null}
+        {after ? <View style={styles.after}>{after}</View> : null}
       </View>
       <ErrorText message={error} />
     </View>
@@ -75,8 +86,6 @@ const styles = StyleSheet.create({
   box: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: spacing.sm,
-    paddingHorizontal: spacing.lg,
     borderRadius: radius.md,
     borderWidth: 1,
   },
@@ -84,11 +93,14 @@ const styles = StyleSheet.create({
   input: {
     flex: 1,
     minHeight: controlHeight,
-    paddingHorizontal: 0,
+    paddingHorizontal: spacing.lg,
     fontFamily,
     fontSize: fontSize.body,
     fontWeight: '500',
   },
+  icon: { position: 'absolute', left: spacing.lg, pointerEvents: 'none' },
+  besideIcon: { paddingLeft: spacing.lg + iconSize.sm + spacing.sm },
+  after: { paddingRight: spacing.lg },
   // The iPhone starts these at the top edge instead of centring them.
   multiline: { paddingVertical: spacing.md },
 });

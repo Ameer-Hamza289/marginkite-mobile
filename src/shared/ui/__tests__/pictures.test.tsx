@@ -6,10 +6,13 @@ const hidden = { includeHiddenElements: true };
 const picture = () => screen.queryByTestId('product-picture', hidden);
 
 describe('ProductPicture', () => {
-  it('shows the photo of a product', async () => {
-    await render(<ProductPicture url="https://cdn.shopify.com/watch.jpg" />);
+  it.each([
+    ['https://cdn.shopify.com/watch.jpg', 'https://cdn.shopify.com/watch.jpg?width=168'],
+    ['https://cdn.shopify.com/watch.jpg?v=12', 'https://cdn.shopify.com/watch.jpg?v=12&width=168'],
+  ])('shows a small copy of the photo %s', async (url, uri) => {
+    await render(<ProductPicture url={url} />);
 
-    expect(picture()).toHaveProp('source', { uri: 'https://cdn.shopify.com/watch.jpg' });
+    expect(picture()).toHaveProp('source', { uri });
   });
 
   it.each([null, undefined, '', 'http://example.com/watch.jpg', 'file:///data/secret.png'])(

@@ -2,14 +2,11 @@ import { StyleSheet, View } from 'react-native';
 
 import { momentIn, money } from '@/shared/format';
 import { spacing } from '@/shared/theme';
-import { Card, Pill, Text } from '@/shared/ui';
+import { Card, LARGEST_DISPLAY, Pill, Text } from '@/shared/ui';
 
 import { stageName, stageTone } from '../rules';
 import type { OrderDetail } from './schemas';
 import { StageProgress } from './StageProgress';
-
-/** Beyond this a seven-digit amount would break in the middle. It is large as it is. */
-const LARGEST_AMOUNT = 1.8;
 
 type Props = { order: OrderDetail; currency: string; timezone: string };
 
@@ -28,7 +25,7 @@ export function HeaderSection({ order, currency, timezone }: Props) {
         <Text
           accessibilityLabel={`Total ${money(total, currency)}`}
           size="display"
-          maxFontSizeMultiplier={LARGEST_AMOUNT}
+          maxFontSizeMultiplier={LARGEST_DISPLAY}
         >
           {money(total, currency)}
         </Text>
