@@ -2,6 +2,7 @@ import { useMutation } from '@tanstack/react-query';
 import { useState } from 'react';
 
 import { authApi } from './api';
+import { endSession } from './endSession';
 import { useSession } from './SessionProvider';
 
 export function useLogin() {
@@ -17,7 +18,7 @@ export function useLogin() {
         await signIn(token);
       } catch {
         // Nobody will ever hold this token, so it should not stay valid on the server.
-        void authApi.logOut(token).catch(() => {});
+        endSession(token);
         throw new Error('Could not save your login on this phone. Try again.');
       }
     },
