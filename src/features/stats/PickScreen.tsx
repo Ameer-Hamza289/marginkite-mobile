@@ -3,12 +3,12 @@ import { useState } from 'react';
 import { ScrollView, StyleSheet } from 'react-native';
 
 import { StoreGate } from '@/features/auth';
-import { dayIn } from '@/shared/format';
+import { addDays, dayIn } from '@/shared/format';
 import { spacing } from '@/shared/theme';
 import { Button, Card, DateField, ErrorText, Screen } from '@/shared/ui';
 
 import type { Period } from './api';
-import { addDays, pathOfPicked, problemWith } from './periods';
+import { pathOfPicked, problemWith } from './periods';
 
 type FieldsProps = {
   title: string;

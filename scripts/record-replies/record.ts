@@ -172,6 +172,8 @@ async function finishOrder(order: string, tell: (event: Event) => Promise<void>)
   await record('orders with a failed delivery', '/api/ops/orders?refresh=1');
   await recordOnce('reattempt', `${order}/reattempt`, { remarks: 'Call first' });
   const { tracking } = await record('order to deliver again', order);
+  await record('tracked parcel', `/api/couriers/track/${tracking}`);
+  await readShipping();
   await tell('forgetParcel');
   const { followup } = await record('order to follow up', order);
   await recordOnce('follow up', '/api/ops/followups', {
@@ -236,6 +238,16 @@ async function changeProduct() {
   await record('product hidden', path, { status: 'DRAFT' }, { method: 'PATCH' });
   const { status, variants: after } = await record('product after its changes', path);
   if (status !== 'DRAFT' || after[0].stock !== 25) throw new Error('The product did not change');
+}
+
+/** While a parcel is on its way: without one the report is empty. */
+async function readShipping() {
+  const { body } = await ask('/api/dashboard?refresh=1');
+  const { storeId, connections, kpis, scorecard, statuses } = body;
+  replies.shipping = {
+    status: 200,
+    body: { storeId, connections, kpis, scorecard, statuses },
+  };
 }
 
 async function readStats() {

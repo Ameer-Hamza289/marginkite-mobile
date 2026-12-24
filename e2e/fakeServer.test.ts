@@ -1,6 +1,7 @@
 import { loginReply, meReply, okReply } from '@/features/auth/schemas';
 import { dashboardReply, taskCountsReply } from '@/features/home/schemas';
 import { expenseSavedReply, expensesReply } from '@/features/expenses/api';
+import { shippingReport, trackReply } from '@/features/shipping/api';
 import { type Figures, monthsReply, periodReply } from '@/features/stats/api';
 import { movesReply, suppliesReply } from '@/features/supplies/api';
 import { productReply, productsReply } from '@/features/products/api';
@@ -135,6 +136,13 @@ describe('the fake server of the device tests', () => {
     expect(product()).toMatchObject({ status: 'DRAFT', variants: [{ price: 1100, stock: 6 }] });
     const all = productsReply.parse(call('GET', '/api/products').body);
     expect(all.find(({ numericId }) => numericId === '7002')).toMatchObject({ totalInventory: 6 });
+  });
+
+  it('knows how parcels turned out, and where one is', () => {
+    const { call } = loggedIn();
+    const report = call('GET', '/api/dashboard?from=2026-01-01&to=2026-01-15').body;
+    expect(() => shippingReport.parse(report)).not.toThrow();
+    expect(() => trackReply.parse(call('GET', '/api/couriers/track/PX-10001').body)).not.toThrow();
   });
 
   it('sold the same in a month as on all of its days', () => {

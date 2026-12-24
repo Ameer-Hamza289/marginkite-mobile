@@ -1,4 +1,5 @@
 import { createFakeBusiness } from './business.ts';
+import { fakeTracking, shippingReport } from './reports.ts';
 import { fakeStats } from './stats.ts';
 import { printedPage } from './printedPage.ts';
 import {
@@ -121,13 +122,15 @@ const dashboard = (query: URLSearchParams) => ({
   from: query.get('from'),
   to: query.get('to'),
   generatedAt: new Date().toISOString(),
-  connections: { shopify: live, meta: live, postex: live },
+  connections: { shopify: live, meta: live, postex: live, orders: live, adSpend: live },
   series: query.get('from') ? null : series(),
+  scorecard: shippingReport.scorecard,
+  statuses: shippingReport.statuses,
   kpis: {
+    ...shippingReport.kpis,
     orders: 12,
     revenue: query.get('from') ? 45600 : totalOf(series()),
     spend: 3000,
-    returnRate: 0.125,
   },
 });
 
@@ -364,8 +367,8 @@ export function createFakeServer() {
         : refused(400, 'The app named no parcels.');
     const aboutBusiness = business(method, path, body ?? {});
     if (aboutBusiness) return aboutBusiness;
-    const stats = fakeStats(method, path, query);
-    if (stats) return stats;
+    const other = fakeStats(method, path, query) ?? fakeTracking(method, path);
+    if (other) return other;
     return method === 'GET' ? read(path, query) : refused(404, `The fake server has no ${path}.`);
   };
 }

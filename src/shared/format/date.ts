@@ -32,6 +32,13 @@ export function fullDay(day: string): string {
   );
 }
 
+/** The calendar day (YYYY-MM-DD) that many days later, or earlier when negative. */
+export function addDays(day: string, days: number): string {
+  const later = new Date(`${day}T00:00:00Z`);
+  later.setUTCDate(later.getUTCDate() + days);
+  return later.toISOString().slice(0, 10);
+}
+
 /** A month (YYYY-MM) in words. */
 export function monthName(month: string): string {
   return formatter({ timeZone: 'UTC', month: 'long', year: 'numeric' }).format(

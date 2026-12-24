@@ -4,3 +4,5 @@ export { useStoreChange } from './useStoreChange';
 export { savingProblem } from './savingProblem';
 export type { StoreRead } from './useStoreRead';
 export { type Page, StoreFrame, StorePage } from './StorePage';
+export { DaysChips } from './DaysChips';
+export { readRecent, recentDays } from './recentDays';

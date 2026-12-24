@@ -1,5 +1,6 @@
 export { amountIn } from './amount';
 export {
+  addDays,
   dayIn,
   fullDay,
   fullDayIn,

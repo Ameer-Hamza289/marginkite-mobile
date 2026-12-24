@@ -1,0 +1,46 @@
+# How parcels turned out, by courier and place, and where one of them is.
+appId: com.marginkite.app
+---
+- runFlow: shared/log-in.yaml
+- runFlow:
+    file: shared/open-tab.yaml
+    env:
+      TAB: business
+- tapOn: Shipping
+- extendedWaitUntil:
+    visible: Last 30 days
+    timeout: 180000
+- takeScreenshot: ${SCHEME}-shipping
+- scrollUntilVisible:
+    element: Where parcels go
+    centerElement: true
+    timeout: 180000
+- takeScreenshot: ${SCHEME}-shipping-places
+- scrollUntilVisible:
+    element: Provinces
+    centerElement: true
+    timeout: 180000
+- tapOn: Provinces
+- scrollUntilVisible:
+    element: Punjab.*
+    timeout: 180000
+- scrollUntilVisible:
+    element: Track a parcel
+    centerElement: true
+    timeout: 180000
+- tapOn: Track a parcel
+- extendedWaitUntil:
+    visible:
+      id: tracking-number
+    timeout: 180000
+- tapOn:
+    id: tracking-number
+- inputText: 'PX-10001'
+- scrollUntilVisible:
+    element: Track
+    timeout: 180000
+- tapOn: Track
+- scrollUntilVisible:
+    element: Arrived in Lahore.*
+    timeout: 180000
+- takeScreenshot: ${SCHEME}-shipping-track
