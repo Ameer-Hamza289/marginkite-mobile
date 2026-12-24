@@ -1,0 +1,45 @@
+import { money, monthName } from '@/shared/format';
+import { Card, FigureRow, Stat, Text } from '@/shared/ui';
+
+import type { Expenses } from './api';
+import { EntryList } from './EntryList';
+import { aboutMonth } from './words';
+
+type Props = { data: Expenses; month: string; currency: string };
+
+function Sales({ spent, sales, currency }: SalesProps) {
+  if (!sales) return <Text color="textMuted">Shopify did not say what was sold.</Text>;
+  const left = sales.amount - spent;
+  const orders = `${sales.orders} ${sales.orders === 1 ? 'order' : 'orders'}`;
+  return (
+    <>
+      <FigureRow label={`Sales, ${orders}`} value={money(sales.amount, currency)} />
+      <FigureRow
+        label="Sales less expenses"
+        value={`${left < 0 ? '−' : ''}${money(Math.abs(left), currency)}`}
+      />
+    </>
+  );
+}
+type SalesProps = { currency: string } & Pick<ReturnType<typeof aboutMonth>, 'spent' | 'sales'>;
+
+/** A month: what was spent next to what was sold, on what, and each expense. */
+export function MonthCards({ data, month, currency }: Props) {
+  const { entries, spent, byCategory, sales } = aboutMonth(data, month);
+  return (
+    <>
+      <Card tone="ink" title={monthName(month)}>
+        <Stat label="Spent" value={money(spent, currency)} large />
+        <Sales spent={spent} sales={sales} currency={currency} />
+      </Card>
+      {byCategory.length > 1 ? (
+        <Card title="What it went to" icon="pie-chart-outline">
+          {byCategory.map(({ name, spent: amount }) => (
+            <FigureRow key={name} label={name} value={money(amount, currency)} />
+          ))}
+        </Card>
+      ) : null}
+      <EntryList entries={entries} currency={currency} />
+    </>
+  );
+}

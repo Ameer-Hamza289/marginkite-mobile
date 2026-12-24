@@ -17,7 +17,10 @@ const groups: { title: string; entries: Entry[] }[] = [
   },
   {
     title: 'Money',
-    entries: [{ label: 'Courier money', icon: 'cash-outline', href: '/courier-money' }],
+    entries: [
+      { label: 'Courier money', icon: 'cash-outline', href: '/courier-money' },
+      { label: 'Expenses', icon: 'receipt-outline', href: '/expenses' },
+    ],
   },
 ];
 

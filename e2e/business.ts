@@ -1,4 +1,5 @@
 import type { Answer } from './fakeServer.ts';
+import { createFakeExpenses } from './expenses.ts';
 import { createFakeProducts } from './products.ts';
 import { createFakeSupplies } from './supplies.ts';
 
@@ -32,6 +33,7 @@ const payout = (days: number, cod: number, parcels: number) => {
 export function createFakeBusiness() {
   const products = createFakeProducts();
   const supplies = createFakeSupplies();
+  const expenses = createFakeExpenses();
   const received = new Map<string, number | null>();
   const payouts = [payout(3, 50_000, 14), payout(10, 32_000, 9)];
 
@@ -63,6 +65,8 @@ export function createFakeBusiness() {
       received.set(String(body.date), body.amount as number | null);
       return ok({ ok: true });
     }
-    return products(method, path, body) ?? supplies(method, path, body);
+    return (
+      products(method, path, body) ?? supplies(method, path, body) ?? expenses(method, path, body)
+    );
   };
 }

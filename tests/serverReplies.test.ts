@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { loginReply, meReply, okReply } from '@/features/auth/schemas';
 import { moneyReply, savedReply } from '@/features/courier-money/api';
 import { changedReply, productReply, productsReply } from '@/features/products/api';
+import { doneReply, expenseSavedReply, expensesReply } from '@/features/expenses/api';
 import {
   movesReply,
   suppliesReply,
@@ -50,6 +51,9 @@ const readers: Record<string, Reader> = {
   },
   address: { reads: /^address$/, schema: actions.addressReply },
   amounts: { reads: /^(advance|remove coupon|put coupon back)/, schema: actions.amountsReply },
+  expenses: { reads: /^expenses$/, schema: expensesReply },
+  expenseSaved: { reads: /^(repeating )?expense (added|saved)$/, schema: expenseSavedReply },
+  expenseDone: { reads: /^expense (stopped|deleted)$/, schema: doneReply },
   supplies: { reads: /^supplies$/, schema: suppliesReply },
   supplyMoves: { reads: /^supply history$/, schema: movesReply },
   supplyChange: {
@@ -73,6 +77,9 @@ const readers: Record<string, Reader> = {
 
 /** Fields that no recorded reply has yet, each with the reason. */
 const notRecorded = [
+  // Only a store with Meta Ads gets these.
+  'expenses: items[].auto',
+  'expenses: items[].superseded',
   'order: storeId', // The server says it for lists, but not yet for a single order.
 ];
 

@@ -1,0 +1,96 @@
+import { useState } from 'react';
+
+import { type Page, useSendOnce, useStoreChange } from '@/features/business';
+
+import {
+  aboutExpenses,
+  addExpense,
+  deleteExpense,
+  type Expense,
+  type Expenses,
+  saveExpense,
+  type Scope,
+  stopExpense,
+} from './api';
+import {
+  bodyOf,
+  emptyFields,
+  type Fields,
+  fieldsOf,
+  isSame,
+  type Problems,
+  problemsOf,
+} from './fields';
+
+import { canSplit } from './words';
+
+type Action = 'save' | 'stop' | 'delete';
+type Input = { page: Page<Expenses>; today: string; expense?: Expense };
+
+/** One hook for everything the page can send, so that leaving after one does not ask about another. */
+function useSend({ page, expense }: Input, fields: Fields, scope: Scope, isFilledIn: boolean) {
+  const once = useSendOnce();
+  const send: Record<Action, (token: string) => Promise<unknown>> = {
+    save: (token) => {
+      const body = bodyOf(fields);
+      if (!expense) return once(body, (requestId) => addExpense(token, body, requestId));
+      const change = { ...body, scope };
+      return once(change, (requestId) => saveExpense(token, expense.id, change, requestId));
+    },
+    stop: (token) => stopExpense(token, expense!.id),
+    delete: (token) => deleteExpense(token, expense!.id),
+  };
+  return useStoreChange({
+    storeId: page.store.id,
+    change: (token, action: Action) => send[action](token),
+    stale: aboutExpenses,
+    next: '/expenses',
+    ifUnclear: 'Go back to the list to see whether it was.',
+    isFilledIn,
+  });
+}
+
+/** What is typed about an expense, and sending it. */
+export function useExpenseForm(input: Input) {
+  const { page, today, expense } = input;
+  const { categories } = page.data;
+  const saved = expense ? fieldsOf(expense) : undefined;
+  const [start] = useState(() => saved ?? emptyFields(today, categories[0] ?? 'Other'));
+  const [fields, setFields] = useState(start);
+  // What the server had when the person last looked: a change replaces the whole expense.
+  const [known, setKnown] = useState(start);
+  const canChoose = Boolean(expense && canSplit(expense, today));
+  const [chosen, setChosen] = useState<Scope>('future');
+  const scope = canChoose ? chosen : 'all';
+  const [problems, setProblems] = useState<Problems>({});
+  const [news, setNews] = useState<string>();
+  const { run, isPending, problem } = useSend(input, fields, scope, !isSame(fields, start));
+
+  const onChange = (part: Partial<Fields>) => {
+    setFields({ ...fields, ...part });
+    setProblems({});
+    setNews(undefined);
+  };
+  const submit = () => {
+    const found = problemsOf(fields, today);
+    setProblems(found);
+    setNews(undefined);
+    if (Object.keys(found).length) return;
+    if (saved && !isSame(saved, known)) {
+      setKnown(saved);
+      return setNews('This expense was changed meanwhile. Save again to replace it with yours.');
+    }
+    run('save');
+  };
+  const isIncomplete = Object.keys(problems).length > 0;
+  return {
+    card: { fields, problems, onChange },
+    /** Undefined when a change can only be for every date. */
+    scope: canChoose ? scope : undefined,
+    setScope: setChosen,
+    submit,
+    run,
+    isPending,
+    message: isIncomplete ? 'Not saved yet. Correct what is marked.' : (news ?? problem),
+  };
+}

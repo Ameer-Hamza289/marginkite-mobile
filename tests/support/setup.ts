@@ -5,6 +5,7 @@ import { server } from './server';
 jest.mock('expo-secure-store', () => jest.requireActual('./secureStore').secureStoreMock);
 jest.mock('expo-file-system', () => jest.requireActual('./fileSystem').fileSystemMock);
 jest.mock('expo-sharing', () => ({ shareAsync: jest.fn(async () => {}) }));
+jest.mock('@expo/ui/community/datetime-picker', () => jest.requireActual('./calendar'));
 // The phone makes these ids in native code; Node has its own.
 jest.mock('expo-crypto', () => ({
   randomUUID: () => jest.requireActual('node:crypto').randomUUID(),

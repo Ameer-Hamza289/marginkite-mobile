@@ -238,6 +238,27 @@ async function changeProduct() {
   if (status !== 'DRAFT' || after[0].stock !== 25) throw new Error('The product did not change');
 }
 
+async function noteExpenses() {
+  const today = new Date();
+  // Far enough back for the change to leave earlier months as they were.
+  const start = new Date(Date.UTC(today.getUTCFullYear(), today.getUTCMonth() - 2, 1));
+  const date = start.toISOString().slice(0, 10);
+  const once = { date, item: 'Tape', category: 'Packaging', amount: 1500, note: '', repeat: null };
+  const rent = {
+    ...once,
+    item: 'Rent',
+    category: 'Other',
+    repeat: { every: 'month', until: null },
+  };
+  const added = await recordOnce('expense added', '/api/expenses', once);
+  const repeating = await recordOnce('repeating expense added', '/api/expenses', rent);
+  const change = { ...rent, amount: 1800, scope: 'future' };
+  await record('expense saved', `/api/expenses/${repeating.id}`, change, { method: 'PUT' });
+  await record('expense stopped', `/api/expenses/${repeating.id}/stop`, {});
+  await record('expenses', '/api/expenses?refresh=1');
+  await record('expense deleted', `/api/expenses/${added.id}`, {}, { method: 'DELETE' });
+}
+
 async function countSupplies() {
   const details = { name: 'Mailer bag', usePer: 'parcel', qtyPer: 1, unitCost: 3.5, lowAt: 50 };
   const added = await recordOnce('supply added', '/api/supplies', { ...details, onHand: 100 });
@@ -289,6 +310,7 @@ try {
   await buyLabel(unclear);
   await changeProduct();
   await countSupplies();
+  await noteExpenses();
   const today = new Date().toISOString().slice(0, 10);
   await recordDashboard('dashboard', `?from=${today}&to=${today}&refresh=1`);
   await record('log out', '/auth/logout', {});

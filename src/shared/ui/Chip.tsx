@@ -4,9 +4,9 @@ import { radius, spacing, touchTarget, useColors } from '@/shared/theme';
 
 import { Text } from './Text';
 
-type Props = { label: string; count: number; selected: boolean; onPress: () => void };
+type Props = { label: string; count?: number; selected: boolean; onPress: () => void };
 
-/** One of a strip of filters, with how many it holds. */
+/** One of a strip to pick from, with how many it holds when that is known. */
 export function Chip({ label, count, selected, onPress }: Props) {
   const colors = useColors();
   const fill = selected ? colors.brand : colors.surface;
@@ -14,7 +14,7 @@ export function Chip({ label, count, selected, onPress }: Props) {
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={`${label}: ${count}`}
+      accessibilityLabel={count === undefined ? label : `${label}: ${count}`}
       accessibilityState={{ selected }}
       onPress={onPress}
       style={({ pressed }) => [
@@ -26,9 +26,11 @@ export function Chip({ label, count, selected, onPress }: Props) {
       <Text size="label" color={selected ? 'onBrand' : 'text'} strong>
         {label}
       </Text>
-      <Text size="label" color={selected ? 'onBrand' : 'textMuted'} strong>
-        {count}
-      </Text>
+      {count === undefined ? null : (
+        <Text size="label" color={selected ? 'onBrand' : 'textMuted'} strong>
+          {count}
+        </Text>
+      )}
     </Pressable>
   );
 }

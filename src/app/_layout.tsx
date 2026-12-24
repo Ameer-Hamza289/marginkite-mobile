@@ -38,6 +38,10 @@ function Navigator() {
         <Stack.Screen name="order/[id]/address" />
         <Stack.Screen name="order/[id]/book" />
         <Stack.Screen name="order/[id]/cancel" />
+        <Stack.Screen name="expenses/index" />
+        <Stack.Screen name="expenses/new" />
+        <Stack.Screen name="expenses/[id]" />
+        <Stack.Screen name="expenses/month/[month]" />
         <Stack.Screen name="supplies/index" />
         <Stack.Screen name="supplies/new" />
         <Stack.Screen name="supplies/[id]/index" />

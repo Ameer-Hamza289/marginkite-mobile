@@ -1,0 +1,342 @@
+import { HttpResponse } from 'msw';
+
+import { type Question, questions } from '@/shared/ui';
+
+import { fireEvent, openApp, screen, waitFor } from './support/app';
+import { button, press } from './support/orderActions';
+import { savedItems } from './support/secureStore';
+import { get, post, put, remove, server } from './support/server';
+
+const plain = { note: '', repeat: null };
+const lunch = {
+  ...plain,
+  id: 'e1',
+  date: '2026-01-12',
+  item: 'Tape',
+  category: 'Packaging',
+  amount: 1500,
+};
+const rent = {
+  ...plain,
+  id: 'rent',
+  date: '2025-11-01',
+  item: 'Shop rent',
+  category: 'Other',
+  amount: 25_000,
+  repeat: { every: 'month', until: null },
+};
+const rentDay = (month: string) => ({
+  ...rent,
+  id: `rent@${month}-01`,
+  seriesId: 'rent',
+  start: rent.date,
+  date: `${month}-01`,
+});
+const ads = {
+  id: 'meta-2026-01',
+  date: '2026-01-15',
+  item: 'Meta ad spend',
+  category: 'Meta Ads',
+  amount: 9000,
+  auto: true,
+  note: 'From Meta Ads Manager',
+};
+const typedAds = {
+  ...plain,
+  id: 'e2',
+  date: '2026-01-03',
+  item: 'Boost',
+  category: 'Meta Ads',
+  amount: 700,
+  superseded: true,
+};
+const all = {
+  items: [ads, lunch, typedAds, rentDay('2026-01'), rentDay('2025-12'), rentDay('2025-11')],
+  sample: false,
+  recurring: [{ ...rent, next: '2026-02-01' as string | null, ended: false }],
+  categories: ['Stock purchase', 'Packaging', 'Meta Ads', 'Other'],
+  months: ['2026-01', '2025-12', '2025-11'],
+  sales: {
+    '2026-01': { amount: 30_000, orders: 1 },
+    '2025-12': { amount: 90_000, orders: 40 },
+  } as Record<string, { amount: number; orders: number }> | null,
+  salesError: null,
+  metaConnected: true,
+  metaError: null as string | null,
+};
+
+type Sent = { method: string; path: string; body: unknown; id: string | null };
+
+/** The server's expenses. What is sent is kept, and `answer` replies. */
+function books(changes: Partial<typeof all> = {}) {
+  const held = {
+    now: { ...all, ...changes },
+    sent: [] as Sent[],
+    answer: (): Response => HttpResponse.json({ id: 'e1', ok: true }),
+  };
+  const change = async ({ request }: { request: Request }) => {
+    held.sent.push({
+      method: request.method,
+      path: new URL(request.url).pathname,
+      body: await request.json(),
+      id: request.headers.get('Idempotency-Key'),
+    });
+    return held.answer() as never;
+  };
+  server.use(
+    get('/api/expenses', () => HttpResponse.json(held.now)),
+    post('/api/expenses', change),
+    put('/api/expenses/:id', change),
+    remove('/api/expenses/:id', change),
+    post('/api/expenses/:id/stop', change),
+  );
+  return held;
+}
+
+async function open(path: string) {
+  savedItems.set('marginkite.session', 'tok-1');
+  await openApp(path);
+}
+const type = async (label: string, typed: string) =>
+  fireEvent.changeText(await screen.findByLabelText(label), typed);
+
+function answerQuestions(answer: boolean) {
+  const asked: Question[] = [];
+  jest.spyOn(questions, 'ask').mockImplementation(async (question) => {
+    asked.push(question);
+    return answer;
+  });
+  return asked;
+}
+
+beforeEach(() => {
+  jest.useFakeTimers({ now: new Date('2026-01-15T09:00:00Z') });
+});
+
+describe('the expenses', () => {
+  it('show this month next to its sales, without counting ad spend twice', async () => {
+    books();
+    await open('/business');
+    await press('Expenses');
+
+    expect(await screen.findByLabelText('Spent: Rs 35,500')).toBeOnTheScreen();
+    expect(screen.getByLabelText('Sales, 1 order: Rs 30,000')).toBeOnTheScreen();
+    expect(screen.getByLabelText('Sales less expenses: −Rs 5,500')).toBeOnTheScreen();
+    expect(screen.getByLabelText('Meta Ads: Rs 9,000')).toBeOnTheScreen();
+    expect(
+      screen.getByLabelText(
+        'Boost, Jan 3, 2026 · Not counted: Meta reports this month by itself, Rs 700',
+      ),
+    ).toBeOnTheScreen();
+    expect(
+      screen.getByLabelText('Shop rent, Every month · Next on Feb 1, 2026, Rs 25,000'),
+    ).toBeOnTheScreen();
+  });
+
+  it('lead to an earlier month', async () => {
+    books();
+    await open('/expenses');
+    await press('December 2025, Sales Rs 90,000, Rs 25,000');
+    expect(await screen.findByLabelText('Sales less expenses: Rs 65,000')).toBeOnTheScreen();
+  });
+
+  it('cannot be opened when Meta reports them', async () => {
+    books();
+    await open('/expenses');
+    expect(
+      await screen.findByLabelText(
+        'Meta ad spend, Jan 15, 2026 · Meta Ads · From Meta Ads, Rs 9,000',
+      ),
+    ).toBeDisabled();
+  });
+
+  it('say what Shopify and Meta did not answer, instead of showing zero', async () => {
+    books({ sales: null, metaError: 'Session has expired' });
+    await open('/expenses');
+    expect(await screen.findByText('Shopify did not say what was sold.')).toBeOnTheScreen();
+    expect(
+      screen.getByText('The ad spend is missing. Meta said: Session has expired'),
+    ).toBeOnTheScreen();
+  });
+
+  it('offer to add the first one', async () => {
+    books({ items: [], recurring: [] });
+    await open('/expenses');
+    await press('Add expense');
+    expect(await screen.findByLabelText('What for')).toBeOnTheScreen();
+  });
+});
+
+describe('adding an expense', () => {
+  it('sends it once, dated in the store and not in the future', async () => {
+    const held = books();
+    await open('/expenses/new');
+    await type('What for', ' Tape ');
+    await type('Amount', '1,500');
+    await press('Packaging');
+    await press('Date: Jan 15, 2026');
+    expect(screen.getByTestId('calendar')).toHaveTextContent('until 15');
+    await fireEvent.press(screen.getByTestId('calendar'));
+    expect(await button('Date: Jan 5, 2026')).toBeOnTheScreen();
+    await press('Add expense');
+
+    expect(await screen.findByLabelText('Spent: Rs 35,500')).toBeOnTheScreen();
+    expect(held.sent).toEqual([
+      {
+        method: 'POST',
+        path: '/api/expenses',
+        body: {
+          date: '2026-01-05',
+          item: 'Tape',
+          category: 'Packaging',
+          amount: 1500,
+          note: '',
+          repeat: null,
+        },
+        id: expect.any(String),
+      },
+    ]);
+  });
+
+  it('can repeat, also from a later day, until a last date', async () => {
+    const held = books();
+    await open('/expenses/new');
+    await type('What for', 'Packer salary');
+    await type('Amount', '30000');
+    await press('Every month');
+    await press('First date: Jan 15, 2026');
+    expect(screen.getByTestId('calendar')).toHaveTextContent('any day');
+    await fireEvent.press(screen.getByTestId('calendar'));
+    await press('Last date (optional): Keeps going');
+    await fireEvent.press(screen.getByTestId('calendar'));
+    await press('Add expense');
+
+    await waitFor(() => expect(held.sent).toHaveLength(1));
+    expect(held.sent[0]?.body).toMatchObject({
+      date: '2026-01-05',
+      repeat: { every: 'month', until: '2026-01-05' },
+    });
+  });
+
+  it('marks what is missing', async () => {
+    const held = books();
+    await open('/expenses/new');
+    await type('Amount', '0');
+    await press('Add expense');
+    expect(await screen.findByText('Enter what it was for, such as Shop rent')).toBeOnTheScreen();
+    expect(screen.getByText('Enter an amount, such as 2500')).toBeOnTheScreen();
+    expect(held.sent).toEqual([]);
+  });
+
+  it('keeps the id when nobody knows whether it was saved', async () => {
+    const held = books();
+    held.answer = () => HttpResponse.error();
+    await open('/expenses/new');
+    await type('What for', 'Tape');
+    await type('Amount', '1500');
+    await press('Add expense');
+    expect(
+      await screen.findByText(/may still have been saved. Go back to the list/),
+    ).toBeOnTheScreen();
+    await waitFor(() => expect(screen.getByTestId('expense-save')).toBeEnabled());
+    await press('Add expense');
+    await waitFor(() => expect(held.sent).toHaveLength(2));
+    expect(held.sent[1]?.id).toBe(held.sent[0]?.id);
+  });
+
+  it('explains why ads usually need not be typed', async () => {
+    books();
+    await open('/expenses/new');
+    await press('Meta Ads');
+    expect(screen.getByText(/already read from your ad account/)).toBeOnTheScreen();
+  });
+});
+
+describe('one expense', () => {
+  it('saves a change to a repeating one from this month on', async () => {
+    const held = books();
+    await open('/expenses');
+    await press(/^Shop rent, Every month/);
+    expect(await button('From January 2026 on')).toBeSelected();
+    expect(screen.queryByLabelText(/^First date/)).not.toBeOnTheScreen();
+    await type('Amount', '27000');
+    await press('Save');
+
+    await waitFor(() => expect(held.sent).toHaveLength(1));
+    expect(held.sent[0]).toMatchObject({
+      method: 'PUT',
+      path: '/api/expenses/rent',
+      body: { amount: 27_000, scope: 'future', repeat: { every: 'month', until: null } },
+    });
+  });
+
+  it('can change every date instead', async () => {
+    const held = books();
+    await open('/expenses/rent');
+    await press('Every date, also earlier months');
+    expect(await button('First date: Nov 1, 2025')).toBeOnTheScreen();
+    await press('Save');
+    await waitFor(() => expect(held.sent[0]?.body).toMatchObject({ scope: 'all' }));
+  });
+
+  it.each([
+    ['happened once', 'e1', all.recurring],
+    [
+      'was stopped',
+      'rent',
+      [{ ...rent, repeat: { every: 'month', until: '2025-12-31' }, next: null, ended: true }],
+    ],
+  ])('changes as a whole when it %s', async (_, id, recurring) => {
+    const held = books({ recurring: recurring as never });
+    await open(`/expenses/${id}`);
+    await type('Amount', '1600');
+    expect(screen.queryByText('Which dates to change')).not.toBeOnTheScreen();
+    expect(screen.queryByRole('button', { name: 'Stop repeating' })).not.toBeOnTheScreen();
+    await press('Save');
+    await waitFor(() => expect(held.sent[0]?.body).toMatchObject({ scope: 'all', amount: 1600 }));
+  });
+
+  it("asks again before it replaces a colleague's change", async () => {
+    const held = books();
+    await open('/expenses/e1');
+    await type('Note (optional)', 'For January');
+    held.now = { ...held.now, items: [{ ...lunch, amount: 1800 }] };
+    held.answer = () => HttpResponse.json({ error: 'Database is busy' }, { status: 500 });
+    await press('Save');
+    await screen.findByText(/Database is busy/);
+    held.answer = () => HttpResponse.json({ id: 'e1' });
+    await waitFor(() => expect(screen.getByTestId('expense-save')).toBeEnabled());
+    await press('Save');
+
+    expect(await screen.findByText(/was changed meanwhile/)).toBeOnTheScreen();
+    expect(held.sent).toHaveLength(1);
+    await press('Save');
+    await waitFor(() => expect(held.sent).toHaveLength(2));
+  });
+
+  it.each([
+    ['Stop repeating', 'Stop Shop rent?', 'POST', '/api/expenses/rent/stop'],
+    ['Delete', 'Delete this expense?', 'DELETE', '/api/expenses/rent'],
+  ])('is ended with "%s" only after a yes', async (label, title, method, path) => {
+    const held = books();
+    const refused = answerQuestions(false);
+    await open('/expenses/rent');
+    await press(label);
+    await waitFor(() => expect(refused).toHaveLength(1));
+    expect(held.sent).toEqual([]);
+
+    const asked = answerQuestions(true);
+    held.now = { ...held.now, recurring: [], items: [lunch] };
+    await press(label);
+
+    expect(await screen.findByLabelText('Spent: Rs 1,500')).toBeOnTheScreen();
+    expect(asked.map((question) => question.title)).toEqual([title]);
+    expect(held.sent).toMatchObject([{ method, path }]);
+  });
+
+  it('says so when it is gone', async () => {
+    books();
+    await open('/expenses/other');
+    expect(await screen.findByText('Expense not found')).toBeOnTheScreen();
+  });
+});

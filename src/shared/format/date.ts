@@ -25,6 +25,20 @@ export function shortDay(day: string): string {
   return formatter({ timeZone: 'UTC', month: 'short', day: 'numeric' }).format(new Date(day));
 }
 
+/** A calendar day (YYYY-MM-DD) with its year. */
+export function fullDay(day: string): string {
+  return formatter({ timeZone: 'UTC', month: 'short', day: 'numeric', year: 'numeric' }).format(
+    new Date(day),
+  );
+}
+
+/** A month (YYYY-MM) in words. */
+export function monthName(month: string): string {
+  return formatter({ timeZone: 'UTC', month: 'long', year: 'numeric' }).format(
+    new Date(`${month}-01`),
+  );
+}
+
 /** The time of day in the store's time zone. */
 export function timeIn(timezone: string, instant: Date): string {
   return formatter({

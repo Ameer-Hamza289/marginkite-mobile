@@ -1,5 +1,6 @@
 import { loginReply, meReply, okReply } from '@/features/auth/schemas';
 import { dashboardReply, taskCountsReply } from '@/features/home/schemas';
+import { expenseSavedReply, expensesReply } from '@/features/expenses/api';
 import { movesReply, suppliesReply } from '@/features/supplies/api';
 import { productReply, productsReply } from '@/features/products/api';
 import { moneyReply } from '@/features/courier-money/api';
@@ -131,6 +132,20 @@ describe('the fake server of the device tests', () => {
     expect(product()).toMatchObject({ status: 'DRAFT', variants: [{ price: 1100, stock: 6 }] });
     const all = productsReply.parse(call('GET', '/api/products').body);
     expect(all.find(({ numericId }) => numericId === '7002')).toMatchObject({ totalInventory: 6 });
+  });
+
+  it('keeps the expenses', () => {
+    const { call } = loggedIn();
+    const all = () => expensesReply.parse(call('GET', '/api/expenses').body);
+    const before = all().items.length;
+    const tape = { item: 'Tape', category: 'Packaging', amount: 1500, note: '', repeat: null };
+
+    const added = expenseSavedReply.parse(call('POST', '/api/expenses', tape).body);
+    expect(all().items[0]).toMatchObject({ item: 'Tape', amount: 1500 });
+    call('PUT', `/api/expenses/${added.id}`, { ...tape, amount: 1600 });
+    expect(all().items[0]).toMatchObject({ amount: 1600 });
+    call('DELETE', `/api/expenses/${added.id}`);
+    expect(all().items).toHaveLength(before);
   });
 
   it('keeps count of the supplies', () => {

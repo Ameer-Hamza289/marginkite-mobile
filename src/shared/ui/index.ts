@@ -5,6 +5,7 @@ export { ButtonRow } from './ButtonRow';
 export { Card, type CardTone } from './Card';
 export { Chip } from './Chip';
 export { ChoiceList } from './ChoiceList';
+export { DateField } from './DateField';
 export { DetailRow } from './DetailRow';
 export { EmptyState } from './EmptyState';
 export { ErrorState } from './ErrorState';
