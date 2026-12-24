@@ -53,6 +53,7 @@ export function StageProgress({ stage }: { stage: string }) {
 
 const styles = StyleSheet.create({
   steps: { flexDirection: 'row', gap: spacing.xs },
-  step: { flex: 1, gap: spacing.xs },
+  // As wide as its word needs, so that all four words keep the same size on a narrow phone.
+  step: { flexGrow: 1, flexShrink: 1, gap: spacing.xs },
   bar: { height: 4, borderRadius: 2 },
 });

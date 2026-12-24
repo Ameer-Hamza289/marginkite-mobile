@@ -29,7 +29,13 @@ export function Text({ size = 'body', color = 'text', strong, style, ...props }:
 }
 
 const styles = StyleSheet.create({
-  text: { fontFamily, fontWeight: '500', fontVariant: ['tabular-nums'] },
+  // Android's extra space is mostly above the letters, which moves them off the middle.
+  text: {
+    fontFamily,
+    fontWeight: '500',
+    fontVariant: ['tabular-nums'],
+    includeFontPadding: false,
+  },
   strong: { fontWeight: '700' },
   heading: { fontWeight: '700', letterSpacing: -0.3 },
   large: { fontWeight: '800', letterSpacing: -0.8 },

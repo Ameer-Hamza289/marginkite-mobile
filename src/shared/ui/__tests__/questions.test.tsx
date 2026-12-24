@@ -43,6 +43,14 @@ describe('QuestionSheet', () => {
     expect(screen.getByRole('button', { name: 'Cancel' })).toBeOnTheScreen();
   });
 
+  // Android first lays a modal out without the space of its bars, which made the sheet jump.
+  it('takes the height of the whole screen from the start', async () => {
+    await openSheet();
+    await show(booking);
+
+    expect(screen.getByTestId('question-page')).toHaveStyle({ height: metrics.frame.height });
+  });
+
   it("takes Android's back button for a no", async () => {
     await openSheet();
     const answers = await show(booking);

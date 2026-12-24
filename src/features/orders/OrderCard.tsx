@@ -1,5 +1,5 @@
 import { memo } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 
 import { momentIn, money } from '@/shared/format';
 import { iconSize, spacing, useColors } from '@/shared/theme';
@@ -40,6 +40,23 @@ function Amount({ total, payment }: { total: string; payment: string }) {
   );
 }
 
+/** Wraps, so with large text the amount moves below the name instead of squeezing it. */
+function Heading({ order, total }: { order: OrderRow; total: string }) {
+  const { fontScale } = useWindowDimensions();
+  return (
+    <View style={styles.top}>
+      <ProductPicture url={order.image} />
+      <View style={[styles.who, { flexBasis: 100 * fontScale }]}>
+        <Text strong>{order.customer || 'No name'}</Text>
+        <Text size="label" color="textMuted">
+          {[order.name, order.city].filter(Boolean).join(' · ')}
+        </Text>
+      </View>
+      <Amount total={total} payment={order.payment} />
+    </View>
+  );
+}
+
 function OrderSummary({ order, currency, timezone, onOpen }: Props) {
   const total = money(order.total, currency);
   const placed = momentIn(timezone, new Date(order.createdAt), new Date());
@@ -60,16 +77,7 @@ function OrderSummary({ order, currency, timezone, onOpen }: Props) {
       style={({ pressed }) => pressed && styles.pressed}
     >
       <Card>
-        <View style={styles.top}>
-          <ProductPicture url={order.image} />
-          <View style={styles.who}>
-            <Text strong>{order.customer || 'No name'}</Text>
-            <Text size="label" color="textMuted">
-              {[order.name, order.city].filter(Boolean).join(' · ')}
-            </Text>
-          </View>
-          <Amount total={total} payment={order.payment} />
-        </View>
+        <Heading order={order} total={total} />
         <Text size="label">{order.items}</Text>
         {warnings.map((warning) => (
           <Warning key={warning}>{warning}</Warning>
@@ -91,10 +99,10 @@ export const OrderCard = memo(OrderSummary);
 const styles = StyleSheet.create({
   fill: { flex: 1 },
   pressed: { opacity: 0.7 },
-  // Wraps, so at a large font size the amount moves below the name instead of squeezing it.
   top: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: spacing.md },
-  who: { flexGrow: 1, flexShrink: 1, flexBasis: 120 },
-  amount: { alignItems: 'flex-end' },
+  who: { flexGrow: 100, flexShrink: 1 },
+  // Takes the whole line, and so stays at the right, only when it is alone on it.
+  amount: { flexGrow: 1, alignItems: 'flex-end' },
   warning: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   bottom: {
     flexDirection: 'row',

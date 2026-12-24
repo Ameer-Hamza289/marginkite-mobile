@@ -22,11 +22,12 @@ export const fontSize = {
   display: 36,
 } as const;
 
-export const lineHeight = {
-  caption: 16,
+/**
+ * Larger sizes leave this to the typeface: Android enlarges a fixed line less than its letters, which
+ * cuts them off.
+ */
+export const lineHeight: Partial<Record<keyof typeof fontSize, number>> = {
+  caption: 18,
   label: 20,
   body: 24,
-  heading: 26,
-  title: 34,
-  display: 44,
-} as const;
+};

@@ -16,16 +16,21 @@ function sizeOf(value: string, large?: boolean) {
   return large ? 'display' : 'heading';
 }
 
+/** Room for the name of a figure, and for each letter of its value, before the text size of the phone. */
+const NAME_WIDTH = 96;
+const LETTER_WIDTH = 10.5;
+
 /** A figure under its name. */
 export function Stat({ label, value, large }: Props) {
   const { fontScale } = useWindowDimensions();
+  const width = Math.max(NAME_WIDTH, value.length * LETTER_WIDTH) * fontScale;
 
   return (
     <View
       accessible
       accessibilityLabel={`${label}: ${value}`}
       // Side by side, or below each other when the figures need the width.
-      style={[styles.stat, { flexBasis: 120 * fontScale }]}
+      style={[styles.stat, { flexBasis: width }]}
     >
       <Text size="label" color="textMuted">
         {label}
