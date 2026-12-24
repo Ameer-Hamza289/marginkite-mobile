@@ -1,4 +1,4 @@
-# An order sent with a courier MarginKite does not book: Shopify gets the number on its label.
+# An order that goes out at its full price, with a courier MarginKite does not book.
 appId: com.marginkite.app
 ---
 - runFlow: shared/log-in.yaml
@@ -11,6 +11,28 @@ appId: com.marginkite.app
 - extendedWaitUntil:
     visible: To confirm · placed.*
     timeout: 180000
+# The next part of the page first, so the button is clear of the bar at the bottom.
+- scrollUntilVisible:
+    element: Profit after costs
+    timeout: 180000
+- scrollUntilVisible:
+    element: Remove coupon ADVANCE10
+    direction: UP
+    timeout: 180000
+- takeScreenshot: ${SCHEME}-coupon
+- tapOn: Remove coupon ADVANCE10
+- extendedWaitUntil:
+    visible: "Remove ADVANCE10 from #1039\\?"
+    timeout: 180000
+- takeScreenshot: ${SCHEME}-coupon-question
+- tapOn:
+    id: question-yes
+    # A press right after the question opens is ignored on purpose.
+    retryTapIfNoChange: true
+- extendedWaitUntil:
+    visible: 'ADVANCE10 is off #1039. Rs 3,000 left to collect.'
+    timeout: 180000
+- tapOn: Dismiss
 # The end of the page first, so the button is clear of the bar at the bottom.
 - scrollUntilVisible:
     element: Cancel order

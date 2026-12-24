@@ -11,7 +11,8 @@ const ACTION_TIMEOUT_MS = 90_000;
 
 const codFix = z.object({ courierName: z.string(), parcel: z.number() }).nullish();
 export const done = z.object({ ok: z.literal(true) });
-export const advanceReply = z.object({ outstanding: z.number(), codFix });
+/** What is left to collect after a change to the price or to what is paid. */
+export const amountsReply = z.object({ outstanding: z.number(), codFix });
 export const rebookReply = z.object({
   tracking: z.string(),
   cod: z.number(),
@@ -74,7 +75,7 @@ export function orderActionsApi(token: string, id: string) {
 
   return {
     confirm: (on: boolean) => change('confirm', done, { on }),
-    advance: (advance: Advance) => change('advance', advanceReply, advance, onceOnly()),
+    advance: (advance: Advance) => change('advance', amountsReply, advance, onceOnly()),
     rebook: () => change('rebook', rebookReply, {}, onceOnly()),
     book: (booking: Booking) => change('book', bookReply, booking, onceOnly()),
     /** Without a number the server uses the one of the parcel it knows. */
@@ -88,6 +89,9 @@ export function orderActionsApi(token: string, id: string) {
     cancelParcel: (tracking: string) => change('cancel-shipment', done, { tracking }),
     reattempt: (remarks: string) => change('reattempt', reattemptReply, { remarks }, onceOnly()),
     address: (address: NewAddress) => change('address', addressReply, address),
+    // Need no id: a coupon that is already off just stays off.
+    removeCoupon: (code: string) => change('remove-coupon', amountsReply, { code }),
+    putCouponBack: (code: string) => change('remove-coupon', amountsReply, { code, undo: true }),
     addressOk: () => change('address-ok', done),
   };
 }

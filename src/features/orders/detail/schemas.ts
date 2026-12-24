@@ -15,12 +15,31 @@ const address = z.object({
   country: text,
 });
 
+const discount = z.object({
+  /** `code` for a coupon the customer typed; the store's own sales are something else. */
+  kind: z.string(),
+  name: z.string(),
+  /** `SHIPPING_LINE` when it is about the delivery, not the items. */
+  target: text,
+  percent: amount,
+  amount,
+  /** What a coupon took off the items. */
+  took: amount,
+  removed: z.boolean().nullish(),
+});
+
 const order = z.object({
   name: z.string(),
   createdAt: z.string(),
   total: z.number(),
   outstanding: z.number(),
   advance: amount,
+  /** Shopify's own total, which still counts a coupon that was removed in MarginKite. */
+  shopifyTotal: amount,
+  /** What Shopify has as unpaid, without the coupons and advances that only MarginKite keeps. */
+  shopifyOutstanding: amount,
+  taggedAdvance: amount,
+  discounts: z.array(discount).nullish(),
   cancelled: z.boolean().nullish(),
   address,
   lines: z.array(
@@ -93,6 +112,8 @@ export const detailReply = z.object({
   attempt: attempt.nullish(),
   /** Set while a booked parcel collects something other than what is unpaid. */
   codFix: codFix.nullish(),
+  /** A coupon for paying in advance, while nobody has paid anything. */
+  advanceCoupon: z.object({ name: z.string() }).nullish(),
   flags: z.array(z.object({ tone: z.string(), text: z.string() })),
   tracking: text,
   courierName: text,

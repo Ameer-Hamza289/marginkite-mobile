@@ -28,7 +28,7 @@ export type Change = {
 };
 
 // Money and address changes also lift the hold that kept a confirmed order from being booked.
-const warningOnceFree = ({ confirmed, booked }: OrderDetail) =>
+export const warningOnceFree = ({ confirmed, booked }: OrderDetail) =>
   confirmed && !booked ? autoBookingWarning : undefined;
 
 export const confirmOrder = ({ order }: OrderDetail): Change => ({
@@ -70,7 +70,7 @@ export const saveAddress = (detail: OrderDetail, address: NewAddress): Change =>
 });
 
 /** What the rider will ask for: a booked parcel keeps the amount it was booked with. */
-function whatIsCollected(detail: OrderDetail, left: number, currency: string): string {
+export function collectedText(detail: OrderDetail, left: number, currency: string): string {
   const unpaid = `${money(left, currency)} will be left`;
   if (!detail.booked) return `${unpaid} to collect on delivery.`;
   const courier = detail.courierName || 'courier';
@@ -81,7 +81,20 @@ function whatIsCollected(detail: OrderDetail, left: number, currency: string): s
   if (Math.abs(collects - left) <= 1) {
     return `${unpaid}, and the ${courier} parcel already collects that.`;
   }
-  return `${unpaid} unpaid, but the ${courier} parcel keeps collecting ${money(collects, currency)} until you rebook it.`;
+  const keeps = `${unpaid} unpaid, but the ${courier} parcel keeps collecting ${money(collects, currency)}`;
+  // Once it is picked up it cannot be booked again.
+  if (detail.px?.group === 'unbooked') return `${keeps} until you rebook it.`;
+  return `${keeps}. If it is picked up, only ${courier} can change that.`;
+}
+
+type WrongCod = { courierName: string; parcel: number } | null | undefined;
+
+/** The change is made, but a parcel booked before it may now collect the wrong amount. */
+export function doneUnlessWrongCod(text: string, wrong: WrongCod, currency: string): Outcome {
+  if (!wrong) return done(text);
+  return check(
+    `${text} The ${wrong.courierName} parcel still collects ${money(wrong.parcel, currency)}, which has to be put right.`,
+  );
 }
 
 export function recordAdvance(detail: OrderDetail, advance: Advance, currency: string): Change {
@@ -92,7 +105,7 @@ export function recordAdvance(detail: OrderDetail, advance: Advance, currency: s
   return {
     question: {
       title: `Record ${inWords(advance.amount)} on ${name}?`,
-      text: `Paid by ${advance.method}. It is saved as a payment. ${whatIsCollected(detail, left, currency)}`,
+      text: `Paid by ${advance.method}. It is saved as a payment. ${collectedText(detail, left, currency)}`,
       yes: 'Record payment',
     },
     alwaysAsk: true,
@@ -100,10 +113,7 @@ export function recordAdvance(detail: OrderDetail, advance: Advance, currency: s
     send: async (api) => {
       const { outstanding: unpaid, codFix } = await api.advance(advance);
       const text = `${inWords(advance.amount)} recorded. ${inWords(unpaid)} left to collect.`;
-      if (!codFix) return done(text);
-      return check(
-        `${text} The ${codFix.courierName} parcel still collects ${inWords(codFix.parcel)}, which has to be put right.`,
-      );
+      return doneUnlessWrongCod(text, codFix, currency);
     },
   };
 }

@@ -21,8 +21,17 @@ const order = {
   totalOutstandingSet: money(4500),
   currentTotalPriceSet: money(4500),
   totalPriceSet: money(4500),
-  totalDiscountsSet: money(0),
-  discountApplications: { nodes: [] },
+  totalDiscountsSet: money(500),
+  discountApplications: {
+    nodes: [
+      {
+        __typename: 'DiscountCodeApplication',
+        code: 'ADVANCE10',
+        targetType: 'LINE_ITEM',
+        value: { percentage: 10 },
+      },
+    ],
+  },
   totalWeight: 500,
   // Misspelled and too short, so that the server has something to say about it.
   shippingAddress: {
@@ -50,9 +59,11 @@ const order = {
         sku: 'PW1',
         variantTitle: 'Gold',
         image: null,
-        originalUnitPriceSet: money(4500),
-        originalTotalSet: money(4500),
-        discountAllocations: [],
+        originalUnitPriceSet: money(5000),
+        originalTotalSet: money(5000),
+        discountAllocations: [
+          { discountApplication: { code: 'ADVANCE10' }, allocatedAmountSet: money(500) },
+        ],
       },
     ],
   },

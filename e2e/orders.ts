@@ -93,6 +93,33 @@ export function booked(order: FakeOrder, tracking: string): FakeOrder {
   };
 }
 
+/** Cheaper by a coupon that is for paying in advance, which nobody did. */
+function withCoupon(order: FakeOrder, name: string, took: number): FakeOrder {
+  const coupon = { kind: 'code', name, percent: 10, amount: null, took };
+  return {
+    ...order,
+    order: { ...order.order, shopifyTotal: order.order.total, discounts: [coupon] },
+    advanceCoupon: { name },
+  };
+}
+
+/** The coupon is taken off, or put back. */
+export function switchCoupon(order: FakeOrder, removed: boolean): FakeOrder {
+  const { total, outstanding, discounts } = order.order;
+  const took = discounts?.[0]?.took ?? 0;
+  const more = removed ? took : -took;
+  return {
+    ...order,
+    order: {
+      ...order.order,
+      total: total + more,
+      outstanding: outstanding + more,
+      discounts: discounts?.map((coupon) => ({ ...coupon, removed })),
+    },
+    advanceCoupon: null,
+  };
+}
+
 /** Sent with a courier MarginKite does not book. */
 export function shippedAnotherWay(order: FakeOrder): FakeOrder {
   return { ...order, stage: 'fulfilled', fulfilled: true, address: null, draft: null };
@@ -179,7 +206,7 @@ export function freshOrders(): FakeOrder[] {
     newOrder('1042', person('Ayesha Khan', 'House 12, Model Town', 'Lahore'), 'Pearl Watch', 4500),
     { ...confirmed(newOrder('1041', bilal, 'Leather Strap', 1200)), losesBooking: true },
     notDelivered(booked(confirmed(newOrder('1040', sana, 'Pearl Earrings', 2300)), 'PX-1040')),
-    newOrder('1039', hina, 'Rose Bracelet', 3100),
+    withCoupon(newOrder('1039', hina, 'Rose Bracelet', 2700), 'ADVANCE10', 300),
     bookedTwice(booked(confirmed(newOrder('1038', bilal, 'Silver Ring', 2100)), 'PX-1038')),
   ];
 }
