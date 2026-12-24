@@ -32,11 +32,8 @@ appId: com.marginkite.app
     timeout: 180000
 - takeScreenshot: ${SCHEME}-payout
 - tapOn: Save
+# The list is where it was left, at this payout.
 - extendedWaitUntil:
-    visible: Still with the couriers
-    timeout: 180000
-- scrollUntilVisible:
-    element: '.*Rs 46,200, Rs 200 less'
-    centerElement: true
+    visible: '.*Rs 46,200, Rs 200 less'
     timeout: 180000
 - takeScreenshot: ${SCHEME}-courier-money-checked

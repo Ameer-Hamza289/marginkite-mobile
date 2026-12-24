@@ -1,6 +1,6 @@
 import { money, shortDay } from '@/shared/format';
 
-import type { Payout, Problem } from './api';
+import type { CourierMoney, Payout, Problem } from './api';
 
 export const counted = (count: number, one: string) => `${count} ${count === 1 ? one : `${one}s`}`;
 
@@ -29,6 +29,17 @@ export function listForCourier(problems: Problem[], currency: string): string {
     return `${about}: ${amounts}${deliveredOn ? `, delivered ${deliveredOn}` : ''}`;
   };
   return problems.map(line).join('\n');
+}
+
+/** The same money check once a payout is compared with what reached the bank. */
+export function withReceived(all: CourierMoney, payout: Payout, received: number | null) {
+  const isThis = ({ courier, date }: Payout) => courier === payout.courier && date === payout.date;
+  const compared = (one: Payout) => ({
+    ...one,
+    received,
+    diff: received === null ? null : received - one.expected,
+  });
+  return { ...all, payouts: all.payouts.map((one) => (isThis(one) ? compared(one) : one)) };
 }
 
 /** Whether what reached the bank is what should have. */

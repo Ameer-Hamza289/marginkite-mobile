@@ -1,3 +1,4 @@
+import { amountIn } from '../amount';
 import { dayIn, isKnownTimezone, momentIn, money, timeIn } from '@/shared/format';
 
 describe('money', () => {
@@ -45,5 +46,23 @@ describe('when something was loaded', () => {
     ['Mars/Olympus', false],
   ])('knows whether %s is a time zone', (timezone, known) => {
     expect(isKnownTimezone(timezone)).toBe(known);
+  });
+});
+
+describe('amountIn', () => {
+  it.each([
+    ['46200', 46200],
+    ['46,200.50', 46200.5],
+    ['1,50', undefined],
+  ])('reads %s as %s where a point starts the cents', (typed, amount) => {
+    expect(amountIn(typed, false)).toBe(amount);
+  });
+
+  it.each([
+    ['46200,50', 46200.5],
+    ['46200.50', 46200.5],
+    ['1,500', undefined],
+  ])('reads %s as %s where a comma starts the cents', (typed, amount) => {
+    expect(amountIn(typed, true)).toBe(amount);
   });
 });
