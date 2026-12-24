@@ -33,3 +33,4 @@ export { TickRow } from './TickRow';
 export { Timeline } from './Timeline';
 export { useAnnounce } from './useAnnounce';
 export { useLeaveGuard } from './useLeaveGuard';
+export { usePressFeedback } from './usePressFeedback';
