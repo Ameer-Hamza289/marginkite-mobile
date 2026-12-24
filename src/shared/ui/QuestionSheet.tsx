@@ -1,6 +1,6 @@
 import { useState, useSyncExternalStore } from 'react';
 import { Modal, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useSafeAreaFrame, useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { radius, spacing, useColors } from '@/shared/theme';
 
@@ -60,6 +60,7 @@ function Sheet({ question, shownAt }: SheetProps) {
 
 function OpenSheet({ question }: { question: AskedQuestion }) {
   const [shownAt, setShownAt] = useState<number>();
+  const { height } = useSafeAreaFrame();
   const refuse = () => question.answer(false);
 
   return (
@@ -73,7 +74,8 @@ function OpenSheet({ question }: { question: AskedQuestion }) {
       onRequestClose={refuse}
       testID="question"
     >
-      <View style={styles.page}>
+      {/* Android first lays this out without the space of its bars. The sheet would jump down after. */}
+      <View style={[styles.page, { height }]} testID="question-page">
         {/* Screen readers have the button for this. */}
         <Pressable
           accessible={false}
@@ -95,7 +97,7 @@ export function QuestionSheet() {
 }
 
 const styles = StyleSheet.create({
-  page: { flex: 1, justifyContent: 'flex-end' },
+  page: { justifyContent: 'flex-end' },
   behind: { ...StyleSheet.absoluteFill, backgroundColor: 'rgba(0, 0, 0, 0.55)' },
   sheet: {
     maxHeight: '88%',
