@@ -1,4 +1,5 @@
 import { fireEvent, render, screen } from '@testing-library/react-native';
+import { Keyboard } from 'react-native';
 
 import { Button } from '@/shared/ui';
 
@@ -12,6 +13,13 @@ describe('Button', () => {
     await fireEvent.press(button());
 
     expect(onPress).toHaveBeenCalledTimes(1);
+  });
+
+  it('closes the keyboard, so the page stays at what the press brings', async () => {
+    const dismiss = jest.spyOn(Keyboard, 'dismiss');
+    await render(<Button label="Book courier" onPress={jest.fn()} />);
+    await fireEvent.press(button());
+    expect(dismiss).toHaveBeenCalled();
   });
 
   it('cannot be pressed while disabled', async () => {
