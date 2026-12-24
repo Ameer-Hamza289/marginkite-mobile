@@ -2,7 +2,11 @@
 appId: com.marginkite.app
 ---
 - runFlow: shared/log-in.yaml
-- tapOn: Orders
+- scrollUntilVisible:
+    element: 'Needs attention: 2'
+    centerElement: true
+    timeout: 180000
+- tapOn: 'Needs attention: 2'
 - scrollUntilVisible:
     element: '.*#1038.*'
     centerElement: true
