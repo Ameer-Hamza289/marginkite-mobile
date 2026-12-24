@@ -40,7 +40,7 @@ jobs:
       - name: Secret scan
         run: docker run --rm -v "$PWD:/repo" ghcr.io/gitleaks/gitleaks:v8.30.1 git /repo --redact
 
-  android:
+  android-build:
     needs: checks
     runs-on: ubuntu-24.04
     timeout-minutes: 45
@@ -50,7 +50,6 @@ jobs:
         with:
           node-version-file: .nvmrc
           cache: npm
-      - uses: ./.github/actions/install-maestro
       - uses: gradle/actions/setup-gradle@v6
       - run: npm ci --no-audit --no-fund
       # The built app talks to a fake server on this machine, never to a real store.
@@ -68,12 +67,45 @@ jobs:
       # Otherwise the tests would talk to the real server.
       - name: Check that the app calls the fake server
         run: unzip -p android/app/build/outputs/apk/release/app-release.apk assets/index.android.bundle | grep -c localhost:4010
-      # The emulator's system image does not fit beside the build tools the runner ships with. The app is
-      # already built, so the native toolkit and other unused tool sets can go.
+      - uses: actions/upload-artifact@v7
+        with:
+          name: android-app
+          path: android/app/build/outputs/apk/release/app-release.apk
+          if-no-files-found: error
+          retention-days: 3
+
+  # Each look on a phone of its own, at the same time: one after the other they take too long.
+  android:
+    name: android (${{ matrix.scheme }})
+    needs: android-build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - scheme: light
+            look: adb shell cmd uimode night no
+          - scheme: dark
+            look: adb shell cmd uimode night yes
+          - scheme: large-text
+            look: adb shell settings put system font_scale 2.0
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - uses: ./.github/actions/install-maestro
+      - run: npm ci --no-audit --no-fund
+      - uses: actions/download-artifact@v8
+        with:
+          name: android-app
+      # The emulator's system image does not fit beside the tool sets the runner ships with.
       - name: Free disk space for the emulator
         run: |
           sudo rm -rf /usr/local/lib/android/sdk/ndk /usr/share/dotnet /opt/ghc /usr/local/.ghcup \
-            /usr/share/swift /opt/hostedtoolcache/CodeQL android/app/build/intermediates
+            /usr/share/swift /opt/hostedtoolcache/CodeQL
           df -h /
       - name: Let the emulator use hardware acceleration
         run: |
@@ -94,24 +126,20 @@ jobs:
           target: google_apis
           script: |
             adb shell settings put global hide_error_dialogs 1
-            adb install android/app/build/outputs/apk/release/app-release.apk
+            adb install app-release.apk
             adb reverse tcp:4010 tcp:4010
-            maestro test --test-output-dir e2e-output -e SCHEME=light .maestro
-            adb shell cmd uimode night yes
-            maestro test --test-output-dir e2e-output -e SCHEME=dark .maestro
-            adb shell cmd uimode night no
-            adb shell settings put system font_scale 2.0
-            maestro test --test-output-dir e2e-output -e SCHEME=large-text .maestro
+            ${{ matrix.look }}
+            maestro test --test-output-dir e2e-output -e SCHEME=${{ matrix.scheme }} .maestro
       - uses: actions/upload-artifact@v7
         if: success()
         with:
-          name: android-screenshots
+          name: android-screenshots-${{ matrix.scheme }}
           path: e2e-output/**/*.png
           if-no-files-found: error
       - uses: actions/upload-artifact@v7
         if: failure()
         with:
-          name: android-e2e-report
+          name: android-e2e-report-${{ matrix.scheme }}
           path: |
             e2e-output
             fake-server.log
