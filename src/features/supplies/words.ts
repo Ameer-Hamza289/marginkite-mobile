@@ -10,7 +10,7 @@ export const isRunningOut = ({ low, daysLeft }: Supply) =>
 
 export function lastsFor({ onHand, daysLeft }: Supply): string {
   if (onHand <= 0) return 'Out of stock';
-  if (daysLeft === null) return 'Not used yet';
+  if (daysLeft === null) return 'Not used in the last 30 days';
   if (daysLeft < 1) return 'Lasts less than a day';
   return `Lasts about ${daysLeft} ${daysLeft === 1 ? 'day' : 'days'}`;
 }

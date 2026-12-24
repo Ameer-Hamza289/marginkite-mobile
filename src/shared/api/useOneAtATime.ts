@@ -12,10 +12,11 @@ export function useOneAtATime<Input, Result>(task: (input: Input) => Promise<Res
     },
   });
 
-  const run = (input: Input) => {
+  /** `onDone` is for the screen itself, and is left out when that has gone meanwhile. */
+  const run = (input: Input, onDone?: () => void) => {
     if (isRunning.current) return;
     isRunning.current = true;
-    mutate(input);
+    mutate(input, { onSuccess: onDone });
   };
   /** For when the person moves on to something the last error says nothing about. */
   const forgetError = () => {

@@ -60,13 +60,19 @@ export function problemsOf(fields: Fields, isNew: boolean): Problems {
   );
 }
 
-/** What to send of an edited supply. The rest is left out, as someone else may have changed it since. */
-export function changedDetails(before: Fields, now: Fields): Partial<SupplyDetails> {
+/**
+ * What to send of an edited supply. The rest is left out, as someone else may have changed it since. What an
+ * earlier try sent is always in it: that may have been saved, also when it was put back as it was.
+ */
+export function changedDetails(
+  before: Fields,
+  now: Fields,
+  sent: Partial<SupplyDetails>,
+): Partial<SupplyDetails> {
   const old = detailsOf(before);
-  const entries = Object.entries(detailsOf(now));
-  return Object.fromEntries(
-    entries.filter(([name, value]) => value !== old[name as keyof SupplyDetails]),
-  );
+  const isChanged = ([name, value]: [string, unknown]) =>
+    name in sent || value !== old[name as keyof SupplyDetails];
+  return Object.fromEntries(Object.entries(detailsOf(now)).filter(isChanged));
 }
 
 /** What to send, once nothing is wrong. */

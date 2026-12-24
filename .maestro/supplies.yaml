@@ -37,14 +37,10 @@ appId: com.marginkite.app
 - takeScreenshot: ${SCHEME}-supply-restock
 - scrollUntilVisible:
     element:
-      text: Add stock
-      below:
-        id: restock-quantity
+      id: restock-save
     timeout: 180000
 - tapOn:
-    text: Add stock
-    below:
-      id: restock-quantity
+    id: restock-save
 - extendedWaitUntil:
     visible:
       id: screen-title-supply

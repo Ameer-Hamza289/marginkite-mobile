@@ -26,7 +26,8 @@ function InStock({ supply, currency }: { supply: Supply; currency: string }) {
     <Card tone="ink" title={name}>
       <Stat label="In stock" value={quantity(onHand)} large />
       <Text color="textMuted">
-        {isRunningOut(supply) ? `Running low. ${lastsFor(supply)}.` : `${lastsFor(supply)}.`}
+        {isRunningOut(supply) && onHand > 0 ? 'Running low. ' : ''}
+        {`${lastsFor(supply)}.`}
       </Text>
       <FigureRow label="Used in the last 30 days" value={quantity(used30)} />
       {unitCost ? <FigureRow label="Each costs" value={exactMoney(unitCost, currency)} /> : null}

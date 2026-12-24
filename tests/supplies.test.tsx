@@ -71,6 +71,7 @@ async function open(path: string) {
 }
 const type = async (label: string, typed: string) =>
   fireEvent.changeText(await screen.findByLabelText(label), typed);
+const save = () => screen.getByTestId('restock-save');
 const broken = () => HttpResponse.json({ error: 'Broken' }, { status: 500 });
 
 describe('the supplies', () => {
@@ -80,7 +81,7 @@ describe('the supplies', () => {
     await press('Supplies');
 
     expect(await button('Mailer bag, Lasts about 5 days, 40, Running low')).toBeOnTheScreen();
-    expect(await button('Gift box, Not used yet, 320')).toBeOnTheScreen();
+    expect(await button('Gift box, Not used in the last 30 days, 320')).toBeOnTheScreen();
     expect(screen.getByLabelText('Worth: Rs 200')).toBeOnTheScreen();
   });
 
@@ -129,6 +130,7 @@ describe('one supply', () => {
     expect(await button(/^Gift box/)).toBeOnTheScreen();
     expect(screen.queryByText('Mailer bag')).not.toBeOnTheScreen();
     expect(asked[0]?.title).toBe('Remove Mailer bag?');
+    expect(held.sent).toHaveLength(1);
   });
 
   it('says so when it is gone', async () => {
@@ -172,25 +174,68 @@ describe('adding stock', () => {
     expect(held.sent).toHaveLength(0);
   });
 
-  it('tries the same again with the same id, and something else with another', async () => {
+  it.each([
+    ['the connection dropped', () => HttpResponse.error()],
+    ['the server broke', broken],
+  ])(
+    'tries the same again with the same id when %s, and something else with another',
+    async (_, fail) => {
+      const held = shop();
+      held.answer = fail;
+      await open(page);
+      const tryIt = async (count: number) => {
+        await waitFor(() => expect(save()).toBeEnabled());
+        await fireEvent.press(save());
+        await waitFor(() => expect(held.sent).toHaveLength(count));
+      };
+      await type('How many you bought', '100');
+      await tryIt(1);
+      expect(
+        await screen.findByText(/may still have been saved. Check the count/),
+      ).toBeOnTheScreen();
+      await tryIt(2);
+      await type('How many you bought', '200');
+      await tryIt(3);
+
+      const ids = held.sent.map((sent) => sent.id);
+      expect(ids[1]).toBe(ids[0]);
+      expect(ids[2]).not.toBe(ids[0]);
+    },
+  );
+
+  it('gets a new id after a refusal, which the server would only repeat', async () => {
     const held = shop();
-    held.answer = broken;
+    held.answer = () => HttpResponse.json({ error: 'Too much' }, { status: 400 });
     await open(page);
     await type('How many you bought', '100');
     await press('Add stock');
-    expect(await screen.findByText(/may still have been saved. Check the count/)).toBeOnTheScreen();
+    await screen.findByText('Too much');
     await press('Add stock');
     await waitFor(() => expect(held.sent).toHaveLength(2));
-    await press('Add stock');
-    await waitFor(() => expect(held.sent).toHaveLength(3));
-    await waitFor(() => expect(screen.getByRole('button', { name: 'Add stock' })).toBeEnabled());
-    await type('How many you bought', '200');
-    await press('Add stock');
-    await waitFor(() => expect(held.sent).toHaveLength(4));
+    expect(held.sent[1]?.id).not.toBe(held.sent[0]?.id);
+  });
 
-    const ids = held.sent.map((sent) => sent.id);
-    expect(ids[1]).toBe(ids[0]);
-    expect(ids[3]).not.toBe(ids[0]);
+  it('asks before what was typed is lost, and while it is being saved', async () => {
+    const held = shop();
+    let finish = () => {};
+    held.answer = () =>
+      new Promise<Response>((done) => (finish = () => done(HttpResponse.json({ id })))) as never;
+    const asked: string[] = [];
+    jest.spyOn(questions, 'ask').mockImplementation(async ({ title }) => {
+      asked.push(title);
+      return false;
+    });
+    await open(`/supplies/${id}`);
+    await press('Add stock');
+    await type('How many you bought', '100');
+    await fireEvent.press(screen.getAllByRole('button', { name: 'Back' }).at(-1)!);
+    await fireEvent.press(save());
+    await waitFor(() => expect(held.sent).toHaveLength(1));
+    await fireEvent.press(screen.getAllByRole('button', { name: 'Back' }).at(-1)!);
+    expect(asked).toEqual(['Discard what you typed?', 'Leave while it is being saved?']);
+
+    finish();
+    await waitFor(() => expect(screen.queryByTestId('restock-save')).not.toBeOnTheScreen());
   });
 });
 
@@ -262,5 +307,29 @@ describe('the form', () => {
     expect(await screen.findByText(taken)).toBeOnTheScreen();
     // What was not edited is left out: someone else may have changed it.
     expect(held.sent[0]?.body).toEqual({ name: 'Gift box' });
+  });
+
+  it('sends a field again that was put back after an unclear save', async () => {
+    const held = shop();
+    held.answer = broken;
+    await open(`/supplies/${id}/edit`);
+    await type('Each costs (optional)', '35');
+    await press('Save');
+    await screen.findByText(/may still have been saved/);
+    await type('Each costs (optional)', '3.5');
+    held.answer = () => HttpResponse.json({ id });
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Save' })).toBeEnabled());
+    await press('Save');
+
+    expect(await screen.findByLabelText('In stock: 40')).toBeOnTheScreen();
+    expect(held.sent.map(({ body }) => body)).toEqual([{ unitCost: 35 }, { unitCost: 3.5 }]);
+  });
+
+  it('sends nothing when nothing was changed', async () => {
+    const held = shop();
+    await open(`/supplies/${id}/edit`);
+    await press('Save');
+    expect(await screen.findByLabelText('In stock: 40')).toBeOnTheScreen();
+    expect(held.sent).toEqual([]);
   });
 });

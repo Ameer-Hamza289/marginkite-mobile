@@ -1,11 +1,18 @@
 import type { ComponentProps } from 'react';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 
-import { StorePage, useStoreChange } from '@/features/business';
+import { StorePage, useSendOnce, useStoreChange } from '@/features/business';
+import { amountIn } from '@/shared/format';
 import { Button, Card, ChoiceList, ErrorText, SwitchRow, Text, TextField } from '@/shared/ui';
 
-import { aboutSupply, addSupply, readSupplies, saveSupply, type Supply } from './api';
-import { amountIn } from '@/shared/format';
+import {
+  aboutSupply,
+  addSupply,
+  readSupplies,
+  saveSupply,
+  type Supply,
+  type SupplyDetails,
+} from './api';
 import {
   changedDetails,
   detailsOf,
@@ -15,20 +22,30 @@ import {
   problemsOf,
 } from './fields';
 import { SupplyPage, supplyRoute } from './SupplyPage';
-import { useRequestId } from './useRequestId';
 
 const uses = [
   { id: 'parcel', name: 'Per parcel' },
   { id: 'item', name: 'Per item in the parcel' },
 ] as const;
 
+type SaveProps = { storeId: string; before: Fields; now: Fields; supply?: Supply };
+
+const isSame = (one: Fields, other: Fields) => JSON.stringify(one) === JSON.stringify(other);
+
 /** What to do with the form: add the supply, or change what was edited of it. */
-function useSave(storeId: string, before: Fields, supply?: Supply) {
-  const requestId = useRequestId();
-  const change = (token: string, now: Fields) => {
-    if (supply) return saveSupply(token, supply.id, changedDetails(before, now));
+function useSave({ storeId, before, now, supply }: SaveProps) {
+  const once = useSendOnce();
+  const sent = useRef<Partial<SupplyDetails>>({});
+
+  const change = async (token: string) => {
+    if (supply) {
+      const changed = changedDetails(before, now, sent.current);
+      if (!Object.keys(changed).length) return;
+      sent.current = changed;
+      return saveSupply(token, supply.id, changed);
+    }
     const added = { ...detailsOf(now), onHand: amountIn(now.onHand) ?? 0 };
-    return addSupply(token, added, requestId(added));
+    return once(added, (requestId) => addSupply(token, added, requestId));
   };
   return useStoreChange({
     storeId,
@@ -36,6 +53,7 @@ function useSave(storeId: string, before: Fields, supply?: Supply) {
     stale: aboutSupply(supply?.id),
     next: supply ? supplyRoute(supply.id) : '/supplies',
     ifUnclear: supply ? undefined : 'Go back to the list to see whether it was added.',
+    isFilledIn: !isSame(before, now),
   });
 }
 
@@ -45,6 +63,11 @@ type CardProps = {
   onChange: (part: Partial<Fields>) => void;
 };
 type TextName = { [K in keyof Fields]: Fields[K] extends string ? K : never }[keyof Fields];
+
+type TypedProps = CardProps & { name: TextName } & Pick<
+    ComponentProps<typeof TextField>,
+    'label' | 'keyboardType' | 'maxLength' | 'placeholder' | 'autoCapitalize'
+  >;
 
 /** One text field of the form, wired to what is typed. */
 function Typed({ name, fields, problems, onChange, ...field }: TypedProps) {
@@ -58,11 +81,6 @@ function Typed({ name, fields, problems, onChange, ...field }: TypedProps) {
     />
   );
 }
-type TypedProps = CardProps & { name: TextName } & Pick<
-    ComponentProps<typeof TextField>,
-    'label' | 'keyboardType' | 'maxLength' | 'placeholder' | 'autoCapitalize'
-  >;
-
 function WhatItIs({ isNew, ...card }: CardProps & { isNew: boolean }) {
   return (
     <Card title="Supply" icon="cube-outline">
@@ -112,7 +130,7 @@ function SupplyForm({ storeId, isOutdated, supply }: FormProps) {
   const [before] = useState(() => fieldsOf(supply));
   const [fields, setFields] = useState(before);
   const [problems, setProblems] = useState<Problems>({});
-  const { run, isPending, problem } = useSave(storeId, before, supply);
+  const { run, isPending, problem } = useSave({ storeId, before, now: fields, supply });
 
   const card = {
     fields,
@@ -126,7 +144,7 @@ function SupplyForm({ storeId, isOutdated, supply }: FormProps) {
     const found = problemsOf(fields, !supply);
     setProblems(found);
     if (Object.keys(found).length) return;
-    run(fields);
+    run(undefined);
   };
   const isIncomplete = Object.keys(problems).length > 0;
   return (

@@ -3,6 +3,7 @@ import { type Href, useNavigation, useRouter } from 'expo-router';
 
 import { useToken } from '@/features/auth';
 import { useOneAtATime } from '@/shared/api';
+import { useLeaveGuard } from '@/shared/ui';
 
 import { savingProblem } from './savingProblem';
 
@@ -15,11 +16,29 @@ type Options<Input> = {
   next: Href;
   /** What to do when it may have been saved all the same. */
   ifUnclear?: string;
+  /** Something was typed that would be lost. */
+  isFilledIn?: boolean;
+};
+
+const leaving = {
+  discard: {
+    title: 'Discard what you typed?',
+    text: 'It has not been saved yet.',
+    yes: 'Discard',
+    no: 'Keep it',
+    destructive: true,
+  },
+  leaveIt: {
+    title: 'Leave while it is being saved?',
+    text: 'It goes on without this page, and nobody will tell you if it fails. Look at the result before you do it again.',
+    yes: 'Leave',
+    no: 'Stay',
+  },
 };
 
 /** Makes a change from a form, renews what it touched, and goes on to the page that shows the result. */
 export function useStoreChange<Input>(options: Options<Input>) {
-  const { storeId, change, stale, next, ifUnclear } = options;
+  const { storeId, change, stale, next, ifUnclear, isFilledIn = false } = options;
   const token = useToken();
   const queryClient = useQueryClient();
   const router = useRouter();
@@ -34,11 +53,17 @@ export function useStoreChange<Input>(options: Options<Input>) {
       // Also after a failure: it may have been saved all the same.
       await renew();
     }
-    // The person may have gone elsewhere meanwhile.
-    if (navigation.isFocused()) router.dismissTo(next);
   });
+  const leave = useLeaveGuard(
+    { filledIn: isFilledIn, busy: saving.isPending, isBusy: saving.isBusy },
+    leaving,
+  );
+  const goOn = () => {
+    // The person may have gone elsewhere meanwhile.
+    if (navigation.isFocused()) leave(() => router.dismissTo(next));
+  };
   return {
-    run: saving.run,
+    run: (input: Input) => saving.run(input, goOn),
     isPending: saving.isPending,
     problem: savingProblem(saving.error, ifUnclear),
   };
