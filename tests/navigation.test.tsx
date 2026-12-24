@@ -10,6 +10,7 @@ describe('tabs', () => {
 
   it.each([
     ['tab-orders', 'orders', '/orders'],
+    ['tab-business', 'business', '/business'],
     ['tab-account', 'account', '/account'],
   ])('opens the screen of %s', async (testId, title, path) => {
     const router = await openApp();

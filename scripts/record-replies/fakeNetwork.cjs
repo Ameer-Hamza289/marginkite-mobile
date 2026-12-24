@@ -35,6 +35,7 @@ tcs.fetchOrders = async () => [];
 const events = {
   failDelivery: postex.failDelivery,
   forgetParcel: postex.forgetParcel,
+  payInPart: postex.payInPart,
   failToFulfill: shopify.failToFulfill,
   postexDown() {
     postexIsDown = true;

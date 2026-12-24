@@ -1,8 +1,7 @@
-import { EmptyState, ErrorState, LoadingState } from '@/shared/ui';
+import { EmptyState, ErrorState, LoadingState, Outdated } from '@/shared/ui';
 
 import { NewOrderNotices } from './create/NewOrderNotices';
 import { OrderList } from './OrderList';
-import { Outdated } from './Outdated';
 import { useOrders } from './useOrders';
 
 type Store = { id: string; currency: string; timezone: string };

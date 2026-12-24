@@ -2,10 +2,9 @@ import { useNavigation, useRouter } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { Keyboard } from 'react-native';
 
-import { money } from '@/shared/format';
+import { amountIn, money } from '@/shared/format';
 import { Button, ErrorText } from '@/shared/ui';
 
-import { amountIn } from '../detail/actions/amount';
 import { sellsLabels } from '../detail/booking/couriers';
 import { CustomerCard } from './CustomerCard';
 import { emptyFields, type Fields, isFilledIn } from './fields';

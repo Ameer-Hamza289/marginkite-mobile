@@ -16,6 +16,9 @@ export const get = (path: string, resolver: Parameters<typeof http.get>[1]) =>
 export const post = (path: string, resolver: Parameters<typeof http.post>[1]) =>
   http.post(url(path), resolver);
 
+export const put = (path: string, resolver: Parameters<typeof http.put>[1]) =>
+  http.put(url(path), resolver);
+
 /** What `GET /api/me` answers, as the server builds it. */
 export const me = {
   user: { id: 'u1', email: 'sana@example.com', name: 'Sana Iqbal' },

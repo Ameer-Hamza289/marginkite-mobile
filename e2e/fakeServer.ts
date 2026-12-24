@@ -1,3 +1,4 @@
+import { createFakeBusiness } from './business.ts';
 import { printedPage } from './printedPage.ts';
 import {
   booked,
@@ -273,10 +274,12 @@ const actions: Record<string, Action> = {
  */
 export function createFakeServer() {
   let orders = freshOrders();
+  let business = createFakeBusiness();
 
   function logIn(body: Call['body']): Answer {
     if (body?.password !== 'right-password') return refused(401, 'Wrong email or password.');
     orders = freshOrders();
+    business = createFakeBusiness();
     return ok({ token: TOKEN });
   }
 
@@ -345,7 +348,7 @@ export function createFakeServer() {
   }
 
   return function answer({ method, path, query, token, marked, body }: Call): Answer {
-    if (method === 'POST' && !marked)
+    if (method !== 'GET' && !marked)
       return refused(403, 'The call does not say it is from the app.');
     if (path === '/auth/login') return logIn(body);
     if (token !== TOKEN) return refused(401, 'Please log in.');
@@ -358,6 +361,8 @@ export function createFakeServer() {
       return Array.isArray(body?.tracking) && body.tracking.length
         ? ok(printedPage('Load sheet'))
         : refused(400, 'The app named no parcels.');
+    const aboutBusiness = business(method, path, body ?? {});
+    if (aboutBusiness) return aboutBusiness;
     return method === 'GET' ? read(path, query) : refused(404, `The fake server has no ${path}.`);
   };
 }

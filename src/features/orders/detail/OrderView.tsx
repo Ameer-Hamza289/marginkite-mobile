@@ -2,9 +2,8 @@ import type { ReactNode } from 'react';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 
 import { StoreGate } from '@/features/auth';
-import { EmptyState, ErrorState, LoadingState, Screen } from '@/shared/ui';
+import { EmptyState, ErrorState, LoadingState, Outdated, Screen } from '@/shared/ui';
 
-import { Outdated } from '../Outdated';
 import type { OrderDetail } from './schemas';
 import { useOrder } from './useOrder';
 

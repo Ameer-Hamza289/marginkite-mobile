@@ -1,6 +1,7 @@
 import { z } from 'zod';
 
 import { loginReply, meReply, okReply } from '@/features/auth/schemas';
+import { moneyReply, savedReply } from '@/features/courier-money/api';
 import { dashboardReply, taskCountsReply } from '@/features/home/schemas';
 import { createdReply, setupReply } from '@/features/orders/create/schemas';
 import * as actions from '@/features/orders/detail/actions/api';
@@ -42,6 +43,8 @@ const readers: Record<string, Reader> = {
   },
   address: { reads: /^address$/, schema: actions.addressReply },
   amounts: { reads: /^(advance|remove coupon|put coupon back)/, schema: actions.amountsReply },
+  money: { reads: /^courier money/, schema: moneyReply },
+  received: { reads: /^payout received$/, schema: savedReply },
   prices: { reads: /^prices$/, schema: pricesReply },
   book: { reads: /^book/, schema: actions.bookReply },
   fulfill: { reads: /^fulfill$/, schema: actions.fulfillReply },

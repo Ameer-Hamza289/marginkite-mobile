@@ -7,7 +7,8 @@ import { join } from 'node:path';
 const PORT = 4480;
 export const BASE = `http://127.0.0.1:${PORT}`;
 
-export type Event = 'failDelivery' | 'forgetParcel' | 'failToFulfill' | 'postexDown' | 'postexUp';
+export type Event =
+  'failDelivery' | 'forgetParcel' | 'payInPart' | 'failToFulfill' | 'postexDown' | 'postexUp';
 
 /** The recording is public and starts with an empty store, so real keys and databases are kept out. */
 function databaseFor(folder: string): string {

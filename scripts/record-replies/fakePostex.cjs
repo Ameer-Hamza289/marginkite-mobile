@@ -65,3 +65,14 @@ module.exports.failDelivery = function failDelivery() {
   setStatus(parcel, 'Attempt Made: CNA (Consignee Not Available)');
   setStatus(parcel, 'Delivery Under Review');
 };
+
+/** The last parcel was delivered long ago, and only a part of its money was paid out. */
+module.exports.payInPart = function payInPart() {
+  const parcel = parcels.at(-1);
+  const daysAgo = (days) => new Date(Date.now() - days * 24 * 3600_000).toISOString();
+  setStatus(parcel, 'Delivered');
+  parcel.transactionDate = daysAgo(20);
+  parcel.orderDeliveryDate = daysAgo(15);
+  parcel.upfrontPaymentDate = daysAgo(2);
+  parcel.upfrontPayment = 1000;
+};

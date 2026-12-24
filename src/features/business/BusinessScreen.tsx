@@ -1,0 +1,42 @@
+import { type Href, useRouter } from 'expo-router';
+import { ScrollView, StyleSheet } from 'react-native';
+
+import { iconSize, spacing, useColors } from '@/shared/theme';
+import { Card, Icon, type IconName, ListRow, Screen } from '@/shared/ui';
+
+type Entry = { label: string; icon: IconName; href: Href };
+
+/** Everything about the store besides its daily orders. */
+const groups: { title: string; entries: Entry[] }[] = [
+  {
+    title: 'Money',
+    entries: [{ label: 'Courier money', icon: 'cash-outline', href: '/courier-money' }],
+  },
+];
+
+export function BusinessScreen() {
+  const router = useRouter();
+  const colors = useColors();
+
+  return (
+    <Screen title="Business">
+      <ScrollView contentContainerStyle={styles.content}>
+        {groups.map(({ title, entries }) => (
+          <Card key={title} title={title}>
+            {entries.map(({ label, icon, href }) => (
+              <ListRow
+                key={label}
+                label={label}
+                onPress={() => router.push(href)}
+                before={<Icon name={icon} size={iconSize.md} color={colors.brand} />}
+                after={<Icon name="chevron-forward" size={iconSize.sm} color={colors.textMuted} />}
+              />
+            ))}
+          </Card>
+        ))}
+      </ScrollView>
+    </Screen>
+  );
+}
+
+const styles = StyleSheet.create({ content: { padding: spacing.lg, gap: spacing.md } });

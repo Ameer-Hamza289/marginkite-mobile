@@ -216,6 +216,16 @@ async function takeOrders(tell: (event: Event) => Promise<void>) {
   return `/api/ops/orders/${replies['created without a parcel']?.body.order.numericId}`;
 }
 
+async function checkMoney(tell: (event: Event) => Promise<void>) {
+  await tell('payInPart');
+  // Reading the orders again has the server ask PostEx again.
+  expectStatus('orders again', await ask('/api/ops/orders?refresh=1'), [200]);
+  const { payouts } = await record('courier money', '/api/cod');
+  const received = { courier: 'postex', date: payouts[0].date, amount: 500 };
+  await record('payout received', '/api/cod/payouts', received, { method: 'PUT' });
+  await record('courier money with a payout checked', '/api/cod');
+}
+
 /** Buys a label for the order PostEx did not answer about. */
 async function buyLabel(order: string) {
   await connect('easypost', {
@@ -250,7 +260,9 @@ try {
   await prepareOrder(order, tell);
   await bookOrder(order, tell);
   await finishOrder(order, tell);
-  await buyLabel(await takeOrders(tell));
+  const unclear = await takeOrders(tell);
+  await checkMoney(tell);
+  await buyLabel(unclear);
   const today = new Date().toISOString().slice(0, 10);
   await recordDashboard('dashboard', `?from=${today}&to=${today}&refresh=1`);
   await record('log out', '/auth/logout', {});

@@ -2,11 +2,10 @@ import { useRouter } from 'expo-router';
 import { useState } from 'react';
 
 import { StoreGate } from '@/features/auth';
-import { EmptyState, Screen } from '@/shared/ui';
+import { EmptyState, Outdated, Screen } from '@/shared/ui';
 
 import type { Store } from '../create/store';
 import type { StuckParcel } from '../detail/followup/message';
-import { Outdated } from '../Outdated';
 import { useOrders } from '../useOrders';
 import { ParcelsLoading } from './ParcelsLoading';
 import { PickParcels } from './PickParcels';

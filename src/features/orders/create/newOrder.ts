@@ -1,4 +1,6 @@
-import { amountIn, readAmount } from '../detail/actions/amount';
+import { amountIn } from '@/shared/format';
+
+import { readAmount } from '../detail/actions/amount';
 import { type Fields, knownCode, type PaymentType } from './fields';
 import type { Discount, KnownDiscount } from './schemas';
 import { type Totals, totalsOf } from './totals';

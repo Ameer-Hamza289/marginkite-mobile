@@ -12,3 +12,4 @@ export { FollowUpsScreen } from './followups/FollowUpsScreen';
 export { WriteFollowUpScreen } from './followups/WriteFollowUpScreen';
 export { SeveralOrdersScreen } from './bulk/SeveralOrdersScreen';
 export { OrdersScreen } from './OrdersScreen';
+export { useSampleCheck } from './useSampleCheck';

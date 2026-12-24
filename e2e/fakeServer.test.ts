@@ -1,5 +1,6 @@
 import { loginReply, meReply, okReply } from '@/features/auth/schemas';
 import { dashboardReply, taskCountsReply } from '@/features/home/schemas';
+import { moneyReply } from '@/features/courier-money/api';
 import { createdReply, setupReply } from '@/features/orders/create/schemas';
 import { pricesReply } from '@/features/orders/detail/booking/label/api';
 import { followUpReply } from '@/features/orders/detail/followup/useMarkFollowedUp';
@@ -114,6 +115,17 @@ describe('the fake server of the device tests', () => {
 
     expect(waiting()).toHaveLength(before + 1);
     expect(waiting()).toContainEqual(expect.objectContaining({ order: '#1042', cod: 4500 }));
+  });
+
+  it('remembers what reached the bank', () => {
+    const { call } = loggedIn();
+    const money = () => moneyReply.parse(call('GET', '/api/cod').body);
+    const [payout] = money().payouts;
+    expect(payout).toMatchObject({ received: null, diff: null });
+
+    call('PUT', '/api/cod/payouts', { ...payout, amount: 46_000 });
+
+    expect(money().payouts[0]).toMatchObject({ received: 46_000, diff: -200 });
   });
 
   it('sells a label only for the parcel and the price that were shown', () => {
