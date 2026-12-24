@@ -23,7 +23,11 @@ export const markFulfilled = ({ order, tracking }: OrderDetail): Change => ({
 });
 
 /** What a tracking number given by the person rests on, besides the facts every change does. */
-export const trackingNumberFacts: Facts = { ...bookingFacts, ...parcelFacts };
+export const trackingNumberFacts: Facts = {
+  ...bookingFacts,
+  ...parcelFacts,
+  'the cancelled parcel': ({ cancelledParcel }) => cancelledParcel?.tracking,
+};
 
 function aboutNotShipped(detail: OrderDetail) {
   if (!isNotShipped(detail)) return [];

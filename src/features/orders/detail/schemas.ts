@@ -85,6 +85,8 @@ export const detailReply = z.object({
   unclearBooking: unclearBooking.nullish(),
   /** Every parcel the couriers know for this order, cancelled ones too. */
   pxAll: z.array(z.object({ tracking: text, status: text, group: text, courier: text })).nullish(),
+  /** Set once every parcel was cancelled: also one the courier's own list lacks. */
+  cancelledParcel: z.object({ tracking: z.string() }).nullish(),
   /** The parcels that are cancelled together with the order. */
   toCancel: z.array(z.object({ tracking: text, courier: text })).nullish(),
   /** The last time the rider came back with the parcel. */

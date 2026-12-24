@@ -1,4 +1,4 @@
-import { countParcels, parcelsThatCount } from '../cancel/parcels';
+import { countParcels, courierNamed, parcelsThatCount } from '../cancel/parcels';
 import type { OrderDetail } from '../schemas';
 
 const LONGEST = 40;
@@ -15,8 +15,11 @@ export function readTrackingNumber(typed: string): { tracking: string } | { prob
  * Nothing was ever booked, so the person may have sent it with a courier of their own. After a cancelled
  * parcel the server keeps asking to book the order, even once it is fulfilled, so that would go wrong.
  */
-export const isNotShipped = ({ stage, fulfilled, pxAll }: OrderDetail) =>
-  (stage === 'to_confirm' || stage === 'to_book') && !fulfilled && !pxAll?.length;
+export const isNotShipped = ({ stage, fulfilled, pxAll, cancelledParcel }: OrderDetail) =>
+  (stage === 'to_confirm' || stage === 'to_book') &&
+  !fulfilled &&
+  !pxAll?.length &&
+  !cancelledParcel;
 
 /** Only the person knows which of several parcels the customer gets. */
 export const hasToChoose = (detail: OrderDetail) => countParcels(detail) > 1;
@@ -29,7 +32,14 @@ export const takesTrackingNumber = (detail: OrderDetail) =>
 /** The parcels to choose from, by number and how they are doing. */
 export function parcelChoices(detail: OrderDetail) {
   if (!hasToChoose(detail)) return [];
-  return parcelsThatCount(detail).flatMap(({ tracking, status }) =>
-    tracking ? [{ id: tracking, name: status ? `${tracking} · ${status}` : tracking }] : [],
+  return parcelsThatCount(detail).flatMap(({ tracking, courier, status }) =>
+    tracking
+      ? [
+          {
+            id: tracking,
+            name: [courierNamed(detail, courier), tracking, status].filter(Boolean).join(' · '),
+          },
+        ]
+      : [],
   );
 }

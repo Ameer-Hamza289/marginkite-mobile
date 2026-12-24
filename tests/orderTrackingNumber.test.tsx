@@ -16,6 +16,10 @@ const typeNumber = async (number: string) =>
   fireEvent.changeText(await screen.findByLabelText('Tracking number'), number);
 
 const shipped = { ...toBook, stage: 'fulfilled', fulfilled: true, address: null, draft: null };
+const couriers = [
+  { id: 'postex', name: 'PostEx' },
+  { id: 'tcs', name: 'TCS' },
+];
 const reply = { tracking: 'LE-775', trackUrl: 'https://example.com/LE-775' };
 
 describe('an order shipped without MarginKite', () => {
@@ -127,6 +131,10 @@ describe('an order shipped without MarginKite', () => {
   it.each([
     ['is on its way', booked],
     [
+      'had a parcel that was cancelled and that the courier does not list',
+      { ...toBook, cancelledParcel: { tracking: 'PX-1' } },
+    ],
+    [
       'had a parcel that was cancelled',
       { ...toBook, pxAll: [{ tracking: 'PX-1', group: 'cancelled' }] },
     ],
@@ -162,18 +170,18 @@ describe('booked, but Shopify has no tracking number', () => {
     const asked = answerQuestions(true);
     const pxAll = [
       { tracking: 'PX-1', status: 'Booked', group: 'unbooked' },
-      { tracking: 'PX-2', status: 'Returned', group: 'returned' },
+      { tracking: 'TCS-2', status: 'Returned', group: 'returned', courier: 'tcs' },
       { tracking: 'PX-3', status: 'Cancelled', group: 'cancelled' },
     ];
     const fulfil = action('fulfill', { ...reply, tracking: 'PX-1' }, 200, booked);
-    await open('/order/1042', { ...notFulfilled, pxAll }, fulfil.handler);
+    await open('/order/1042', { ...notFulfilled, couriers, pxAll }, fulfil.handler);
     await press('Choose the parcel');
-    expect(await button('PX-2 · Returned')).toBeOnTheScreen();
+    expect(await button('TCS · TCS-2 · Returned')).toBeOnTheScreen();
     expect(screen.queryByRole('button', { name: /PX-3/ })).not.toBeOnTheScreen();
 
     await press('Mark fulfilled');
     expect(await screen.findByText('Choose one of the parcels first')).toBeOnTheScreen();
-    await press('PX-1 · Booked');
+    await press('PostEx · PX-1 · Booked');
     await press('Mark fulfilled');
 
     expect(await screen.findByText(/marked fulfilled in Shopify with PX-1/)).toBeVisible();
@@ -190,7 +198,7 @@ describe('booked, but Shopify has no tracking number', () => {
     const fulfil = action('fulfill', { ...reply, tracking: 'PX-2' }, 200, booked);
     await open('/order/1042', { ...notFulfilled, pxAll }, fulfil.handler);
     await press('Choose the parcel');
-    await press('PX-2 · In transit');
+    await press('PostEx · PX-2 · In transit');
 
     await press('Mark fulfilled');
 
