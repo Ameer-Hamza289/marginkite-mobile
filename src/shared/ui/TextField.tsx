@@ -56,6 +56,8 @@ export function TextField({ label, error, hidesLabel, icon, after, ...input }: P
         ]}
       >
         <TextInput
+          // The box grows with its text. On the iPhone it would still catch swipes meant for the page.
+          scrollEnabled={false}
           {...input}
           {...focus}
           accessibilityLabel={label}
