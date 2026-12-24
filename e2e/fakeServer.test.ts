@@ -70,6 +70,12 @@ describe('the fake server of the device tests', () => {
     expect(order('1042')).toMatchObject({ stage: 'cancelled', toCancel: [] });
   });
 
+  it('hands out a label that is a PDF', () => {
+    const { body } = loggedIn().call('GET', '/api/couriers/postex/label');
+
+    expect(new TextDecoder().decode(body as Uint8Array)).toMatch(/^%PDF-1\.4[\s\S]*%%EOF\n$/);
+  });
+
   it('loses the first booking of one order, and books over it only for someone who saw that', () => {
     const { call, order } = loggedIn();
     const book = (body: object) => call('POST', '/api/ops/orders/1041/book', body as Call['body']);

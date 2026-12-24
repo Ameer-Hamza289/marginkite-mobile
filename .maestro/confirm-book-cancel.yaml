@@ -54,6 +54,32 @@ appId: com.marginkite.app
 - takeScreenshot: ${SCHEME}-order-booked
 - scrollUntilVisible:
     element:
+      text: Print or share label
+      enabled: true
+    centerElement: true
+    timeout: 180000
+- takeScreenshot: ${SCHEME}-label
+- tapOn: Print or share label
+# The phone's own menu, which names the file.
+- extendedWaitUntil:
+    visible: '.*label-PX-1042.*'
+    timeout: 180000
+- takeScreenshot: ${SCHEME}-label-menu
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - back
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - tapOn: Close
+- extendedWaitUntil:
+    notVisible: '.*label-PX-1042.*'
+    timeout: 180000
+- scrollUntilVisible:
+    element:
       text: Cancel order
       enabled: true
     centerElement: true

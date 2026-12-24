@@ -1,3 +1,4 @@
+import { labelPdf } from './label.ts';
 import {
   booked,
   cancelled,
@@ -206,6 +207,7 @@ export function createFakeServer() {
     if (path === '/api/ops/orders') return ok(listOf(orders));
     if (path === '/api/ops/service')
       return ok({ autoBook: false, settings: { notifyCustomer: false } });
+    if (path === '/api/couriers/postex/label') return ok(labelPdf(query.get('tracking') ?? ''));
     if (path === '/api/couriers/postex/cities')
       return ok(cities.filter((city) => city.toLowerCase().includes(search)));
     const order = orders.find(({ id }) => path === `/api/ops/orders/${id}`);

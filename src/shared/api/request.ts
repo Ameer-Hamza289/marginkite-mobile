@@ -28,10 +28,16 @@ function headersFor({ body, token, headers }: Omit<Options<unknown>, 'schema'>) 
   };
 }
 
-type Reply = { ok: boolean; status: number; text: string };
+type Read<Body> = (response: Response) => Promise<Body>;
+type Failure = { status: number; text: string };
+type Reply<Body> = { body: Body } | { failure: Failure };
 
-/** Sends the request and reads the whole reply within the time limit. */
-async function exchange(path: string, options: Omit<Options<unknown>, 'schema'>): Promise<Reply> {
+/** Sends the request and reads the whole reply within the time limit. `read` is for a reply that succeeded. */
+async function exchange<Body>(
+  path: string,
+  options: Omit<Options<unknown>, 'schema'>,
+  read: Read<Body>,
+): Promise<Reply<Body>> {
   const abort = new AbortController();
   let timer: ReturnType<typeof setTimeout> | undefined;
   // Raced as well as aborted: a body that stops arriving does not always notice the abort.
@@ -41,7 +47,7 @@ async function exchange(path: string, options: Omit<Options<unknown>, 'schema'>)
       reject(apiError('timeout'));
     }, options.timeoutMs ?? 20_000);
   });
-  const answer = async () => {
+  const answer = async (): Promise<Reply<Body>> => {
     const response = await fetch(`${config.apiUrl}${path}`, {
       method: options.body === undefined ? 'GET' : 'POST',
       headers: headersFor(options),
@@ -50,7 +56,8 @@ async function exchange(path: string, options: Omit<Options<unknown>, 'schema'>)
       credentials: 'omit',
       signal: abort.signal,
     });
-    return { ok: response.ok, status: response.status, text: await response.text() };
+    if (response.ok) return { body: await read(response) };
+    return { failure: { status: response.status, text: await response.text() } };
   };
   try {
     return await Promise.race([answer(), tooLate]);
@@ -70,7 +77,7 @@ function parseJson(text: string): unknown {
   }
 }
 
-function failureOf({ status, text }: Reply) {
+function failureOf({ status, text }: Failure) {
   const body = parseJson(text) as { error?: unknown } | null | undefined;
   const message = typeof body?.error === 'string' ? body.error : undefined;
   const kind = kindByStatus[status] ?? (status >= 500 ? 'server' : 'refused');
@@ -79,9 +86,21 @@ function failureOf({ status, text }: Reply) {
 
 /** One call to the MarginKite server. It never retries: that is the caller's decision, for reads only. */
 export async function request<T>(path: string, { schema, ...options }: Options<T>): Promise<T> {
-  const reply = await exchange(path, options);
-  if (!reply.ok) throw failureOf(reply);
-  const parsed = schema.safeParse(parseJson(reply.text));
+  const reply = await exchange(path, options, (response) => response.text());
+  if ('failure' in reply) throw failureOf(reply.failure);
+  const parsed = schema.safeParse(parseJson(reply.body));
   if (!parsed.success) throw apiError('bad-reply');
   return parsed.data;
+}
+
+const PDF_MARK = [...'%PDF'].map((letter) => letter.charCodeAt(0));
+
+/** Reads a PDF. An error page in its place is a bad reply, not something to hand to a printer. */
+export async function requestPdf(path: string, options: { token: string; timeoutMs?: number }) {
+  const reply = await exchange(path, options, async (response) => {
+    return new Uint8Array(await response.arrayBuffer());
+  });
+  if ('failure' in reply) throw failureOf(reply.failure);
+  if (!PDF_MARK.every((code, index) => reply.body[index] === code)) throw apiError('bad-reply');
+  return reply.body;
 }
