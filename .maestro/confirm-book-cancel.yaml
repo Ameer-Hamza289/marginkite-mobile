@@ -74,7 +74,9 @@ appId: com.marginkite.app
     when:
       platform: iOS
     commands:
-      - tapOn: Close
+      # Newer iPhones have no button for it: a tap above the menu closes it.
+      - tapOn:
+          point: 50%,20%
 - extendedWaitUntil:
     notVisible: '.*label-PX-1042.*'
     timeout: 180000
