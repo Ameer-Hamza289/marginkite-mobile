@@ -1,0 +1,106 @@
+import { type Href, useLocalSearchParams, useRouter } from 'expo-router';
+
+import { money } from '@/shared/format';
+import { openLink } from '@/shared/links';
+import { Button, Card, EmptyState, FigureRow, Stat, Text } from '@/shared/ui';
+
+import { AdviceTable } from './AdviceTable';
+import { type Advice, daysOf } from './api';
+import { StrategyPage } from './StrategyPage';
+
+type Props = { advice: Advice; currency: string };
+
+/** Where the web's own links lead in the app. Its other pages have no counterpart here yet. */
+const pages: Record<string, { label: string; href: Href }> = {
+  '#orders': { label: 'Open Orders', href: '/orders' },
+  '#products': { label: 'Open Products', href: '/products' },
+  '#shipping': { label: 'Open Shipping', href: '/shipping' },
+};
+
+function Action({ text, href }: Advice['actions'][number]) {
+  const router = useRouter();
+  const page = href ? pages[href] : undefined;
+  const isWebPage = href?.startsWith('https://');
+  return (
+    <>
+      <Text>{text}</Text>
+      {page ? (
+        <Button label={page.label} variant="quiet" onPress={() => router.push(page.href)} />
+      ) : null}
+      {href && isWebPage ? (
+        <Button label="Open Meta Ads Manager" variant="quiet" onPress={() => void openLink(href)} />
+      ) : null}
+    </>
+  );
+}
+
+const sureness: Record<string, string> = {
+  high: 'Plenty of orders are behind this.',
+  medium: 'A fair number of orders are behind this.',
+  low: 'Few orders are behind this yet: take it as a hint.',
+};
+
+function Why({ advice: { evidence, table }, currency }: Props) {
+  if (!evidence.length && !table) return null;
+  return (
+    <Card title="The numbers behind it" icon="stats-chart-outline">
+      {evidence.map((one) =>
+        'text' in one ? (
+          <Text key={one.text}>{one.text}</Text>
+        ) : (
+          <FigureRow key={one.label} label={one.label} value={one.value} />
+        ),
+      )}
+      {table ? <AdviceTable table={table} currency={currency} /> : null}
+    </Card>
+  );
+}
+
+function AdviceCards({ advice, currency }: Props) {
+  const { title, summary, impact, actions, confidence } = advice;
+  return (
+    <>
+      <Card tone="ink" title={title}>
+        {impact ? (
+          <Stat label="Worth about, a month" value={money(impact.monthly, currency)} large />
+        ) : null}
+        <Text>{summary}</Text>
+        {impact ? (
+          <Text size="label" color="textMuted">
+            {`The amount: ${impact.text}.`}
+          </Text>
+        ) : null}
+      </Card>
+      <Card title="What to do" icon="checkbox-outline">
+        {actions.map((action) => (
+          <Action key={action.text} {...action} />
+        ))}
+      </Card>
+      <Why advice={advice} currency={currency} />
+      {sureness[confidence] ? (
+        <Text size="label" color="textMuted">
+          {sureness[confidence]}
+        </Text>
+      ) : null}
+    </>
+  );
+}
+
+/** One piece of advice, with its steps and the numbers behind it. */
+export function AdviceScreen() {
+  const params = useLocalSearchParams<{ advice: string; days?: string }>();
+  return (
+    <StrategyPage title="Advice" parent="/strategy" days={daysOf(params.days)}>
+      {({ plays }, currency) => {
+        const advice = plays.find(({ id }) => id === params.advice);
+        if (advice) return <AdviceCards advice={advice} currency={currency} />;
+        return (
+          <EmptyState
+            title="Nothing to do here any more"
+            message="The newest orders no longer call for this. Go back for what they do call for."
+          />
+        );
+      }}
+    </StrategyPage>
+  );
+}

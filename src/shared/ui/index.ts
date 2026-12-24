@@ -27,6 +27,7 @@ export { QuestionSheet } from './QuestionSheet';
 export { Screen } from './Screen';
 export { ShortList } from './ShortList';
 export { LARGEST_DISPLAY, Stat } from './Stat';
+export { Stepper } from './Stepper';
 export { SwitchRow } from './SwitchRow';
 export { TabIcon } from './TabIcon';
 export { Text } from './Text';
