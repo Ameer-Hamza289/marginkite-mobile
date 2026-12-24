@@ -5,7 +5,7 @@ import { Button } from './Button';
 import { Card, type CardTone } from './Card';
 import { ErrorText } from './ErrorText';
 import type { IconName } from './Icon';
-import { LoadingState } from './LoadingState';
+import { PlaceholderLines } from './Placeholder';
 import { Text } from './Text';
 
 type Props<T> = {
@@ -52,8 +52,13 @@ export function QueryCard<T>(props: Props<T>) {
   return (
     <Card title={title} tone={tone} icon={icon}>
       {data === undefined && !error ? (
-        <View style={{ minHeight: loadingHeight }}>
-          <LoadingState label={`Loading ${title}`} />
+        <View
+          accessible
+          accessibilityRole="progressbar"
+          accessibilityLabel={`Loading ${title}`}
+          style={{ minHeight: loadingHeight }}
+        >
+          <PlaceholderLines figure />
         </View>
       ) : null}
       {data === undefined ? null : children(data)}
