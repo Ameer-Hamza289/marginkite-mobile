@@ -1,16 +1,18 @@
-import { useState } from 'react';
+import { useRouter } from 'expo-router';
 
-import { Button, ErrorState, LoadingState, TextField } from '@/shared/ui';
+import { ErrorState, LoadingState } from '@/shared/ui';
 
 import { ChangeForm } from '../actions/ChangeForm';
 import type { Facts } from '../actions/whatChanged';
 import { type OrderContext, OrderView } from '../OrderView';
+import type { FollowUp } from '../../schemas';
 import type { OrderDetail } from '../schemas';
-import { Line, Section } from '../Section';
+import { Line } from '../Section';
 import { type Contacts, useContacts } from './contacts';
-import { type FollowUp, messageTo } from './message';
+import { messageTo } from './message';
+import { MessageForm } from './MessageForm';
+import { useMarkFollowedUp } from './useMarkFollowedUp';
 import { WasItSent } from './WasItSent';
-import { type Channel, type Way, waysToSend } from './ways';
 
 /** The message rests on the parcel's last news, and on nobody else having asked meanwhile. */
 const followUpFacts: Facts = {
@@ -25,50 +27,28 @@ const isUnknown = ({ trackingInfo }: OrderDetail) => Boolean(trackingInfo?.error
 type FormProps = { context: OrderContext; followUp: FollowUp; contacts: Contacts };
 
 function FollowUpForm({ context, followUp, contacts }: FormProps) {
-  const { order, ready } = context;
-  const [message, setMessage] = useState(() => messageTo(order, followUp, contacts, context));
-  const [opened, setOpened] = useState<Channel | null>(null);
-  const ways = waysToSend(order.courier, contacts);
-  const isPostexUnknown = order.courier === 'postex' && ways.length === 1;
-
-  const send = async ({ channel, open }: Way) => {
-    // Before the answer: the iPhone does not always say how its menu was closed.
-    setOpened(channel);
-    if (!(await open(message))) setOpened(null);
+  const router = useRouter();
+  const { order, id, storeId } = context;
+  const { name, address } = order.order;
+  const parcel = {
+    tracking: order.tracking ?? '',
+    order: name,
+    city: order.px?.city || address.city,
+    cod: order.px?.amount,
+    followUp,
   };
+  const toOrder = () => router.dismissTo({ pathname: '/order/[id]', params: { id } });
+  const mark = useMarkFollowedUp(storeId, [parcel], toOrder);
 
   return (
-    <>
-      <Section title={`${order.order.name} · ${followUp.title}`}>
-        <TextField
-          label="Subject"
-          value={message.subject}
-          onChangeText={(subject) => setMessage({ ...message, subject })}
-        />
-        <TextField
-          label="Message"
-          value={message.body}
-          onChangeText={(body) => setMessage({ ...message, body })}
-          multiline
-        />
-        {isPostexUnknown ? (
-          <Line tone="muted">
-            To write to PostEx from here, save its full WhatsApp number or its email in the settings
-            of the web dashboard.
-          </Line>
-        ) : null}
-      </Section>
-      {opened ? <WasItSent context={context} followUp={followUp} channel={opened} /> : null}
-      {ways.map((way, index) => (
-        <Button
-          key={way.channel}
-          label={way.label}
-          variant={index === 0 && !opened ? 'primary' : 'secondary'}
-          disabled={!ready}
-          onPress={() => void send(way)}
-        />
-      ))}
-    </>
+    <MessageForm
+      title={`${name} · ${followUp.title}`}
+      courier={order.courier}
+      contacts={contacts}
+      written={messageTo([parcel], contacts, context)}
+      ready={context.ready}
+      afterwards={(channel) => <WasItSent what={name} mark={mark} channel={channel} />}
+    />
   );
 }
 

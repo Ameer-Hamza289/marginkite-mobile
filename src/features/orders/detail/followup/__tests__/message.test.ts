@@ -1,11 +1,6 @@
-import type { OrderDetail } from '../../schemas';
 import { idleText, messageTo } from '../message';
 
-const order = {
-  order: { name: '#7', address: { city: 'Multan' } },
-  tracking: 'PX-7',
-  px: { amount: 0 },
-} as OrderDetail;
+const parcel = { tracking: 'PX-7', order: '#7', city: 'Multan', cod: 0 };
 const followUp = {
   kind: 'hub',
   title: 'Late',
@@ -25,7 +20,33 @@ const contacts = {
 };
 const locale = { currency: 'PKR', timezone: 'Asia/Karachi' };
 const write = (more: object = {}, who: object = {}) =>
-  messageTo(order, { ...followUp, ...more }, { ...contacts, ...who }, locale).body;
+  messageTo([{ ...parcel, followUp: { ...followUp, ...more } }], { ...contacts, ...who }, locale)
+    .body;
+
+describe('one message about several parcels', () => {
+  const late = { ...parcel, followUp };
+  const notPickedUp = {
+    ...parcel,
+    tracking: 'PX-8',
+    order: '#8',
+    city: null,
+    followUp: { ...followUp, kind: 'pickup', title: 'Not picked up', sent: [{ at: '2026-01-16' }] },
+  };
+
+  it('lists each with its own request', () => {
+    const { subject, body } = messageTo([late, notPickedUp], contacts, locale);
+
+    expect(subject).toBe('Follow-up: 2 parcels need action - Pearl House');
+    expect(body).toMatch(/\n1\. PX-7 \(order #7, Multan\)\nIt has been at your Multan hub since/);
+    expect(body).toMatch(
+      /\n\n2\. PX-8 \(order #8\)\nIt was booked but .*We have asked about this parcel before\.\n\nPlease/,
+    );
+  });
+
+  it('names what they have in common', () => {
+    expect(messageTo([late, late], contacts, locale).subject).toMatch(/2 parcels .*\(Late\)/);
+  });
+});
 
 describe('the message to the courier', () => {
   it.each([

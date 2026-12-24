@@ -40,6 +40,8 @@ function Navigator() {
         <Stack.Screen name="order/[id]/cancel" />
         <Stack.Screen name="new-order" />
         <Stack.Screen name="several-orders" />
+        <Stack.Screen name="follow-ups/index" />
+        <Stack.Screen name="follow-ups/write" />
         <Stack.Screen name="order/[id]/reattempt" />
         <Stack.Screen name="order/[id]/follow-up" />
         <Stack.Screen name="order/[id]/tracking-number" />

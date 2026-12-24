@@ -1,11 +1,18 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { type ReactNode, useCallback, useDeferredValue, useState } from 'react';
+import {
+  type ComponentProps,
+  type ReactNode,
+  useCallback,
+  useDeferredValue,
+  useState,
+} from 'react';
 import { FlatList, RefreshControl, StyleSheet, View } from 'react-native';
 
 import { spacing, useColors } from '@/shared/theme';
 import { TextField } from '@/shared/ui';
 
 import { ChooseSeveral } from './bulk/ChooseSeveral';
+import { FollowUpAll } from './followups/FollowUpAll';
 import { NoOrders } from './NoOrders';
 import { OrderCard } from './OrderCard';
 import { inStage, isStage, matches, type Stage } from './rules';
@@ -47,6 +54,20 @@ function useOrderRow(currency: string, timezone: string) {
   );
 }
 
+type HeaderProps = Pick<Props, 'storeId' | 'notices' | 'rows'> &
+  ComponentProps<typeof ChooseSeveral>;
+
+/** What can be done to more than one of the orders below. */
+function Header({ notices, rows, ...several }: HeaderProps) {
+  return (
+    <View style={styles.header}>
+      {notices}
+      {several.stage === 'followup' ? <FollowUpAll rows={rows} /> : null}
+      <ChooseSeveral {...several} />
+    </View>
+  );
+}
+
 export function OrderList(props: Props) {
   const { storeId, notices, rows, currency, timezone, refreshing, onRefresh } = props;
   const colors = useColors();
@@ -85,10 +106,7 @@ export function OrderList(props: Props) {
         contentContainerStyle={styles.list}
         keyboardShouldPersistTaps="handled"
         ListHeaderComponent={
-          <View style={styles.header}>
-            {notices}
-            <ChooseSeveral storeId={storeId} stage={stage} search={searched} count={shown.length} />
-          </View>
+          <Header {...{ storeId, notices, rows, stage }} search={searched} count={shown.length} />
         }
         ListEmptyComponent={
           <NoOrders term={term} onSearchAll={stage === 'all' ? undefined : () => select('all')} />

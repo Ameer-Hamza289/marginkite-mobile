@@ -1,0 +1,79 @@
+# Asking the courier about all parcels nothing happens with, in one message.
+appId: com.marginkite.app
+---
+- runFlow: shared/log-in.yaml
+- scrollUntilVisible:
+    element: 'Ready to book: 1'
+    centerElement: true
+    timeout: 180000
+- tapOn: 'Ready to book: 1'
+# Each tab tapped moves to the left edge, which brings the next ones into view.
+- extendedWaitUntil:
+    visible:
+      id: stage-to_fulfill
+    timeout: 180000
+- tapOn:
+    id: stage-to_fulfill
+- runFlow:
+    when:
+      notVisible:
+        id: stage-followup
+    commands:
+      - swipe:
+          from:
+            id: stage-to_fulfill
+          direction: LEFT
+- tapOn:
+    id: stage-followup
+- extendedWaitUntil:
+    visible: Follow up on 2 parcels
+    timeout: 180000
+- takeScreenshot: ${SCHEME}-follow-up-all
+- tapOn: Follow up on 2 parcels
+- extendedWaitUntil:
+    visible:
+      text: Write about 2 parcels
+      enabled: true
+    timeout: 180000
+- takeScreenshot: ${SCHEME}-stuck-parcels
+- tapOn: Write about 2 parcels
+- extendedWaitUntil:
+    visible: Message
+    timeout: 180000
+- assertVisible: 2 parcels · PostEx
+- takeScreenshot: ${SCHEME}-follow-up-several
+- scrollUntilVisible:
+    element:
+      text: Share message
+      enabled: true
+    timeout: 180000
+- tapOn: Share message
+# Only Android tells the app that its menu was closed as if something was shared.
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - extendedWaitUntil:
+          notVisible: Share message
+          timeout: 180000
+      - back
+      - scrollUntilVisible:
+          element: Mark as followed up
+          timeout: 180000
+      - tapOn: Mark as followed up
+      - extendedWaitUntil:
+          visible: Nothing to ask about now
+          timeout: 180000
+      - takeScreenshot: ${SCHEME}-follow-up-several-done
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - extendedWaitUntil:
+          visible: Copy
+          timeout: 180000
+      - tapOn:
+          point: 50%,20%
+      - extendedWaitUntil:
+          notVisible: Copy
+          timeout: 180000

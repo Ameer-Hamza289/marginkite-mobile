@@ -178,6 +178,7 @@ async function finishOrder(order: string, tell: (event: Event) => Promise<void>)
     items: [{ tracking, kind: followup.kind, title: followup.title, order: '#1042' }],
   });
   await record('order that was followed up', order);
+  await record('orders with one followed up', '/api/ops/orders?refresh=1');
   await record('cancel parcel', `${order}/cancel-shipment`, { tracking });
   const { toCancel } = await record('order whose parcel was cancelled', order);
   await recordOnce('cancel', `${order}/cancel`, {

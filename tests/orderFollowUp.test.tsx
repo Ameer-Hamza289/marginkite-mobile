@@ -205,7 +205,9 @@ describe('marking it as followed up', () => {
 
     await press(mark);
 
-    expect(await screen.findByText(/#1042 may not be marked as followed up/)).toBeOnTheScreen();
+    expect(
+      await screen.findByText(/Marking #1042 as followed up may not have worked/),
+    ).toBeOnTheScreen();
     expect(await message()).toHaveDisplayValue('My words');
     isDown = false;
     await press(mark);

@@ -65,7 +65,8 @@ const me = {
   couriers: [{ id: 'postex', name: 'PostEx', connected: true, caps: { loadSheet: true } }],
 };
 
-function rowOf({ id, order, stage, flags, tracking, followup, px }: FakeOrder) {
+function rowOf(fake: FakeOrder) {
+  const { id, order, stage, flags, tracking, courier, courierName, followup, px } = fake;
   return {
     gid: `gid://shopify/Order/${id}`,
     name: order.name,
@@ -80,6 +81,8 @@ function rowOf({ id, order, stage, flags, tracking, followup, px }: FakeOrder) {
     stage,
     flags,
     tracking,
+    courier,
+    courierName,
     followup,
     px,
   };

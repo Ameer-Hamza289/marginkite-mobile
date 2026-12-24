@@ -8,5 +8,7 @@ export { OrderScreen } from './detail/OrderScreen';
 export { TrackingNumberScreen } from './detail/fulfil/TrackingNumberScreen';
 export { TrackingScreen } from './detail/TrackingScreen';
 export { NewOrderScreen } from './create/NewOrderScreen';
+export { FollowUpsScreen } from './followups/FollowUpsScreen';
+export { WriteFollowUpScreen } from './followups/WriteFollowUpScreen';
 export { SeveralOrdersScreen } from './bulk/SeveralOrdersScreen';
 export { OrdersScreen } from './OrdersScreen';

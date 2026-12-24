@@ -136,21 +136,20 @@ function bookedTwice(order: FakeOrder): FakeOrder {
   };
 }
 
-/** Booked days ago, and no rider has come for it. */
-function notPickedUp(order: FakeOrder): FakeOrder {
+/** Nothing has happened with its parcel for too long. */
+function stuck(
+  order: FakeOrder,
+  news: { kind: string; title: string; idleHours: number; latest: string },
+): FakeOrder {
   return {
     ...order,
-    followup: {
-      kind: 'pickup',
-      title: 'Not picked up',
-      since: hoursAgo(74),
-      idleHours: 74,
-      latest: 'Booked',
-      sent: [],
-      due: true,
-    },
+    followup: { ...news, since: hoursAgo(news.idleHours), sent: [], due: true },
   };
 }
+
+/** Booked days ago, and no rider has come for it. */
+const notPickedUp = (order: FakeOrder) =>
+  stuck(order, { kind: 'pickup', title: 'Not picked up', idleHours: 74, latest: 'Booked' });
 
 /** The courier was asked about it just now. */
 export function followedUp(order: FakeOrder): FakeOrder {
@@ -226,7 +225,10 @@ export function freshOrders(): FakeOrder[] {
   return [
     newOrder('1042', person('Ayesha Khan', 'House 12, Model Town', 'Lahore'), 'Pearl Watch', 4500),
     { ...confirmed(newOrder('1041', bilal, 'Leather Strap', 1200)), losesBooking: true },
-    notDelivered(booked(confirmed(newOrder('1040', sana, 'Pearl Earrings', 2300)), 'PX-1040')),
+    stuck(
+      notDelivered(booked(confirmed(newOrder('1040', sana, 'Pearl Earrings', 2300)), 'PX-1040')),
+      { kind: 'hub', title: 'Not sent out again', idleHours: 30, latest: 'Attempt Made: CNA' },
+    ),
     withCoupon(newOrder('1039', hina, 'Rose Bracelet', 2700), 'ADVANCE10', 300),
     notPickedUp(
       bookedTwice(booked(confirmed(newOrder('1038', bilal, 'Silver Ring', 2100)), 'PX-1038')),
