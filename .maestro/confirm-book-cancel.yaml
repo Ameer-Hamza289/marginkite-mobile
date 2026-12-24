@@ -2,8 +2,10 @@
 appId: com.marginkite.app
 ---
 - runFlow: shared/log-in.yaml
-- tapOn:
-    id: tab-orders
+- runFlow:
+    file: shared/open-tab.yaml
+    env:
+      TAB: orders
 - extendedWaitUntil:
     visible: '.*#1042.*'
     timeout: 180000

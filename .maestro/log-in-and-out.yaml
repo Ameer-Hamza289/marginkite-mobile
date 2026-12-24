@@ -28,8 +28,10 @@ appId: com.marginkite.app
     element: 'To confirm: 2'
     timeout: 180000
 - takeScreenshot: ${SCHEME}-home
-- tapOn:
-    id: tab-account
+- runFlow:
+    file: shared/open-tab.yaml
+    env:
+      TAB: account
 - extendedWaitUntil:
     visible: Sana Iqbal
     timeout: 180000
