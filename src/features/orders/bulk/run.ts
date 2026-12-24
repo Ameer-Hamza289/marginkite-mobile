@@ -1,9 +1,11 @@
 import { type QueryClient, skipToken, useQuery } from '@tanstack/react-query';
 
 import type { Outcome } from '../detail/actions/outcome';
+import type { OrderRow } from '../schemas';
 import type { Task } from './tasks';
 
-export type Chosen = { id: string; name: string };
+/** An order as it was when the person chose it. */
+export type Chosen = { id: string; name: string; row: OrderRow };
 export type Result = Chosen & { outcome: Outcome };
 
 /** A task going through several orders, or what became of it. */
@@ -25,9 +27,9 @@ export function runsOf(queryClient: QueryClient, storeId: string) {
     current,
     set: (run: Run | null) => void queryClient.setQueryData(queryKey, run),
     /** Changes nothing once the run is gone, as after logging out or opening another store. */
-    change: (part: Partial<Run>) => {
+    change: (next: (run: Run) => Run) => {
       const before = current();
-      if (before) queryClient.setQueryData(queryKey, { ...before, ...part });
+      if (before) queryClient.setQueryData(queryKey, next(before));
     },
   };
 }
@@ -45,3 +47,13 @@ export function useRun(storeId: string): Run | null {
 
 /** The orders a run never got to. */
 export const notStarted = ({ orders, results }: Run) => orders.slice(results.length);
+
+/** Such as "Booking 2 of 5". */
+export function progressOf({ task, orders, results }: Run) {
+  const position = Math.min(results.length + 1, orders.length);
+  return `${task.doing} ${position} of ${orders.length}`;
+}
+
+/** Asked to stop. The last order can end just before that, and then there is nothing left to stop. */
+export const stopped = (run: Run): Run =>
+  run.state === 'running' ? { ...run, state: 'stopping' } : run;

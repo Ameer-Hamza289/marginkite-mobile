@@ -4,7 +4,7 @@ import { StoreGate } from '@/features/auth';
 import { EmptyState, ErrorState, LoadingState, Screen } from '@/shared/ui';
 
 import { Outdated } from '../Outdated';
-import { inStage, isStage, type Stage } from '../rules';
+import { inStage, isStage, matches, type Stage } from '../rules';
 import { useOrders } from '../useOrders';
 import { PickOrders } from './PickOrders';
 import { useRun } from './run';
@@ -14,9 +14,11 @@ import { useSeveralOrders } from './useSeveralOrders';
 
 type Store = { id: string; currency: string; timezone: string };
 
-function SeveralOrders({ store, stage }: { store: Store; stage: Stage }) {
+type Props = { store: Store; stage: Stage; search: string };
+
+function SeveralOrders({ store, stage, search }: Props) {
   const { rows, sample, error, generatedAt, refreshing, reload } = useOrders(store.id);
-  const { start, stop, forget } = useSeveralOrders(store.id);
+  const { start, starting, stop, forget } = useSeveralOrders(store.id);
   const run = useRun(store.id);
 
   if (run) return <RunCard run={run} onStop={stop} onClose={forget} />;
@@ -36,10 +38,11 @@ function SeveralOrders({ store, stage }: { store: Store; stage: Stage }) {
     <>
       <Outdated error={error} generatedAt={generatedAt} timezone={store.timezone} />
       <PickOrders
-        rows={rows.filter((row) => inStage(row, stage))}
+        rows={rows.filter((row) => inStage(row, stage) && matches(row, search))}
         tasks={tasksFor(stage)}
         currency={store.currency}
         ready={!error && !refreshing}
+        starting={starting}
         onStart={start}
       />
     </>
@@ -49,13 +52,15 @@ function SeveralOrders({ store, stage }: { store: Store; stage: Stage }) {
 /** Does the next step for several orders of a stage in one go. */
 export function SeveralOrdersScreen() {
   const router = useRouter();
-  const params = useLocalSearchParams<{ stage?: string }>();
+  const params = useLocalSearchParams<{ stage?: string; search?: string }>();
   const stage: Stage = isStage(params.stage) ? params.stage : 'to_confirm';
   const back = () => (router.canGoBack() ? router.back() : router.replace('/orders'));
 
   return (
     <Screen title="Several orders" onBack={back}>
-      <StoreGate>{(store) => <SeveralOrders store={store} stage={stage} />}</StoreGate>
+      <StoreGate>
+        {(store) => <SeveralOrders store={store} stage={stage} search={params.search ?? ''} />}
+      </StoreGate>
     </Screen>
   );
 }

@@ -1,5 +1,7 @@
 import { HttpResponse, type JsonBodyType } from 'msw';
 
+import { router } from 'expo-router';
+
 import { type Question, questions } from '@/shared/ui';
 
 import { act, fireEvent, openApp, screen, waitFor } from './support/app';
@@ -41,9 +43,34 @@ function actionFor(name: string, answers: Record<string, Answer>) {
 const service = (autoBook = false, notifyCustomer = false) =>
   get('/api/ops/service', reply({ autoBook, settings: { notifyCustomer } }));
 
-async function openWith(path: string, rows: object[], ...handlers: Parameters<typeof server.use>) {
+/** The order's own page says the same as the list, unless a test changes it. */
+const changedMeanwhile: Record<string, object> = {};
+beforeEach(() => {
+  for (const id of Object.keys(changedMeanwhile)) delete changedMeanwhile[id];
+});
+const details = (rows: ReturnType<typeof orderNamed>[]) =>
+  get('/api/ops/orders/:id', ({ params }) => {
+    const id = String(params.id);
+    const row = rows.find(({ gid }) => gid.endsWith(`/${id}`)) ?? order;
+    const { name, total, outstanding, stage, tracking } = row;
+    const money = { ...newOrder.order, name, total, outstanding };
+    return HttpResponse.json({
+      ...newOrder,
+      order: money,
+      stage,
+      tracking,
+      ...changedMeanwhile[id],
+    });
+  });
+
+async function openWith(
+  path: string,
+  rows: ReturnType<typeof orderNamed>[],
+  ...handlers: Parameters<typeof server.use>
+) {
   savedItems.set('marginkite.session', 'tok-1');
-  server.use(...handlers, get('/api/ops/orders', reply({ rows })), service());
+  const list = get('/api/ops/orders', reply({ rows }));
+  server.use(...handlers, list, details(rows), service());
   await openApp(path);
 }
 
@@ -117,10 +144,21 @@ describe('choosing several orders', () => {
     await openWith(page, many);
     await screen.findByRole('checkbox', { name: /#1 / });
 
-    await press('Tick all');
+    await press('Tick the first 50');
+    await waitFor(() => expect(button('Book 50')).toBeEnabled());
+    await press('Untick all');
+    expect(button('Book')).toBeDisabled();
+  });
 
-    expect(screen.getByText('Choose 50 orders at most.')).toBeOnTheScreen();
-    expect(button('Book 51')).toBeDisabled();
+  it('offers only the orders that were searched for', async () => {
+    await openWith('/orders?stage=to_book', [...three, orderNamed(4, { city: 'Multan' })]);
+    await screen.findByText(/^#1 /);
+    await fireEvent.changeText(screen.getByLabelText('Search orders'), 'lahore');
+
+    await press('Choose several');
+
+    expect(await screen.findByRole('checkbox', { name: /#1/ })).toBeOnTheScreen();
+    expect(screen.queryByRole('checkbox', { name: /#4/ })).not.toBeOnTheScreen();
   });
 });
 
@@ -138,7 +176,7 @@ describe('doing something to several orders', () => {
     await waitFor(() => expect(asked).toHaveLength(1));
     expect(asked[0]).toMatchObject({ title: 'Book 2 orders?', yes: 'Book 2' });
     expect(asked[0]?.text).toMatch(
-      /#1, #2.*real parcels.*still unpaid.*Look at these first: #2 \(High return risk\).*messages the customer/s,
+      /#1, #2.*real parcels.*still unpaid.*Look at these first:.*#2: High return risk.*messages the customer/s,
     );
     expect(button('Book 2')).toBeOnTheScreen();
     expect(book.calls).toEqual([]);
@@ -157,8 +195,8 @@ describe('doing something to several orders', () => {
     expect(book.asked()).toEqual(['1']);
     await first.send(bookedAs('PX-1'));
 
-    expect(await screen.findByText('Booked: 2 of 2 orders')).toBeOnTheScreen();
-    expect(screen.getByText('#1: Booked with PostEx: PX-1')).toBeOnTheScreen();
+    expect(await screen.findByText('2 of 2 orders done')).toBeOnTheScreen();
+    expect(screen.getByText('#1: Booked with PostEx: PX-1.')).toBeOnTheScreen();
     expect(book.asked()).toEqual(['1', '3']);
     expect(book.calls[0]?.body).toEqual({});
     expect(new Set(book.calls.map(({ requestId }) => requestId)).size).toBe(2);
@@ -175,7 +213,7 @@ describe('doing something to several orders', () => {
 
     await press('Book 2');
 
-    expect(await screen.findByText('Booked: 1 of 2 orders')).toBeOnTheScreen();
+    expect(await screen.findByText('1 of 2 orders done')).toBeOnTheScreen();
     expect(screen.getByText('Not done')).toBeOnTheScreen();
     expect(screen.getByText('#1: City "Lhr" is not a PostEx city')).toBeOnTheScreen();
   });
@@ -193,7 +231,7 @@ describe('doing something to several orders', () => {
 
     await press('Book 3');
 
-    expect(await screen.findByText('Booked: 1 of 3 orders')).toBeOnTheScreen();
+    expect(await screen.findByText('1 of 3 orders done')).toBeOnTheScreen();
     expect(screen.getByText('Check these orders')).toBeOnTheScreen();
     expect(screen.getByText(/^#2: .*A parcel may still have been booked/)).toBeOnTheScreen();
     expect(screen.getByText('Not started: 1 order')).toBeOnTheScreen();
@@ -212,7 +250,7 @@ describe('doing something to several orders', () => {
     await press('Book 2');
 
     expect(await screen.findByText(/^#1: .*PX-1\. Do not book it again/)).toBeOnTheScreen();
-    expect(screen.getByText('#2: Booked with PostEx: PX-2')).toBeOnTheScreen();
+    expect(screen.getByText('#2: Booked with PostEx: PX-2.')).toBeOnTheScreen();
   });
 
   it('stops after the order it is at when asked to', async () => {
@@ -228,7 +266,7 @@ describe('doing something to several orders', () => {
     expect(await screen.findByRole('button', { name: 'Stopping after this one' })).toBeDisabled();
     await first.send(bookedAs('PX-1'));
 
-    expect(await screen.findByText('Booked: 1 of 3 orders')).toBeOnTheScreen();
+    expect(await screen.findByText('1 of 3 orders done')).toBeOnTheScreen();
     expect(screen.getByText('#2, #3')).toBeOnTheScreen();
     expect(book.asked()).toEqual(['1']);
   });
@@ -259,9 +297,67 @@ describe('doing something to several orders', () => {
 
     await press('Confirm 2');
 
-    expect(await screen.findByText('Confirmed: 2 of 2 orders')).toBeOnTheScreen();
+    expect(await screen.findByText('2 of 2 orders done')).toBeOnTheScreen();
     expect(asked[0]?.text).toMatch(/Auto-booking is on/);
     expect(confirm.calls.map(({ body }) => body)).toEqual([{ on: true }, { on: true }]);
+  });
+
+  it('says that customers have not confirmed when their orders are booked right away', async () => {
+    const asked = answerQuestion(false);
+    await openWith('/several-orders?stage=to_confirm', [orderNamed(1, { stage: 'to_confirm' })]);
+    await tick(/#1/);
+
+    await press('Book 1');
+
+    await waitFor(() => expect(asked[0]?.text).toMatch(/customers have not confirmed/));
+  });
+
+  it.each([
+    ['its stage', { stage: 'to_confirm' }, /the stage/],
+    ['its price', { order: { ...newOrder.order, total: 9 } }, /the total/],
+    ['what is unpaid', { order: { ...newOrder.order, outstanding: 9 } }, /the unpaid amount/],
+    ['its parcel', { tracking: 'PX-9' }, /the parcel/],
+  ])('leaves an order alone when someone changed %s meanwhile', async (_, change, words) => {
+    answerQuestion(true);
+    const book = actionFor('book', { 1: bookedAs('PX-1'), 2: bookedAs('PX-2') });
+    await openWith(page, three.slice(0, 2), book.handler);
+    await screen.findByRole('checkbox', { name: /#1/ });
+    await press('Tick all');
+    changedMeanwhile[1] = change;
+
+    await press('Book 2');
+
+    expect(await screen.findByText('1 of 2 orders done')).toBeOnTheScreen();
+    expect(screen.getByText(words)).toBeOnTheScreen();
+    expect(book.asked()).toEqual(['2']);
+  });
+
+  it('stops when an order cannot be checked first', async () => {
+    answerQuestion(true);
+    const book = actionFor('book', {});
+    const down = get('/api/ops/orders/:id', () => HttpResponse.error());
+    await openWith(page, three, book.handler, down);
+    await screen.findByRole('checkbox', { name: /#1/ });
+    await press('Tick all');
+
+    await press('Book 3');
+
+    expect(await screen.findByText(/^#1: Nothing was sent/)).toBeOnTheScreen();
+    expect(screen.getByText('Not started: 2 orders')).toBeOnTheScreen();
+    expect(book.calls).toEqual([]);
+  });
+
+  it('says to change the number in Shopify for an order that was fulfilled before', async () => {
+    answerQuestion(true);
+    const half = { tracking: 'PX-1', courierName: 'PostEx', fulfilled: false, fulfillError: 'No' };
+    const book = actionFor('book', { 1: answer(half) });
+    changedMeanwhile[1] = { fulfilled: true };
+    await openWith(page, three, book.handler);
+    await tick(/#1/);
+
+    await press('Book 1');
+
+    expect(await screen.findByText(/still has the old tracking number/)).toBeOnTheScreen();
   });
 
   it('marks booked orders fulfilled with their own tracking numbers', async () => {
@@ -296,7 +392,9 @@ describe('leaving and returning', () => {
     answerQuestion(true);
     const first = later();
     const book = actionFor('book', { 1: first.answer, 2: bookedAs('PX-2') });
-    await openWith('/orders?stage=to_book', three.slice(0, 2), book.handler);
+    let rows = three.slice(0, 2);
+    const list = get('/api/ops/orders', () => HttpResponse.json({ rows }));
+    await openWith('/orders?stage=to_book', rows, book.handler, list);
     await press('Choose several');
     await screen.findByRole('checkbox', { name: /#1/ });
     await press('Tick all');
@@ -304,11 +402,13 @@ describe('leaving and returning', () => {
     await screen.findByText('Booking 1 of 2');
 
     await press('Back');
+    expect(await screen.findByRole('button', { name: 'Booking 1 of 2' })).toBeOnTheScreen();
+    rows = [];
     await first.send(bookedAs('PX-1'));
     await waitFor(() => expect(book.asked()).toEqual(['1', '2']));
-    await press('Choose several');
+    await press('See how it went');
 
-    expect(await screen.findByText('Booked: 2 of 2 orders')).toBeOnTheScreen();
+    expect(await screen.findByText('2 of 2 orders done')).toBeOnTheScreen();
   });
 
   it('returns to the orders that are left when closed', async () => {
@@ -316,7 +416,7 @@ describe('leaving and returning', () => {
     let rows = three.slice(0, 2);
     const book = actionFor('book', { 1: bookedAs('PX-1') });
     const list = get('/api/ops/orders', () => HttpResponse.json({ rows }));
-    await openWith(page, [], book.handler, list);
+    await openWith(page, rows, book.handler, list);
     await tick(/#1/);
     rows = [orderNamed(1, { stage: 'in_transit' }), orderNamed(2)];
     await press('Book 1');
@@ -332,13 +432,57 @@ describe('leaving and returning', () => {
   it('keeps the warning on the order itself', async () => {
     answerQuestion(true);
     const book = actionFor('book', { 1042: answer({ error: 'PostEx did not answer' }, 500) });
-    const detail = get('/api/ops/orders/1042', reply(newOrder));
-    await openWith(page, [orderNamed(1042)], book.handler, detail);
+    await openWith(page, [orderNamed(1042)], book.handler);
     await tick(/#1042/);
     await press('Book 1');
 
     await press(/^#1042: /);
 
     expect(await screen.findByText('Check this order')).toBeOnTheScreen();
+  });
+
+  it('says on the order that it is settled, and names it in the next question until then', async () => {
+    const asked = answerQuestion(true);
+    const half = { tracking: 'PX-7', courierName: 'PostEx', fulfilled: false, fulfillError: 'No' };
+    const book = actionFor('book', { 1042: answer(half) });
+    const fulfil = actionFor('fulfill', { 1042: answer({ tracking: 'PX-7' }) });
+    let rows = [orderNamed(1042)];
+    const list = get('/api/ops/orders', () => HttpResponse.json({ rows }));
+    await openWith(page, rows, book.handler, fulfil.handler, list);
+    await tick(/#1042/);
+    await press('Book 1');
+    await screen.findByText(/Do not book it again/);
+    rows = [orderNamed(1042, { stage: 'to_fulfill', tracking: 'PX-7' })];
+    changedMeanwhile[1042] = { stage: 'to_fulfill', tracking: 'PX-7' };
+    await press('Close');
+    await act(async () => router.push('/several-orders?stage=to_fulfill'));
+    await tick(/#1042/);
+
+    await press('Mark fulfilled 1');
+
+    await press(/^#1042: Fulfilled with PX-7/);
+    expect(asked[1]?.text).toMatch(/#1042: check the last change: Booked with PostEx/);
+    expect(await screen.findByText('Done')).toBeOnTheScreen();
+    expect(screen.queryByText('Check this order')).not.toBeOnTheScreen();
+  });
+
+  it('does no more after another store is opened', async () => {
+    answerQuestion(true);
+    const first = later();
+    const book = actionFor('book', { 1: first.answer, 2: bookedAs('PX-2') });
+    const switched = post('/api/stores/switch', reply({ ok: true }));
+    await openWith(page, three.slice(0, 2), book.handler, switched);
+    await screen.findByRole('checkbox', { name: /#1/ });
+    await press('Tick all');
+    await press('Book 2');
+    await waitFor(() => expect(book.asked()).toEqual(['1']));
+
+    await act(async () => router.push('/account'));
+    await fireEvent.press(await screen.findByRole('button', { name: /Second Shop/ }));
+    await screen.findByText(/Pearl House/);
+    await first.send(bookedAs('PX-1'));
+    await act(() => jest.advanceTimersByTimeAsync(500));
+
+    expect(book.asked()).toEqual(['1']);
   });
 });

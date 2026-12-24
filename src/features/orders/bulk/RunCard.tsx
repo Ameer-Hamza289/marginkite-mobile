@@ -1,24 +1,22 @@
 import { useRouter } from 'expo-router';
 import { ScrollView, StyleSheet } from 'react-native';
-import { useKeepAwake } from 'expo-keep-awake';
 
 import { spacing } from '@/shared/theme';
 import { BottomBar, Button, Card, ListRow, Text, useAnnounce } from '@/shared/ui';
 
-import { notStarted, type Result, type Run } from './run';
+import { notStarted, progressOf, type Result, type Run } from './run';
 import { countOf } from './tasks';
 
 type Props = { run: Run; onStop: () => void; onClose: () => void };
 
-/** How far it is. The phone stays on, as it may break off the work when it goes to sleep. */
+/** How far it is, with a way to stop. */
 function Progress({ run, onStop }: Omit<Props, 'onClose'>) {
-  useKeepAwake();
-  const { task, orders, results, state } = run;
-  const position = Math.min(results.length + 1, orders.length);
-  const isStopping = state === 'stopping';
+  const title = progressOf(run);
+  const isStopping = run.state === 'stopping';
+  useAnnounce(title);
 
   return (
-    <Card title={`${task.doing} ${position} of ${orders.length}`}>
+    <Card title={title}>
       <Text color="textMuted">Keep the app open until this is done.</Text>
       <Button
         label={isStopping ? 'Stopping after this one' : 'Stop after this one'}
@@ -46,9 +44,9 @@ function Results({ title, tone, results }: { title: string; tone?: 'danger'; res
   );
 }
 
-const summaryOf = ({ task, orders, results }: Run) => {
+const summaryOf = ({ orders, results }: Run) => {
   const good = results.filter(({ outcome }) => outcome.result === 'done').length;
-  return `${task.finished}: ${good} of ${countOf(orders.length)}`;
+  return `${good} of ${countOf(orders.length)} done`;
 };
 
 function Summary({ run }: { run: Run }) {

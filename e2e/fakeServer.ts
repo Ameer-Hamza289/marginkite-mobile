@@ -73,6 +73,7 @@ function rowOf({ id, order, stage, flags, tracking, followup, px }: FakeOrder) {
     city: order.address.city,
     phone: order.address.phone,
     total: order.total,
+    outstanding: order.outstanding,
     payment: 'COD',
     items: order.lines.map(({ qty, title }) => `${qty}× ${title}`).join(', '),
     stage,

@@ -1,7 +1,9 @@
 import type { Outcome } from '../detail/actions/outcome';
-import { check, done } from '../detail/actions/outcome';
+import { done } from '../detail/actions/outcome';
 import type { OrderActionsApi } from '../detail/actions/api';
 import { autoBookingWarning, fulfilmentWarning, type Warning } from '../detail/actions/warnings';
+import { afterBooking } from '../detail/booking/changes';
+import type { OrderDetail } from '../detail/schemas';
 import type { Stage } from '../rules';
 
 /** Something that can be done to several orders, one after the other. */
@@ -18,7 +20,7 @@ export type Task = {
   isBooking?: boolean;
   /** What to do about the one order whose answer was unclear. */
   ifUnclear: string;
-  send: (api: OrderActionsApi, name: string) => Promise<Outcome>;
+  send: (api: OrderActionsApi, now: OrderDetail) => Promise<Outcome>;
 };
 
 const confirm: Task = {
@@ -46,14 +48,9 @@ const book: Task = {
   isBooking: true,
   ifUnclear:
     'A parcel may still have been booked. Look in your courier account before you book it again.',
-  send: async (api) => {
-    const { courierName, tracking, fulfilled, fulfillError } = await api.bookAsSaved();
-    const text = `Booked with ${courierName}: ${tracking}`;
-    if (fulfilled) return done(text);
-    const why = fulfillError ? `: ${fulfillError}` : '';
-    return check(
-      `${text}. Do not book it again. Shopify did not mark the order fulfilled${why}. Use "Mark fulfilled" to finish.`,
-    );
+  send: async (api, now) => {
+    const reply = await api.bookAsSaved();
+    return afterBooking(now, reply, `Booked with ${reply.courierName}: ${reply.tracking}.`);
   },
 };
 

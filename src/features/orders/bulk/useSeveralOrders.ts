@@ -1,92 +1,79 @@
 import { type QueryClient, useMutation, useQueryClient } from '@tanstack/react-query';
+import { activateKeepAwakeAsync, deactivateKeepAwake } from 'expo-keep-awake';
 
 import { useToken } from '@/features/auth';
-import { questions } from '@/shared/ui';
 
-import { orderActionsApi } from '../detail/actions/api';
-import { type Outcome, outcomeOfFailure } from '../detail/actions/outcome';
-import { reportOutcome } from '../detail/actions/useOutcome';
-import { warningsOf } from '../rules';
+import { lastOutcomeOf, reportOutcome } from '../detail/actions/useOutcome';
+import { useReadOrders } from '../detail/useOrder';
 import type { OrderRow } from '../schemas';
-import { type Chosen, runsOf } from './run';
-import { countOf, type Task } from './tasks';
-
-type Start = { task: Task; orders: Chosen[] };
-type Done = { outcome: Outcome; isUnclear: boolean };
+import { isAgreed } from './agree';
+import { doOne } from './doOne';
+import { type Chosen, type Run, runsOf, stopped } from './run';
+import type { Task } from './tasks';
 
 /** The server wants the number at the end of Shopify's id. */
-const chosenOf = ({ gid, name }: OrderRow): Chosen => ({ id: gid.split('/').pop() ?? '', name });
+const chosenOf = (row: OrderRow): Chosen => ({
+  id: row.gid.split('/').pop() ?? '',
+  name: row.name,
+  row,
+});
 
-/** Everything the task does to the orders, and which of them have something to look at first. */
-async function isAgreed(task: Task, rows: OrderRow[], token: string) {
-  const warned = rows.filter((row) => warningsOf(row).length > 0);
-  const text = [
-    rows.map(({ name }) => name).join(', '),
-    task.about,
-    warned.length
-      ? `Look at these first: ${warned.map((row) => `${row.name} (${warningsOf(row).join(', ')})`).join('; ')}.`
-      : null,
-    await task.warning(token),
-  ];
-  return questions.ask({
-    title: `${task.verb} ${countOf(rows.length)}?`,
-    text: text.filter(Boolean).join('\n\n'),
-    yes: `${task.verb} ${rows.length}`,
-  });
+const AWAKE = 'several-orders';
+
+/** Keeps the phone on meanwhile, as it may break off the work when it goes to sleep. */
+async function whileAwake(work: () => Promise<void>) {
+  // Not being able to is no reason to stop.
+  const ignore = () => {};
+  await activateKeepAwakeAsync(AWAKE).catch(ignore);
+  try {
+    await work();
+  } finally {
+    await deactivateKeepAwake(AWAKE).catch(ignore);
+  }
 }
 
-async function doOne(task: Task, token: string, { id, name }: Chosen): Promise<Done> {
-  try {
-    return { outcome: await task.send(orderActionsApi(token, id), name), isUnclear: false };
-  } catch (error) {
-    const outcome = outcomeOfFailure(error, task.ifUnclear);
-    return { outcome, isUnclear: outcome.result === 'check' };
+function readEverythingAgain(queryClient: QueryClient, storeId: string) {
+  for (const read of ['orders', 'order', 'dashboard', 'task-counts']) {
+    void queryClient.invalidateQueries({ queryKey: [read, storeId] });
   }
 }
 
 /**
- * Goes through the orders one at a time, so that it is known for each how it went even when the connection
- * drops halfway. After an unclear answer it stops: the next ones would most likely end the same way.
+ * Does one thing to several orders, one at a time, so that it is known for each how it went even when the
+ * connection drops halfway. It goes on when the screen is left.
  */
-async function goThrough(
-  { task, orders }: Start,
-  token: string,
-  queryClient: QueryClient,
-  storeId: string,
-) {
-  const runs = runsOf(queryClient, storeId);
-  for (const order of orders) {
-    if (runs.current()?.state !== 'running') return;
-    const { outcome, isUnclear } = await doOne(task, token, order);
-    // The order's own page keeps saying so, until someone has looked.
-    if (outcome.result === 'check') {
-      reportOutcome(queryClient, storeId, order.id, { ...outcome, isBooking: task.isBooking });
-    }
-    runs.change({ results: [...(runs.current()?.results ?? []), { ...order, outcome }] });
-    if (isUnclear) return;
-  }
-}
-
-/** Does one thing to several orders, also when the screen is left meanwhile. */
 export function useSeveralOrders(storeId: string) {
   const token = useToken();
   const queryClient = useQueryClient();
+  const readOrder = useReadOrders(storeId);
   const runs = runsOf(queryClient, storeId);
   const mutationKey = ['several-orders', storeId];
 
-  const { mutate } = useMutation({
+  const goThrough = async ({ task, orders }: Pick<Run, 'task' | 'orders'>) => {
+    for (const order of orders) {
+      if (runs.current()?.state !== 'running') return;
+      const { outcome, goOn } = await doOne(task, token, readOrder, order);
+      // The order's own page says so too. A refusal is left out, so as not to replace what must be checked.
+      if (outcome.result !== 'not-done') {
+        reportOutcome(queryClient, storeId, order.id, { ...outcome, isBooking: task.isBooking });
+      }
+      runs.change((run) => ({ ...run, results: [...run.results, { ...order, outcome }] }));
+      if (!goOn) return;
+    }
+  };
+
+  const { mutate, isPending } = useMutation({
     mutationKey,
     mutationFn: async ({ task, rows }: { task: Task; rows: OrderRow[] }) => {
-      if (!(await isAgreed(task, rows, token))) return;
       const orders = rows.map(chosenOf);
+      const lastOutcome = (id: string) => lastOutcomeOf(queryClient, storeId, id);
+      if (!(await isAgreed(task, orders, token, lastOutcome))) return;
       runs.set({ task, orders, results: [], state: 'running' });
-      await goThrough({ task, orders }, token, queryClient, storeId);
+      await whileAwake(() => goThrough({ task, orders }));
     },
     onSettled: () => {
-      runs.change({ state: 'over' });
-      for (const read of ['orders', 'order', 'dashboard', 'task-counts']) {
-        void queryClient.invalidateQueries({ queryKey: [read, storeId] });
-      }
+      runs.change((run) => ({ ...run, state: 'over' }));
+      readEverythingAgain(queryClient, storeId);
     },
   });
 
@@ -95,7 +82,9 @@ export function useSeveralOrders(storeId: string) {
     start: (task: Task, rows: OrderRow[]) => {
       if (!queryClient.isMutating({ mutationKey })) mutate({ task, rows });
     },
-    stop: () => runs.change({ state: 'stopping' }),
+    /** It is being started: the question is prepared or open. */
+    starting: isPending,
+    stop: () => runs.change(stopped),
     forget: () => runs.set(null),
   };
 }

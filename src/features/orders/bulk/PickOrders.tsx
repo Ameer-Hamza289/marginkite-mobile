@@ -18,6 +18,7 @@ type Props = {
   currency: string;
   /** The list is the latest, so nothing is done to an order that has moved on. */
   ready: boolean;
+  starting: boolean;
   onStart: (task: Task, rows: OrderRow[]) => void;
 };
 
@@ -25,14 +26,16 @@ const joined = (...parts: (string | null | undefined)[]) => parts.filter(Boolean
 
 function useTicked(rows: OrderRow[]) {
   const [ticked, setTicked] = useState<ReadonlySet<string>>(new Set());
-  const toggle = (gid: string) => {
-    const next = new Set(ticked);
-    if (!next.delete(gid)) next.add(gid);
-    setTicked(next);
-  };
+  const toggle = (gid: string) =>
+    setTicked((before) => {
+      const next = new Set(before);
+      if (!next.delete(gid)) next.add(gid);
+      return next;
+    });
   // An order that has left the stage is no longer among the rows, and so not ticked either.
   const chosen = rows.filter(({ gid }) => ticked.has(gid));
-  const toggleAll = () => setTicked(new Set(chosen.length ? [] : rows.map(({ gid }) => gid)));
+  const toggleAll = () =>
+    setTicked(new Set(chosen.length ? [] : rows.slice(0, MOST_ORDERS).map(({ gid }) => gid)));
   return { chosen, isTicked: (gid: string) => ticked.has(gid), toggle, toggleAll };
 }
 
@@ -40,6 +43,7 @@ function StartBar({
   chosen,
   tasks,
   ready,
+  starting,
   onStart,
 }: Omit<Props, 'rows' | 'currency'> & { chosen: OrderRow[] }) {
   const count = chosen.length;
@@ -55,7 +59,7 @@ function StartBar({
             key={task.id}
             label={count ? `${task.verb} ${count}` : task.verb}
             variant={index === 0 ? 'primary' : 'secondary'}
-            disabled={!ready || !count || isTooMany}
+            disabled={!ready || starting || !count || isTooMany}
             onPress={() => onStart(task, chosen)}
           />
         ))}
@@ -65,8 +69,9 @@ function StartBar({
 }
 
 /** The orders of one stage, to tick the ones something is done to. Nothing is ticked beforehand. */
-export function PickOrders({ rows, tasks, currency, ready, onStart }: Props) {
+export function PickOrders({ rows, currency, ...bar }: Props) {
   const { chosen, isTicked, toggle, toggleAll } = useTicked(rows);
+  const tickAll = rows.length > MOST_ORDERS ? `Tick the first ${MOST_ORDERS}` : 'Tick all';
 
   return (
     <>
@@ -77,7 +82,7 @@ export function PickOrders({ rows, tasks, currency, ready, onStart }: Props) {
         ListHeaderComponent={
           rows.length ? (
             <Button
-              label={chosen.length ? 'Untick all' : 'Tick all'}
+              label={chosen.length ? 'Untick all' : tickAll}
               variant="quiet"
               onPress={toggleAll}
             />
@@ -95,9 +100,7 @@ export function PickOrders({ rows, tasks, currency, ready, onStart }: Props) {
           />
         )}
       />
-      {rows.length ? (
-        <StartBar chosen={chosen} tasks={tasks} ready={ready} onStart={onStart} />
-      ) : null}
+      {rows.length ? <StartBar chosen={chosen} {...bar} /> : null}
     </>
   );
 }

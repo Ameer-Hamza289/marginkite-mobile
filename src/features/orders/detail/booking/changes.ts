@@ -1,7 +1,7 @@
 import { money } from '@/shared/format';
 
 import type { Change } from '../actions/changes';
-import { check, done } from '../actions/outcome';
+import { check, done, type Outcome } from '../actions/outcome';
 import { fulfilmentWarning } from '../actions/warnings';
 import type { Facts } from '../actions/whatChanged';
 import type { OrderDetail } from '../schemas';
@@ -75,6 +75,18 @@ function describe(detail: OrderDetail, booking: Booking, due: string) {
     .join('\n\n');
 }
 
+type BookReply = { fulfilled: boolean; fulfillError?: string | null };
+
+/** A parcel is booked; whether Shopify knows about it is another matter. */
+export function afterBooking({ fulfilled }: OrderDetail, reply: BookReply, text: string): Outcome {
+  if (reply.fulfilled) return done(text);
+  const why = reply.fulfillError ? `: ${reply.fulfillError}` : '';
+  const unfinished = fulfilled
+    ? `Shopify still has the old tracking number${why}. Change it in Shopify.`
+    : `Shopify did not mark the order fulfilled${why}. Use "Mark fulfilled" to finish.`;
+  return check(`${text} Do not book it again. ${unfinished}`);
+}
+
 export function bookParcel(detail: OrderDetail, booking: Booking, currency: string): Change {
   const { courier, parcel } = booking;
   const { name, outstanding } = detail.order;
@@ -106,12 +118,7 @@ export function bookParcel(detail: OrderDetail, booking: Booking, currency: stri
         afterUnclear: detail.unclearBooking?.at,
       });
       const text = `Booked with ${reply.courierName}: ${reply.tracking}, collecting ${due}.`;
-      if (reply.fulfilled) return done(text);
-      const why = reply.fulfillError ? `: ${reply.fulfillError}` : '';
-      const unfinished = detail.fulfilled
-        ? `Shopify still has the old tracking number${why}. Change it in Shopify.`
-        : `Shopify did not mark the order fulfilled${why}. Use "Mark fulfilled" to finish.`;
-      return check(`${text} Do not book it again. ${unfinished}`);
+      return afterBooking(detail, reply, text);
     },
   };
 }

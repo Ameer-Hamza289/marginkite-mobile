@@ -31,6 +31,7 @@ export function StoreOrders({ store, reloadStore }: { store: Store; reloadStore:
     <>
       <Outdated error={error} generatedAt={generatedAt} timezone={store.timezone} />
       <OrderList
+        storeId={store.id}
         rows={rows}
         currency={store.currency}
         timezone={store.timezone}

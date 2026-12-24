@@ -28,6 +28,9 @@ export function reportOutcome(
   queryClient.setQueryData(outcomeKey(storeId, id), reported);
 }
 
+export const lastOutcomeOf = (queryClient: QueryClient, storeId: string, id: string) =>
+  queryClient.getQueryData<Reported | null>(outcomeKey(storeId, id)) ?? null;
+
 /** Reports what became of a change, for whichever of the order's screens is open. */
 export function useReportOutcome(storeId: string, id: string) {
   const queryClient = useQueryClient();

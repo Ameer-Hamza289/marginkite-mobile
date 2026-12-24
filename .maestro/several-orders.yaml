@@ -32,7 +32,7 @@ appId: com.marginkite.app
     # A press right after the question opens is ignored on purpose.
     retryTapIfNoChange: true
 - extendedWaitUntil:
-    visible: 'Confirmed: 2 of 2 orders'
+    visible: 2 of 2 orders done
     timeout: 180000
 - takeScreenshot: ${SCHEME}-several-orders-done
 - tapOn: Close
