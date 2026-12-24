@@ -2,15 +2,7 @@ import { HttpResponse } from 'msw';
 
 import { fireEvent, openApp, screen, waitFor } from './support/app';
 import { savedItems } from './support/secureStore';
-import {
-  get,
-  me,
-  meWithoutShopify,
-  order,
-  orderList,
-  reply,
-  server,
-} from './support/server';
+import { get, me, meWithoutShopify, order, orderList, reply, server } from './support/server';
 
 // React Native's own test stand-in for pull-to-refresh drops the handler, so it could not be pulled.
 jest.mock('react-native/Libraries/Components/RefreshControl/RefreshControl', () => {
