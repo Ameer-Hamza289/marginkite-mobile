@@ -44,9 +44,9 @@ function problemsOf(fields: Fields, courierName: string): Problems {
 }
 
 /** One line for beside the button, as the fields with problems may be out of sight. */
-export function summaryOf(problems: Problems): string | undefined {
+export function summaryOf(problems: Record<string, string>, state: string): string | undefined {
   const all = Object.values(problems);
-  return all.length ? `Not booked yet. To fix: ${all.join('. ')}.` : undefined;
+  return all.length ? `${state}. To fix: ${all.join('. ')}.` : undefined;
 }
 
 /** The details as they will be sent. */

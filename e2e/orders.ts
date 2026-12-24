@@ -71,6 +71,24 @@ export function confirmed(order: FakeOrder): FakeOrder {
   return { ...order, confirmed: true, stage: 'to_book' };
 }
 
+/** Goes abroad with EasyPost, which sells labels at prices of the moment. */
+function abroad(order: FakeOrder): FakeOrder {
+  const { draft } = order;
+  if (!draft?.payload) return order;
+  const parts = { street1: '12 Oak Street', street2: '', state: 'TX', zip: '78701', country: 'US' };
+  return {
+    ...order,
+    couriers: [{ id: 'easypost', name: 'EasyPost' }],
+    draft: {
+      ...draft,
+      courier: 'easypost',
+      courierName: 'EasyPost',
+      rates: true,
+      payload: { ...draft.payload, ...parts },
+    },
+  };
+}
+
 /** Booked and fulfilled, with the parcel not picked up yet. */
 export function booked(order: FakeOrder, tracking: string): FakeOrder {
   const parcel = { tracking, group: 'unbooked', courier: 'postex' };
@@ -233,6 +251,7 @@ export function freshOrders(): FakeOrder[] {
   const sana = person('Sana Tariq', 'Flat 9, Gulgasht Colony', 'Multan');
   const hina = person('Hina Aslam', 'Street 4, Satellite Town', 'Rawalpindi');
   const bilal = person('Bilal Ahmed', 'House 7, Block 5, Clifton', 'Karachi');
+  const dana = person('Dana Reed', '12 Oak Street', 'Austin');
   return [
     newOrder('1042', person('Ayesha Khan', 'House 12, Model Town', 'Lahore'), 'Pearl Watch', 4500),
     { ...confirmed(newOrder('1041', bilal, 'Leather Strap', 1200)), losesBooking: true },
@@ -241,6 +260,7 @@ export function freshOrders(): FakeOrder[] {
     notPickedUp(
       bookedTwice(booked(confirmed(newOrder('1038', bilal, 'Silver Ring', 2100)), 'PX-1038')),
     ),
+    abroad(confirmed(newOrder('1036', dana, 'Pearl Brooch', 8000))),
     atHub(booked(confirmed(newOrder('1037', hina, 'Charm Anklet', 1500)), 'PX-1037')),
   ];
 }

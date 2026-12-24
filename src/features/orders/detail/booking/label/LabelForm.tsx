@@ -1,0 +1,56 @@
+import { useState } from 'react';
+import { Keyboard } from 'react-native';
+
+import { money } from '@/shared/format';
+import { Button, ErrorText, FigureRow } from '@/shared/ui';
+
+import { useSubmit } from '../../actions/useSubmit';
+import type { FormProps } from '../BookingForm';
+import { summaryOf } from '../fields';
+import { Issues } from '../Issues';
+import { buyLabel, costOf } from './buyLabel';
+import { LabelFieldRows } from './LabelFieldRows';
+import { PriceList } from './PriceList';
+import { useLabelForm } from './useLabelForm';
+
+/** Buying a label takes two steps: the prices for this parcel first, then the one that is picked. */
+export function LabelForm(props: FormProps) {
+  const { context, courier, draft } = props;
+  const { order, currency } = context;
+  const form = useLabelForm(props);
+  const { request, prices, price } = form;
+  const { submit, busy, disabled } = useSubmit(context);
+  const [attempts, setAttempts] = useState(0);
+  const problem = summaryOf(form.problems, 'No prices yet') ?? form.error?.message;
+
+  const seePrices = () => {
+    Keyboard.dismiss();
+    setAttempts(attempts + 1);
+    form.seePrices();
+  };
+
+  return (
+    <>
+      <Issues issues={draft.issues ?? []} />
+      <LabelFieldRows fields={form.fields} problems={form.problems} onChange={form.change} />
+      <FigureRow label="Collect on delivery" value={money(form.invoicePayment, currency)} large />
+      {/* The field itself may be off screen. A new key has each attempt read out. */}
+      <ErrorText key={attempts} message={problem} />
+      {request && prices && price ? (
+        <>
+          <PriceList prices={prices} chosen={price} onChoose={form.choose} />
+          <Button
+            label={`Buy label for ${costOf(price)}`}
+            loading={busy}
+            disabled={disabled}
+            onPress={() =>
+              void submit(buyLabel(order, { courierName: courier.name, request, price }, currency))
+            }
+          />
+        </>
+      ) : (
+        <Button label="See prices" loading={form.asking} disabled={disabled} onPress={seePrices} />
+      )}
+    </>
+  );
+}

@@ -83,9 +83,10 @@ async function readSampleStore() {
 
 const orderPath = (gid: string) => `/api/ops/orders/${gid.split('/').at(-1)}`;
 
+const connect = async (name: string, values: object) =>
+  expectStatus(name, await ask(`/api/connections/${name}`, { values }, { method: 'PUT' }), [200]);
+
 async function connectStore() {
-  const connect = async (name: string, values: object) =>
-    expectStatus(name, await ask(`/api/connections/${name}`, { values }, { method: 'PUT' }), [200]);
   await connect('shopify', {
     SHOPIFY_STORE: 'phone-shop.myshopify.com',
     SHOPIFY_ADMIN_TOKEN: 'shpat_invented',
@@ -212,6 +213,31 @@ async function takeOrders(tell: (event: Event) => Promise<void>) {
   await tell('postexDown');
   await recordOnce('created without a parcel', '/api/ops/new-order', order);
   await tell('postexUp');
+  return `/api/ops/orders/${replies['created without a parcel']?.body.order.numericId}`;
+}
+
+/** Buys a label for the order PostEx did not answer about. */
+async function buyLabel(order: string) {
+  await connect('easypost', {
+    EASYPOST_API_KEY: 'EZTKinvented',
+    EASYPOST_FROM_STREET: '1 Main Street',
+    EASYPOST_FROM_CITY: 'Karachi',
+    EASYPOST_FROM_COUNTRY: 'PK',
+  });
+  const { draft, unclearBooking } = await record(
+    'order to buy a label for',
+    `${order}?courier=easypost`,
+  );
+  const { customerName, customerPhone, street1, cityName, bookingWeight, items } = draft.payload;
+  const parcel = { customerName, customerPhone, street1, cityName, bookingWeight, items };
+  const request = { ...parcel, country: 'US', zip: '78701', courier: 'easypost' };
+  const { rates } = await record('prices', `${order}/rates`, request);
+  await recordOnce('book with a label', `${order}/book`, {
+    ...request,
+    rate: rates[0].key,
+    maxPrice: rates[0].price,
+    afterUnclear: unclearBooking.at,
+  });
 }
 
 const { stop, tell } = await startServer(resolve(process.argv[2] ?? ''));
@@ -224,7 +250,7 @@ try {
   await prepareOrder(order, tell);
   await bookOrder(order, tell);
   await finishOrder(order, tell);
-  await takeOrders(tell);
+  await buyLabel(await takeOrders(tell));
   const today = new Date().toISOString().slice(0, 10);
   await recordDashboard('dashboard', `?from=${today}&to=${today}&refresh=1`);
   await record('log out', '/auth/logout', {});

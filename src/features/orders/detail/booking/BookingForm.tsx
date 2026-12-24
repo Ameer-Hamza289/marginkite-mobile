@@ -5,14 +5,15 @@ import { Button, ErrorText, FigureRow } from '@/shared/ui';
 
 import { useSubmit } from '../actions/useSubmit';
 import type { OrderContext } from '../OrderView';
-import { Line, Section } from '../Section';
 import { bookParcel } from './changes';
 import { CityPicker } from './CityPicker';
 import { type Fields, fieldsOf, type Problems, readFields, summaryOf } from './fields';
+import { Issues } from './Issues';
+import type { LabelFields } from './label/fields';
 import { ParcelFields } from './ParcelFields';
 import type { BookingDraft, Courier } from './schemas';
 
-type Props = {
+export type FormProps = {
   context: OrderContext;
   courier: Courier;
   draft: BookingDraft & { payload: NonNullable<BookingDraft['payload']> };
@@ -22,21 +23,10 @@ type Props = {
 };
 
 /** Everything but the city: each courier has its own list of those. */
-export type Corrections = Partial<Omit<Fields, 'cityName'>>;
-
-function Issues({ issues }: { issues: string[] }) {
-  if (!issues.length) return null;
-  return (
-    <Section title="Check before booking" tone="danger">
-      {issues.map((issue) => (
-        <Line key={issue}>{issue}</Line>
-      ))}
-    </Section>
-  );
-}
+export type Corrections = Partial<Omit<Fields & LabelFields, 'cityName'>>;
 
 /** The booking the server prepared, open for correction, up to the question before it is sent. */
-export function BookingForm({ context, courier, draft, corrections, onCorrect }: Props) {
+export function BookingForm({ context, courier, draft, corrections, onCorrect }: FormProps) {
   const { order, currency } = context;
   const [prepared] = useState(() => fieldsOf(draft.payload));
   const [cityName, setCityName] = useState(prepared.cityName);
@@ -74,7 +64,7 @@ export function BookingForm({ context, courier, draft, corrections, onCorrect }:
         large
       />
       {/* The field itself may be off screen. A new key has each attempt read out. */}
-      <ErrorText key={attempts} message={summaryOf(problems)} />
+      <ErrorText key={attempts} message={summaryOf(problems, 'Not booked yet')} />
       <Button
         label={`Book with ${courier.name}`}
         loading={busy}

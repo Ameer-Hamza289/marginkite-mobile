@@ -5,13 +5,12 @@ import { ErrorState, LoadingState } from '@/shared/ui';
 import { ChangeForm } from '../actions/ChangeForm';
 import { OrderScroll } from '../OrderScroll';
 import { type OrderContext, OrderView } from '../OrderView';
-import type { OrderDetail } from '../schemas';
 import { Line } from '../Section';
 import { RiskSection, WarningsSection } from '../StatusSections';
 import { BookingForm, type Corrections } from './BookingForm';
 import { CourierPicker } from './CourierPicker';
 import { bookingFacts } from './changes';
-import { bookableCouriers } from './couriers';
+import { LabelForm } from './label/LabelForm';
 import type { Courier } from './schemas';
 import { useDraft } from './useDraft';
 
@@ -33,35 +32,28 @@ function CourierDraft({ context, courier, ...form }: DraftProps) {
     return <ErrorState message={problem} onRetry={retry} />;
   }
   const { payload } = draft;
-  return (
-    <BookingForm context={context} courier={courier} draft={{ ...draft, payload }} {...form} />
-  );
-}
-
-/** Says so when the phone cannot start from the store's own choice of courier. */
-function aboutStoresChoice(order: OrderDetail, couriers: Courier[]): string | null {
-  const own = order.draft?.courier;
-  if (couriers.some(({ id }) => id === own)) return null;
-  const name = order.couriers?.find(({ id }) => id === own)?.name;
-  return name
-    ? `The store would book this with ${name}, which is done on the web dashboard.`
-    : "The store's own courier for this order is not known. Check the one below.";
+  const Form = draft.rates ? LabelForm : BookingForm;
+  return <Form context={context} courier={courier} draft={{ ...draft, payload }} {...form} />;
 }
 
 function BookOrder(context: OrderContext) {
   const { order } = context;
-  const couriers = bookableCouriers(order);
-  const [chosen, setChosen] = useState(order.draft?.courier);
+  const couriers = order.couriers ?? [];
+  const own = order.draft?.courier;
+  const [chosen, setChosen] = useState(own);
   const [corrections, setCorrections] = useState<Corrections>({});
   const courier = couriers.find(({ id }) => id === chosen) ?? couriers[0];
-  if (!courier) return <Line>Book this order on the web dashboard.</Line>;
-  const storesChoice = aboutStoresChoice(order, couriers);
+  if (!courier) return <Line>Connect a courier on the web dashboard to book parcels.</Line>;
 
   return (
     <>
       <WarningsSection flags={order.flags} />
       <RiskSection risk={order.risk} />
-      {storesChoice ? <Line tone="warning">{storesChoice}</Line> : null}
+      {couriers.some(({ id }) => id === own) ? null : (
+        <Line tone="warning">
+          {"The store's own courier for this order is not known. Check the one below."}
+        </Line>
+      )}
       <CourierPicker
         couriers={couriers}
         chosen={courier.id}

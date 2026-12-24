@@ -147,6 +147,22 @@ const newOrderSetup = {
   couriers: [{ id: 'postex', name: 'PostEx' }],
 };
 
+const labelPrices = {
+  rates: [
+    {
+      key: 'USPS|Ground',
+      carrier: 'USPS',
+      service: 'Ground',
+      price: 7.42,
+      currency: 'USD',
+      days: 5,
+    },
+    { key: 'UPS|Express', carrier: 'UPS', service: 'Express', price: 31, currency: 'USD', days: 1 },
+  ],
+  pick: 'USPS|Ground',
+  rule: 'cheapest',
+};
+
 type OrderSent = {
   customer: { name: string; phone: string };
   address: { address1: string; city: string };
@@ -159,12 +175,32 @@ type OrderSent = {
 type Done = { answer: Answer; becomes?: FakeOrder };
 type Action = (order: FakeOrder, body: Record<string, unknown>) => Done;
 
+/** Sells only what the phone test picks, at the price it was shown. */
+const buyLabel: Action = (order, { rate, maxPrice, bookingWeight }) => {
+  if (rate !== 'UPS|Express' || maxPrice !== 31 || bookingWeight !== 2) {
+    return { answer: refused(400, 'The app bought the wrong label.') };
+  }
+  const tracking = `EP-${order.id}`;
+  const easypost = { courier: 'easypost', courierName: 'EasyPost' };
+  const service = 'UPS Express';
+  return {
+    answer: ok({ tracking, ...easypost, service, fulfilled: true, fulfillError: null }),
+    becomes: { ...booked(order, tracking), ...easypost },
+  };
+};
+
 const actions: Record<string, Action> = {
   confirm: (order, { on }) => ({
     answer: ok({ ok: true }),
     becomes: on ? confirmed(order) : { ...order, confirmed: false, stage: 'to_confirm' },
   }),
-  book: (order, { courier, cityName, invoicePayment, afterUnclear }) => {
+  rates: (order, { courier, bookingWeight }) =>
+    courier === 'easypost' && bookingWeight === 2
+      ? { answer: ok(labelPrices) }
+      : { answer: refused(400, 'The app asked for the wrong prices.') },
+  book: (order, body) => {
+    if (body.courier === 'easypost') return buyLabel(order, body);
+    const { courier, cityName, invoicePayment, afterUnclear } = body;
     // Several orders at once are booked as they are saved.
     const isAsSaved = courier === undefined && !order.unclearBooking;
     const isRight =

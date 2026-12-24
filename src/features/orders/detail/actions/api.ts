@@ -4,6 +4,7 @@ import { z } from 'zod';
 import { request } from '@/shared/api';
 
 import type { Parcel } from '../booking/fields';
+import { type LabelPurchase, type PriceRequest, pricesReply } from '../booking/label/api';
 import type { Cancellation } from '../cancel/changes';
 
 // Rebooking talks to Shopify and the courier several times. Giving up early would hide a real outcome.
@@ -35,6 +36,8 @@ const onceOnly = () => ({ 'Idempotency-Key': randomUUID() });
 export const bookReply = z.object({
   tracking: z.string(),
   courierName: z.string(),
+  /** The carrier and its service, when a label was bought. */
+  service: z.string().nullish(),
   fulfilled: z.boolean(),
   fulfillError: z.string().nullish(),
 });
@@ -78,6 +81,9 @@ export function orderActionsApi(token: string, id: string) {
     advance: (advance: Advance) => change('advance', amountsReply, advance, onceOnly()),
     rebook: () => change('rebook', rebookReply, {}, onceOnly()),
     book: (booking: Booking) => change('book', bookReply, booking, onceOnly()),
+    /** Buys nothing, so it may be asked as often as needed. */
+    prices: (parcel: PriceRequest) => change('rates', pricesReply, parcel),
+    buyLabel: (purchase: LabelPurchase) => change('book', bookReply, purchase, onceOnly()),
     /** Books what is in Shopify, with the courier the server picks. It refuses when something is unclear. */
     bookAsSaved: () => change('book', bookReply, {}, onceOnly()),
     /** Without a number the server uses the one of the parcel it knows. */

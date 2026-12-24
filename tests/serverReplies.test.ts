@@ -4,6 +4,7 @@ import { loginReply, meReply, okReply } from '@/features/auth/schemas';
 import { dashboardReply, taskCountsReply } from '@/features/home/schemas';
 import { createdReply, setupReply } from '@/features/orders/create/schemas';
 import * as actions from '@/features/orders/detail/actions/api';
+import { pricesReply } from '@/features/orders/detail/booking/label/api';
 import { citiesReply } from '@/features/orders/detail/booking/schemas';
 import { followUpReply } from '@/features/orders/detail/followup/useMarkFollowedUp';
 import { contactsReply } from '@/features/orders/detail/followup/contacts';
@@ -41,7 +42,8 @@ const readers: Record<string, Reader> = {
   },
   address: { reads: /^address$/, schema: actions.addressReply },
   amounts: { reads: /^(advance|remove coupon|put coupon back)/, schema: actions.amountsReply },
-  book: { reads: /^book$/, schema: actions.bookReply },
+  prices: { reads: /^prices$/, schema: pricesReply },
+  book: { reads: /^book/, schema: actions.bookReply },
   fulfill: { reads: /^fulfill$/, schema: actions.fulfillReply },
   rebook: { reads: /^rebook$/, schema: actions.rebookReply },
   reattempt: { reads: /^reattempt$/, schema: actions.reattemptReply },

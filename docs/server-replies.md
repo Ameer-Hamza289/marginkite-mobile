@@ -30,11 +30,11 @@ rm -rf ../server-copy
 In Git Bash, with Docker running. The recorder refuses a server with a `.env` and a database elsewhere.
 
 It signs up an invented store, reads the server's sample orders, connects the store and takes one order from
-confirming to cancelling. All of the server's own code runs. What it asks Shopify and PostEx is answered by the
+confirming to cancelling. All of the server's own code runs. What it asks Shopify, PostEx and EasyPost is answered by the
 files beside the recorder, and a call to anywhere else fails, so no real order or parcel is touched.
 
 ## What this does not check
 
 - What the real Shopify and couriers answer. The recorder's answers follow what the server expects of them.
-- Couriers other than PostEx, apart from a booking form for TCS.
+- Couriers other than PostEx and EasyPost, apart from a booking form for TCS.
 - Ad spend from Meta: the store has none connected.

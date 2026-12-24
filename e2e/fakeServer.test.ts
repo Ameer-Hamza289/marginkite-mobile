@@ -1,6 +1,7 @@
 import { loginReply, meReply, okReply } from '@/features/auth/schemas';
 import { dashboardReply, taskCountsReply } from '@/features/home/schemas';
 import { createdReply, setupReply } from '@/features/orders/create/schemas';
+import { pricesReply } from '@/features/orders/detail/booking/label/api';
 import { followUpReply } from '@/features/orders/detail/followup/useMarkFollowedUp';
 import { detailReply } from '@/features/orders/detail/schemas';
 import { pickupReply } from '@/features/pickup/schemas';
@@ -42,7 +43,7 @@ describe('the fake server of the device tests', () => {
     expect(() => dashboardReply.parse(call('GET', '/api/dashboard').body)).not.toThrow();
     expect(() => okReply.parse(call('POST', '/auth/logout').body)).not.toThrow();
     const list = call('GET', '/api/ops/orders').body;
-    expect(taskCountsReply.parse(list).counts).toEqual({ to_confirm: 2, to_book: 1, flagged: 2 });
+    expect(taskCountsReply.parse(list).counts).toEqual({ to_confirm: 2, to_book: 2, flagged: 2 });
     for (const { gid } of ordersReply.parse(list).rows) {
       const one = call('GET', `/api/ops/orders/${gid.split('/').pop()}`);
       expect(() => detailReply.parse(one.body)).not.toThrow();
@@ -113,6 +114,19 @@ describe('the fake server of the device tests', () => {
 
     expect(waiting()).toHaveLength(before + 1);
     expect(waiting()).toContainEqual(expect.objectContaining({ order: '#1042', cod: 4500 }));
+  });
+
+  it('sells a label only for the parcel and the price that were shown', () => {
+    const { call, order } = loggedIn();
+    const ask = (name: string, body: object) =>
+      call('POST', `/api/ops/orders/1036/${name}`, body as Call['body']);
+    const parcel = { courier: 'easypost', bookingWeight: 2 };
+
+    expect(ask('rates', { ...parcel, bookingWeight: 0.5 }).status).toBe(400);
+    expect(pricesReply.parse(ask('rates', parcel).body).rates).toHaveLength(2);
+    expect(ask('book', { ...parcel, rate: 'UPS|Express', maxPrice: 7.42 }).status).toBe(400);
+    expect(ask('book', { ...parcel, rate: 'UPS|Express', maxPrice: 31 }).status).toBe(200);
+    expect(order('1036')).toMatchObject({ booked: true, tracking: 'EP-1036' });
   });
 
   it('loses the first booking of one order, and books over it only for someone who saw that', () => {

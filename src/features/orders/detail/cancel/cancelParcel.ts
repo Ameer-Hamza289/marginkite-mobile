@@ -1,14 +1,19 @@
 import type { Change } from '../actions/changes';
 import { check, done } from '../actions/outcome';
 import type { OrderDetail } from '../schemas';
-import { type Parcel, parcelFacts, parcelsToCancel } from './parcels';
+import { countParcels, type Parcel, parcelFacts, parcelsToCancel } from './parcels';
+
+function aboutTheOrder(detail: OrderDetail) {
+  const { name, cancelled } = detail.order;
+  if (cancelled) return null;
+  return countParcels(detail) === 1
+    ? `${name} stays open, and you can book it again.`
+    : `${name} stays open. Make sure this is not the parcel you send.`;
+}
 
 /** Cancels one parcel with its courier. The order itself stays as it is. */
 export function cancelParcel(detail: OrderDetail, { tracking, courier }: Parcel): Change {
   const { order, fulfilled } = detail;
-  const aboutOrder = order.cancelled
-    ? null
-    : `${order.name} stays open. Make sure this is not the parcel you send.`;
   const aboutShopify =
     fulfilled && !order.cancelled
       ? `If ${tracking} is the tracking number in Shopify, change it there.`
@@ -17,7 +22,11 @@ export function cancelParcel(detail: OrderDetail, { tracking, courier }: Parcel)
   return {
     question: {
       title: `Cancel parcel ${tracking}?`,
-      text: [`It is cancelled with ${courier}. This cannot be undone.`, aboutOrder, aboutShopify]
+      text: [
+        `It is cancelled with ${courier}. This cannot be undone.`,
+        aboutTheOrder(detail),
+        aboutShopify,
+      ]
         .filter(Boolean)
         .join('\n\n'),
       yes: 'Cancel parcel',

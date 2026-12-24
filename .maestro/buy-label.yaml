@@ -1,0 +1,63 @@
+# Sending an order abroad: the carriers' prices are read for the parcel, and one label is bought.
+appId: com.marginkite.app
+---
+- runFlow: shared/log-in.yaml
+- runFlow:
+    file: shared/open-tab.yaml
+    env:
+      TAB: orders
+- scrollUntilVisible:
+    element: '.*#1036.*'
+    centerElement: true
+    timeout: 180000
+- tapOn: '.*#1036.*'
+- scrollUntilVisible:
+    element: Book courier
+    timeout: 180000
+- tapOn: Book courier
+- extendedWaitUntil:
+    visible:
+      id: screen-title-book courier
+    timeout: 180000
+- takeScreenshot: ${SCHEME}-buy-label
+- scrollUntilVisible:
+    element:
+      id: parcel-bookingWeight
+    centerElement: true
+    timeout: 180000
+- tapOn:
+    id: parcel-bookingWeight
+- eraseText: 5
+- inputText: '2'
+- scrollUntilVisible:
+    element: See prices
+    centerElement: true
+    timeout: 180000
+- tapOn: See prices
+- extendedWaitUntil:
+    visible: Buy label for \$7\.42
+    timeout: 20000
+    optional: true
+- scrollUntilVisible:
+    element: UPS Express, \$31, 1 day
+    centerElement: true
+    timeout: 180000
+- tapOn: UPS Express, \$31, 1 day
+- scrollUntilVisible:
+    element: Buy label for \$31
+    centerElement: true
+    timeout: 180000
+- takeScreenshot: ${SCHEME}-buy-label-prices
+- tapOn: Buy label for \$31
+- extendedWaitUntil:
+    visible: Pay \$31
+    timeout: 180000
+- takeScreenshot: ${SCHEME}-buy-label-question
+- tapOn:
+    id: question-yes
+    # A press right after the question opens is ignored on purpose.
+    retryTapIfNoChange: true
+- extendedWaitUntil:
+    visible: 'Label bought: UPS Express, EP-1036\.'
+    timeout: 180000
+- takeScreenshot: ${SCHEME}-buy-label-done
