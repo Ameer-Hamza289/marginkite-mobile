@@ -3,10 +3,10 @@ appId: com.marginkite.app
 ---
 - runFlow: shared/log-in.yaml
 - scrollUntilVisible:
-    element: 'Ready to book: 1'
+    element: 'Ready to book: 2'
     centerElement: true
     timeout: 180000
-- tapOn: 'Ready to book: 1'
+- tapOn: 'Ready to book: 2'
 # Each tab tapped moves to the left edge, which brings the next ones into view.
 - extendedWaitUntil:
     visible:

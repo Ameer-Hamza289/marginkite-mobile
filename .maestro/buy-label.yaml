@@ -2,13 +2,13 @@
 appId: com.marginkite.app
 ---
 - runFlow: shared/log-in.yaml
-- runFlow:
-    file: shared/open-tab.yaml
-    env:
-      TAB: orders
 - scrollUntilVisible:
-    element: '.*#1036.*'
+    element: 'Ready to book: 2'
     centerElement: true
+    timeout: 180000
+- tapOn: 'Ready to book: 2'
+- extendedWaitUntil:
+    visible: '.*#1036.*'
     timeout: 180000
 - tapOn: '.*#1036.*'
 - scrollUntilVisible:
