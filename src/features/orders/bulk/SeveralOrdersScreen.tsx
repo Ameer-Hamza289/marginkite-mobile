@@ -32,7 +32,7 @@ function SeveralOrders({ store, stage, search }: Props) {
   }
   if (!rows) {
     if (error) return <ErrorState message={error.message} onRetry={() => void reload()} />;
-    return <LoadingState label="Loading your orders" />;
+    return <LoadingState label="Loading your orders" shape="list" />;
   }
   return (
     <>

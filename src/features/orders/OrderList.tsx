@@ -70,6 +70,8 @@ export function OrderList(props: Props) {
           placeholder="Search number, name or phone"
           value={term}
           onChangeText={setTerm}
+          onClear={() => setTerm('')}
+          clearLabel="Clear search"
           autoCorrect={false}
           returnKeyType="search"
         />

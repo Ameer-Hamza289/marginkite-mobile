@@ -4,6 +4,7 @@ import { type AccessibilityState, Pressable, StyleSheet, View } from 'react-nati
 import { spacing, touchTarget } from '@/shared/theme';
 
 import { Text } from './Text';
+import { usePressFeedback } from './usePressFeedback';
 
 type Props = {
   label: string;
@@ -17,13 +18,15 @@ type Props = {
 
 /** A line of a card that can be pressed as a whole. */
 export function ListRow({ label, onPress, before, after, ...accessibility }: Props) {
+  const { android_ripple, pressedStyle } = usePressFeedback(0.6);
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={accessibility.accessibilityLabel ?? label}
       accessibilityState={accessibility.accessibilityState}
       onPress={onPress}
-      style={({ pressed }) => [styles.row, after ? styles.wraps : null, pressed && styles.pressed]}
+      android_ripple={android_ripple}
+      style={({ pressed }) => [styles.row, after ? styles.wraps : null, pressedStyle(pressed)]}
     >
       {before}
       <Text style={[styles.label, after ? styles.ownWidth : null]}>{label}</Text>
@@ -39,5 +42,4 @@ const styles = StyleSheet.create({
   wraps: { flexWrap: 'wrap', alignContent: 'center', rowGap: spacing.xs },
   ownWidth: { flexBasis: 'auto' },
   after: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
-  pressed: { opacity: 0.6 },
 });
