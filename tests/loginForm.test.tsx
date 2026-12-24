@@ -21,6 +21,19 @@ describe('the login form', () => {
     expect(focus).toHaveBeenCalled();
   });
 
+  it('shows the password on request, and hides it again', async () => {
+    await openApp();
+    const password = () => screen.getByLabelText('Password');
+    await screen.findByLabelText('Password');
+    expect(password()).toHaveProp('secureTextEntry', true);
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Show password' }));
+    expect(password()).toHaveProp('secureTextEntry', false);
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Hide password' }));
+    expect(password()).toHaveProp('secureTextEntry', true);
+  });
+
   it('does not let the phone correct or underline the email', async () => {
     await openApp();
 

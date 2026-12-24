@@ -1,4 +1,4 @@
-import { inStage, matches } from '../rules';
+import { inStage, matches, stageName, stageTone } from '../rules';
 
 const row = {
   name: '#1042',
@@ -53,5 +53,17 @@ describe('search', () => {
 
   it('matches everything when nothing is typed', () => {
     expect(matches(row, '  ')).toBe(true);
+  });
+});
+
+describe('how a stage is shown', () => {
+  it.each([
+    ['to_book', 'Ready to book', 'warning'],
+    ['delivered', 'Delivered', 'brand'],
+    ['returned', 'Returned', 'danger'],
+    ['added_later_on_the_server', 'Open', 'neutral'],
+  ])('names and colours %s', (stage, name, tone) => {
+    expect(stageName(stage)).toBe(name);
+    expect(stageTone(stage)).toBe(tone);
   });
 });

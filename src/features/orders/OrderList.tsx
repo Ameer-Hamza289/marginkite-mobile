@@ -61,6 +61,7 @@ export function OrderList({ rows, currency, timezone, refreshing, onRefresh }: P
         <TextField
           label="Search orders"
           hidesLabel
+          icon="search"
           placeholder="Search number, name or phone"
           value={term}
           onChangeText={setTerm}
@@ -91,6 +92,6 @@ export function OrderList({ rows, currency, timezone, refreshing, onRefresh }: P
 
 const styles = StyleSheet.create({
   fill: { flex: 1 },
-  search: { paddingHorizontal: spacing.lg, paddingVertical: spacing.sm },
+  search: { paddingHorizontal: spacing.lg, paddingBottom: spacing.md },
   list: { padding: spacing.lg, gap: spacing.md },
 });

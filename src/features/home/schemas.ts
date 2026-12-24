@@ -1,6 +1,8 @@
 import { z } from 'zod';
 
 const source = z.object({ status: z.enum(['live', 'demo', 'error']) });
+/** One day of the last 30, with the day as its label. */
+const salesDay = z.object({ label: z.string(), revenue: z.number() });
 const count = z.number().int().nonnegative();
 
 export const dashboardReply = z.object({
@@ -16,6 +18,7 @@ export const dashboardReply = z.object({
     orders: source.optional(),
     adSpend: source.optional(),
   }),
+  series: z.array(salesDay).nullish(),
   metaAccount: z.object({ currency: z.string().nullable(), fx: z.number() }).nullish(),
   kpis: z.object({
     orders: count,
@@ -32,5 +35,6 @@ export const taskCountsReply = z.object({
   counts: z.object({ to_confirm: count, to_book: count, flagged: count }),
 });
 
+export type SalesDay = z.infer<typeof salesDay>;
 export type Dashboard = z.infer<typeof dashboardReply>;
 export type TaskCounts = z.infer<typeof taskCountsReply>['counts'];

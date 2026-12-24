@@ -1,12 +1,11 @@
 import { whenText } from '@/shared/format';
-import { Button, ErrorText } from '@/shared/ui';
+import { Button, ErrorText, Timeline } from '@/shared/ui';
 
 import { openLink } from './contact';
 import { OrderScroll } from './OrderScroll';
 import { type OrderContext, OrderView } from './OrderView';
 import type { OrderDetail } from './schemas';
 import { Line, Section } from './Section';
-import { TimelineEntry } from './TimelineEntry';
 
 function ScanList({ info, timezone }: { info: OrderDetail['trackingInfo']; timezone: string }) {
   if (!info) {
@@ -17,14 +16,13 @@ function ScanList({ info, timezone }: { info: OrderDetail['trackingInfo']; timez
   const now = new Date();
 
   return (
-    <Section title="Scans">
-      {newestFirst.map((scan, index) => (
-        <TimelineEntry
-          key={index}
-          text={scan.message ?? ''}
-          when={scan.at ? whenText(timezone, scan.at, now) : 'Time unknown'}
-        />
-      ))}
+    <Section title="Scans" icon="cube-outline">
+      <Timeline
+        entries={newestFirst.map(({ message, at }) => ({
+          text: message ?? '',
+          when: at ? whenText(timezone, at, now) : 'Time unknown',
+        }))}
+      />
     </Section>
   );
 }

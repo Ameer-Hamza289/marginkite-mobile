@@ -1,8 +1,8 @@
-import { ActivityIndicator, Pressable, StyleSheet, Text } from 'react-native';
+import { ActivityIndicator, Pressable, StyleSheet } from 'react-native';
 
 import {
   type Colors,
-  fontSize,
+  controlHeight,
   iconSize,
   radius,
   spacing,
@@ -11,6 +11,7 @@ import {
 } from '@/shared/theme';
 
 import { Icon, type IconName } from './Icon';
+import { Text } from './Text';
 
 /** `quiet` is for what is seldom needed: words without a box, so the main action stands out. */
 type Variant = 'primary' | 'secondary' | 'quiet' | 'danger' | 'quietDanger';
@@ -30,7 +31,7 @@ type Props = {
 
 const appearance = (colors: Colors) => ({
   primary: { fill: colors.brand, border: colors.brand, text: colors.onBrand },
-  secondary: { fill: colors.surface, border: colors.inputBorder, text: colors.text },
+  secondary: { fill: colors.surface, border: colors.border, text: colors.text },
   quiet: { fill: 'transparent', border: 'transparent', text: colors.brand },
   danger: { fill: colors.danger, border: colors.danger, text: colors.onDanger },
   quietDanger: { fill: 'transparent', border: 'transparent', text: colors.danger },
@@ -39,6 +40,7 @@ const appearance = (colors: Colors) => ({
 export function Button(props: Props) {
   const { label, onPress, variant = 'primary', icon, disabled, loading, testID } = props;
   const { fill, border, text } = appearance(useColors())[variant];
+  const isQuiet = variant === 'quiet' || variant === 'quietDanger';
   const inactive = Boolean(disabled || loading);
 
   return (
@@ -51,6 +53,7 @@ export function Button(props: Props) {
       testID={testID}
       style={({ pressed }) => [
         styles.button,
+        isQuiet && styles.quiet,
         { backgroundColor: fill, borderColor: border },
         pressed && styles.pressed,
         inactive && styles.inactive,
@@ -61,7 +64,9 @@ export function Button(props: Props) {
       ) : (
         <>
           {icon ? <Icon name={icon} size={iconSize.sm} color={text} /> : null}
-          <Text style={[styles.label, { color: text }]}>{label}</Text>
+          <Text strong style={[styles.label, { color: text }]}>
+            {label}
+          </Text>
         </>
       )}
     </Pressable>
@@ -72,15 +77,17 @@ const styles = StyleSheet.create({
   button: {
     flexDirection: 'row',
     gap: spacing.sm,
-    minHeight: touchTarget,
+    minHeight: controlHeight,
     paddingHorizontal: spacing.lg,
     paddingVertical: spacing.sm,
-    borderRadius: radius.sm,
+    borderRadius: radius.md,
     borderWidth: 1,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  label: { flexShrink: 1, fontSize: fontSize.body, fontWeight: '600', textAlign: 'center' },
-  pressed: { opacity: 0.7 },
+  // Words without a box need only the room of a finger.
+  quiet: { minHeight: touchTarget },
+  label: { flexShrink: 1, textAlign: 'center' },
+  pressed: { opacity: 0.8, transform: [{ scale: 0.98 }] },
   inactive: { opacity: 0.5 },
 });

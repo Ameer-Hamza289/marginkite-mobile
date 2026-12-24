@@ -1,58 +1,51 @@
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { momentIn, money } from '@/shared/format';
-import { fontSize, spacing, useColors } from '@/shared/theme';
-import { Pill } from '@/shared/ui';
+import { spacing } from '@/shared/theme';
+import { Card, LARGEST_DISPLAY, Pill, Text } from '@/shared/ui';
 
-import { stages } from '../rules';
+import { stageName, stageTone } from '../rules';
 import type { OrderDetail } from './schemas';
-import { Line } from './Section';
-
-const stageName = (stage: string) => stages.find(({ id }) => id === stage)?.label ?? 'Open';
-
-/** Only how it ended is coloured. Every other stage is simply where the order is. */
-const tones: Record<string, 'brand' | 'danger'> = {
-  delivered: 'brand',
-  returned: 'danger',
-  cancelled: 'danger',
-};
-
-/** Beyond this a seven-digit amount would break in the middle. It is large as it is. */
-const LARGEST_AMOUNT = 2.5;
+import { StageProgress } from './StageProgress';
 
 type Props = { order: OrderDetail; currency: string; timezone: string };
 
 /** Which order this is, what it is worth and where it stands. */
 export function HeaderSection({ order, currency, timezone }: Props) {
-  const colors = useColors();
   const { name, createdAt, cancelled, total } = order.order;
-  const stage = cancelled ? 'Cancelled' : stageName(order.stage);
+  const stage = cancelled ? 'cancelled' : order.stage;
   const placed = momentIn(timezone, new Date(createdAt), new Date());
 
   return (
-    <View style={styles.header}>
-      <View style={styles.row}>
-        <Text accessibilityRole="header" style={[styles.name, { color: colors.text }]}>
+    <Card tone="ink">
+      <View>
+        <Text accessibilityRole="header" size="heading">
           {name}
         </Text>
         <Text
-          maxFontSizeMultiplier={LARGEST_AMOUNT}
-          style={[styles.small, { color: colors.textMuted }]}
+          accessibilityLabel={`Total ${money(total, currency)}`}
+          size="display"
+          maxFontSizeMultiplier={LARGEST_DISPLAY}
         >
-          {'Total '}
-          <Text style={[styles.total, { color: colors.text }]}>{money(total, currency)}</Text>
+          {money(total, currency)}
         </Text>
       </View>
-      <View accessible accessibilityLabel={`${stage} · placed ${placed}`} style={styles.row}>
-        <Pill text={stage} tone={tones[cancelled ? 'cancelled' : order.stage]} />
-        <Line tone="muted">{`Placed ${placed}`}</Line>
+      <View
+        accessible
+        accessibilityLabel={`${stageName(stage)} · placed ${placed}`}
+        style={styles.row}
+      >
+        <Pill text={stageName(stage)} tone={stageTone(stage)} />
+        <Text size="label" color="textMuted">
+          {`Placed ${placed}`}
+        </Text>
       </View>
-    </View>
+      <StageProgress stage={stage} />
+    </Card>
   );
 }
 
 const styles = StyleSheet.create({
-  header: { gap: spacing.sm, paddingBottom: spacing.xs },
   // Wraps at a large font size.
   row: {
     flexDirection: 'row',
@@ -61,7 +54,4 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     gap: spacing.sm,
   },
-  name: { fontSize: fontSize.title, fontWeight: '700', fontVariant: ['tabular-nums'] },
-  small: { fontSize: fontSize.label },
-  total: { fontSize: fontSize.heading, fontWeight: '700', fontVariant: ['tabular-nums'] },
 });

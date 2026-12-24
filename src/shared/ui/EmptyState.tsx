@@ -9,7 +9,7 @@ type Props = {
 
 export function EmptyState({ title, message, action }: Props) {
   return (
-    <Message title={title} message={message}>
+    <Message icon="storefront-outline" title={title} message={message}>
       {action ? <Button label={action.label} variant="secondary" onPress={action.onPress} /> : null}
     </Message>
   );

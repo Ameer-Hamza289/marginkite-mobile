@@ -46,7 +46,7 @@ describe('an order is described truthfully', () => {
     const standing = screen.getByLabelText(/^In transit · placed Jan 15/);
     expect(within(standing).getByText('In transit')).toBeOnTheScreen();
     expect(within(standing).getByText(/^Placed Jan 15/)).toBeOnTheScreen();
-    expect(screen.getByText('Total Rs 4,500')).toBeOnTheScreen();
+    expect(screen.getByLabelText('Total Rs 4,500')).toBeOnTheScreen();
   });
 
   it('says an order is cancelled and asks for no money', async () => {

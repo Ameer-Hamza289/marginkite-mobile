@@ -1,27 +1,20 @@
-import { StyleSheet, Text } from 'react-native';
-
 import type { Me, useSwitchStore } from '@/features/auth';
-import { fontSize, useColors } from '@/shared/theme';
-import { Card, ChoiceList } from '@/shared/ui';
+import { Card, ChoiceList, Text } from '@/shared/ui';
 
 type Props = { me: Me; switchStore: ReturnType<typeof useSwitchStore> };
 
 export function StoreList({ me, switchStore }: Props) {
-  const colors = useColors();
-
   if (!me.store) {
     return (
       <Card>
-        <Text style={[styles.text, { color: colors.text }]}>
-          This account has no store yet. You can create one on the MarginKite website.
-        </Text>
+        <Text>This account has no store yet. You can create one on the MarginKite website.</Text>
       </Card>
     );
   }
 
   const open = me.store.id;
   return (
-    <Card title="Store">
+    <Card title="Store" icon="storefront-outline">
       <ChoiceList
         choices={me.stores}
         chosen={open}
@@ -34,5 +27,3 @@ export function StoreList({ me, switchStore }: Props) {
     </Card>
   );
 }
-
-const styles = StyleSheet.create({ text: { fontSize: fontSize.body } });

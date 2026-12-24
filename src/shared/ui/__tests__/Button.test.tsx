@@ -35,11 +35,11 @@ describe('Button', () => {
   });
 
   it.each(['primary', 'secondary', 'quiet', 'danger', 'quietDanger'] as const)(
-    'is at least 44 points tall (%s)',
+    'is easy to hit (%s)',
     async (variant) => {
       await render(<Button label="Book courier" onPress={jest.fn()} variant={variant} />);
 
-      expect(button()).toHaveStyle({ minHeight: 44 });
+      expect(button()).toHaveStyle({ minHeight: variant.startsWith('quiet') ? 44 : 52 });
     },
   );
 });

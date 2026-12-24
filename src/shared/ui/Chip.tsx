@@ -1,18 +1,20 @@
-import { Pressable, StyleSheet, Text } from 'react-native';
+import { Pressable, StyleSheet } from 'react-native';
 
-import { fontSize, radius, spacing, touchTarget, useColors } from '@/shared/theme';
+import { radius, spacing, touchTarget, useColors } from '@/shared/theme';
 
-type Props = { label: string; selected: boolean; onPress: () => void };
+import { Text } from './Text';
 
-/** One of a strip of filters. */
-export function Chip({ label, selected, onPress }: Props) {
+type Props = { label: string; count: number; selected: boolean; onPress: () => void };
+
+/** One of a strip of filters, with how many it holds. */
+export function Chip({ label, count, selected, onPress }: Props) {
   const colors = useColors();
   const fill = selected ? colors.brand : colors.surface;
 
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={label}
+      accessibilityLabel={`${label}: ${count}`}
       accessibilityState={{ selected }}
       onPress={onPress}
       style={({ pressed }) => [
@@ -21,8 +23,11 @@ export function Chip({ label, selected, onPress }: Props) {
         pressed && styles.pressed,
       ]}
     >
-      <Text style={[styles.label, { color: selected ? colors.onBrand : colors.text }]}>
+      <Text size="label" color={selected ? 'onBrand' : 'text'} strong>
         {label}
+      </Text>
+      <Text size="label" color={selected ? 'onBrand' : 'textMuted'} strong>
+        {count}
       </Text>
     </Pressable>
   );
@@ -30,13 +35,14 @@ export function Chip({ label, selected, onPress }: Props) {
 
 const styles = StyleSheet.create({
   chip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
     minHeight: touchTarget,
-    justifyContent: 'center',
     paddingHorizontal: spacing.lg,
     paddingVertical: spacing.sm,
     borderRadius: radius.round,
     borderWidth: 1,
   },
-  label: { fontSize: fontSize.label, fontWeight: '600' },
   pressed: { opacity: 0.7 },
 });

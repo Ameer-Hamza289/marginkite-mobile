@@ -1,7 +1,6 @@
 import { render, screen } from '@testing-library/react-native';
-import { Text } from 'react-native';
 
-import { Screen } from '@/shared/ui';
+import { Screen, Text } from '@/shared/ui';
 
 describe('Screen', () => {
   it('announces its title as a heading and shows its content', async () => {

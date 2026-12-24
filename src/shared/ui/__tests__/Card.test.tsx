@@ -1,7 +1,6 @@
 import { render, screen } from '@testing-library/react-native';
-import { Text } from 'react-native';
 
-import { Card } from '@/shared/ui';
+import { Card, Text } from '@/shared/ui';
 
 describe('Card', () => {
   it('shows its content', async () => {
@@ -14,7 +13,7 @@ describe('Card', () => {
     expect(screen.getByText('Order #1121')).toBeOnTheScreen();
   });
 
-  it.each([undefined, 'danger', 'success'] as const)(
+  it.each([undefined, 'danger', 'success', 'ink'] as const)(
     'announces its title as a header, and no picture (%s)',
     async (tone) => {
       await render(

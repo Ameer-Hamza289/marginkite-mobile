@@ -75,13 +75,31 @@ function listOf(orders: FakeOrder[]) {
   };
 }
 
+const DAY_MS = 86_400_000;
+
+/** Revenue that goes up and down over the last 30 days. */
+const series = () =>
+  Array.from({ length: 30 }, (_, index) => ({
+    label: new Date(Date.now() - (29 - index) * DAY_MS).toISOString().slice(0, 10),
+    revenue: 21_000 + index * 600 + ((index * 7) % 11) * 2_300,
+  }));
+
+const totalOf = (days: { revenue: number }[]) =>
+  days.reduce((total, { revenue }) => total + revenue, 0);
+
 const dashboard = (query: URLSearchParams) => ({
   storeId,
   from: query.get('from'),
   to: query.get('to'),
   generatedAt: new Date().toISOString(),
   connections: { shopify: live, meta: live, postex: live },
-  kpis: { orders: 12, revenue: 45600, spend: 3000, returnRate: 0.125 },
+  series: query.get('from') ? null : series(),
+  kpis: {
+    orders: 12,
+    revenue: query.get('from') ? 45600 : totalOf(series()),
+    spend: 3000,
+    returnRate: 0.125,
+  },
 });
 
 /** What an action answers, and the order as it is afterwards. */

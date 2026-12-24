@@ -24,18 +24,16 @@ function adSpend({ metaAccount, kpis }: Dashboard, currency: string): string {
   return unconverted ? 'Exchange rate not set' : money(kpis.spend, currency);
 }
 
-export function todayFigures(dashboard: Dashboard, currency: string): Figure[] {
-  const { kpis, connections } = dashboard;
-  const orders = ordersStatus(dashboard);
-  return [
-    figure('Orders', String(kpis.orders), orders),
-    figure('Revenue', money(kpis.revenue, currency), orders),
-    figure(
-      'Ad spend',
-      adSpend(dashboard, currency),
-      (connections.adSpend ?? connections.meta).status,
-    ),
-  ];
+const revenue = (dashboard: Dashboard, currency: string) =>
+  figure('Revenue', money(dashboard.kpis.revenue, currency), ordersStatus(dashboard));
+
+const orders = (dashboard: Dashboard) =>
+  figure('Orders', String(dashboard.kpis.orders), ordersStatus(dashboard));
+
+export function todayFigures(dashboard: Dashboard, currency: string) {
+  const { adSpend: ads, meta } = dashboard.connections;
+  const spent = figure('Ad spend', adSpend(dashboard, currency), (ads ?? meta).status);
+  return { revenue: revenue(dashboard, currency), others: [orders(dashboard), spent] };
 }
 
 function returnRateText({ connections, kpis }: Dashboard): string {
@@ -44,7 +42,12 @@ function returnRateText({ connections, kpis }: Dashboard): string {
   return `${Math.round(kpis.returnRate * 100)}%`;
 }
 
-export function returnRateFigure(dashboard: Dashboard): Figure {
+function returnRate(dashboard: Dashboard): Figure {
   const couriers = dashboard.connections.postex.status;
   return figure('Return rate', returnRateText(dashboard), ordersStatus(dashboard), couriers);
+}
+
+/** Named apart from today's, as both are on one screen. */
+export function monthFigures(dashboard: Dashboard, currency: string): Figure[] {
+  return [{ ...revenue(dashboard, currency), label: 'Total revenue' }, returnRate(dashboard)];
 }

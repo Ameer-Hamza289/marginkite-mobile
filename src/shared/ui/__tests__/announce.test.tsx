@@ -46,6 +46,6 @@ describe('TextField', () => {
   it('looks switched off when it cannot be edited', async () => {
     await render(<TextField label="Phone" editable={false} />);
 
-    expect(screen.getByLabelText('Phone')).toHaveStyle({ opacity: 0.5 });
+    expect(screen.getByLabelText('Phone').parent).toHaveStyle({ opacity: 0.5 });
   });
 });

@@ -23,7 +23,9 @@ const order = z.object({
   advance: amount,
   cancelled: z.boolean().nullish(),
   address,
-  lines: z.array(z.object({ title: z.string(), variant: text, qty: z.number(), price: amount })),
+  lines: z.array(
+    z.object({ title: z.string(), variant: text, qty: z.number(), price: amount, image: text }),
+  ),
 });
 
 const economics = z.object({

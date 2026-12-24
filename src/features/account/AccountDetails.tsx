@@ -1,13 +1,12 @@
-import { StyleSheet, Text } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { useMe, useSwitchStore } from '@/features/auth';
-import { fontSize, useColors } from '@/shared/theme';
-import { Card, ErrorState, ErrorText, LoadingState } from '@/shared/ui';
+import { spacing } from '@/shared/theme';
+import { Avatar, Card, ErrorState, ErrorText, LoadingState, Text } from '@/shared/ui';
 
 import { StoreList } from './StoreList';
 
 export function AccountDetails() {
-  const colors = useColors();
   const me = useMe();
   // Held here so that its error outlives the reload a switch can cause.
   const switchStore = useSwitchStore();
@@ -18,8 +17,15 @@ export function AccountDetails() {
   return (
     <>
       <Card>
-        <Text style={[styles.name, { color: colors.text }]}>{me.data.user.name}</Text>
-        <Text style={[styles.email, { color: colors.textMuted }]}>{me.data.user.email}</Text>
+        <View style={styles.person}>
+          <Avatar name={me.data.user.name} />
+          <View style={styles.words}>
+            <Text strong>{me.data.user.name}</Text>
+            <Text size="label" color="textMuted">
+              {me.data.user.email}
+            </Text>
+          </View>
+        </View>
       </Card>
       <ErrorText message={switchStore.error?.message} />
       <StoreList me={me.data} switchStore={switchStore} />
@@ -28,6 +34,6 @@ export function AccountDetails() {
 }
 
 const styles = StyleSheet.create({
-  name: { fontSize: fontSize.heading, fontWeight: '600' },
-  email: { fontSize: fontSize.body },
+  person: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
+  words: { flex: 1 },
 });

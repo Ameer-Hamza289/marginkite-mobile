@@ -173,14 +173,15 @@ describe('when a change does not clearly succeed', () => {
     expect(await button('Undo confirmation')).toBeOnTheScreen();
   });
 
-  it('offers the booking before the way back, and leaves the good news on the order', async () => {
+  it('keeps the booking in the bar below, away from the way back, and leaves the good news on the order', async () => {
     const confirm = action('confirm', { ok: true }, 200, toBook);
     await open('/order/1042', newOrder, confirm.handler, cities());
 
     await press('Confirm order');
     expect(await screen.findByText('#1042 is confirmed.')).toBeOnTheScreen();
     const names = screen.getAllByRole('button').map(({ props }) => props.accessibilityLabel);
-    expect(names.indexOf('Book courier')).toBeLessThan(names.indexOf('Undo confirmation'));
+    expect(names).toContain('Undo confirmation');
+    expect(names.at(-1)).toBe('Book courier');
 
     await press('Book courier');
     await button('Book with PostEx');

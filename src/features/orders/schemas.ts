@@ -10,6 +10,7 @@ const row = z.object({
   total: z.number(),
   payment: z.string(),
   items: z.string(),
+  image: z.string().nullish(),
   // Left open: a stage added on the server must not break the whole list.
   stage: z.string(),
   flags: z.array(z.object({ tone: z.string(), text: z.string() })),

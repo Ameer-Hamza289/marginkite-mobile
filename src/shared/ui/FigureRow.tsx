@@ -1,17 +1,19 @@
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
-import { fontSize, spacing, useColors } from '@/shared/theme';
+import { spacing } from '@/shared/theme';
+
+import { Text } from './Text';
 
 /** `large` is for the few figures a screen is about. */
 type Props = { label: string; value: string; large?: boolean };
 
 export function FigureRow({ label, value, large }: Props) {
-  const colors = useColors();
-
   return (
     <View accessible accessibilityLabel={`${label}: ${value}`} style={styles.row}>
-      <Text style={[styles.label, { color: colors.text }]}>{label}</Text>
-      <Text style={[styles.value, large && styles.large, { color: colors.text }]}>{value}</Text>
+      <Text color="textMuted">{label}</Text>
+      <Text size={large ? 'heading' : 'body'} strong>
+        {value}
+      </Text>
     </View>
   );
 }
@@ -25,7 +27,4 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     gap: spacing.sm,
   },
-  label: { fontSize: fontSize.body },
-  value: { fontSize: fontSize.body, fontWeight: '600', fontVariant: ['tabular-nums'] },
-  large: { fontSize: fontSize.heading, fontWeight: '700' },
 });

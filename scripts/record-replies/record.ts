@@ -52,7 +52,10 @@ const recordOnce = (name: string, path: string, body: object) =>
 async function recordDashboard(name: string, query = '') {
   const all = await record(name, `/api/dashboard${query}`);
   const { storeId, generatedAt, connections, metaAccount, kpis } = all;
-  replies[name] = { status: 200, body: { storeId, generatedAt, connections, metaAccount, kpis } };
+  // Two of the days say as much as all of them.
+  const series = all.series.slice(-2);
+  const body = { storeId, generatedAt, connections, metaAccount, kpis, series };
+  replies[name] = { status: 200, body };
 }
 
 async function logIn() {

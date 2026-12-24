@@ -41,32 +41,32 @@ describe('orders stay truthful', () => {
         return HttpResponse.json(orderList);
       }),
     );
-    await screen.findByText('#1042');
+    await screen.findByText(/^#1042 /);
     server.use(shopify('demo'));
 
     await pull();
 
     expect(await screen.findByText('Shopify is not connected')).toBeOnTheScreen();
-    expect(screen.queryByText('#1042')).not.toBeOnTheScreen();
+    expect(screen.queryByText(/^#1042 /)).not.toBeOnTheScreen();
     expect(listReads).toBe(1);
   });
 
   it('keeps the list when Shopify has a brief problem', async () => {
     await openOrders();
-    await screen.findByText('#1042');
+    await screen.findByText(/^#1042 /);
     server.use(shopify('error'), get('/api/ops/orders', reply({ error: 'Shopify is slow' }, 500)));
 
     await pull();
 
     expect(await screen.findByText(/Shopify is slow/)).toBeOnTheScreen();
-    expect(screen.getByText('#1042')).toBeOnTheScreen();
+    expect(screen.getByText(/^#1042 /)).toBeOnTheScreen();
   });
 
   it("does not show another store's orders under this one", async () => {
     await openOrders('/orders', get('/api/ops/orders', reply({ ...orderList, storeId: 's2' })));
 
     expect(await screen.findByText(/open store changed/)).toBeOnTheScreen();
-    expect(screen.queryByText('#1042')).not.toBeOnTheScreen();
+    expect(screen.queryByText(/^#1042 /)).not.toBeOnTheScreen();
   });
 
   it('can check again after Shopify is connected', async () => {
@@ -76,7 +76,7 @@ describe('orders stay truthful', () => {
 
     await fireEvent.press(screen.getByRole('button', { name: 'Check again' }));
 
-    expect(await screen.findByText('#1042')).toBeOnTheScreen();
+    expect(await screen.findByText(/^#1042 /)).toBeOnTheScreen();
   });
 
   it('says when the list was last updated', async () => {
@@ -99,7 +99,7 @@ describe('orders stay truthful', () => {
 
     await jest.advanceTimersByTimeAsync(46_000);
 
-    expect(await screen.findByText('#1042')).toBeOnTheScreen();
+    expect(await screen.findByText(/^#1042 /)).toBeOnTheScreen();
     expect(reads).toBe(1);
   });
 });
@@ -111,7 +111,7 @@ describe('finding an order', () => {
       'scrollTo',
     );
     await openOrders('/orders?stage=flagged');
-    await screen.findByText('#1041');
+    await screen.findByText(/^#1041 /);
 
     await fireEvent(screen.getByTestId('stage-flagged'), 'layout', {
       nativeEvent: { layout: { x: 900, y: 0, width: 100, height: 44 } },
@@ -122,14 +122,14 @@ describe('finding an order', () => {
 
   it('forgets an old search when a Home task is tapped', async () => {
     await openOrders('/orders');
-    await screen.findByText('#1042');
+    await screen.findByText(/^#1042 /);
     await search('nobody');
     await fireEvent.press(screen.getByTestId('tab-home'));
 
     await fireEvent.press(await screen.findByRole('button', { name: 'To confirm: 4' }));
 
     await waitFor(() => expect(screen.getByLabelText('Search orders')).toHaveProp('value', ''));
-    expect(screen.getByText('#1042')).toBeOnTheScreen();
+    expect(screen.getByText(/^#1042 /)).toBeOnTheScreen();
   });
 
   it.each([

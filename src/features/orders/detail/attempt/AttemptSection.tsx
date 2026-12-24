@@ -38,6 +38,7 @@ export function AttemptSection({ context }: { context: OrderContext }) {
 
   return (
     <Section
+      icon="bicycle-outline"
       title={attempt.open ? 'The rider could not deliver' : 'Earlier failed delivery'}
       tone={attempt.open ? 'danger' : undefined}
     >

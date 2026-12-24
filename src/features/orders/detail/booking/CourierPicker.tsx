@@ -16,7 +16,7 @@ export function CourierPicker({ couriers, chosen, recommendation, onChoose }: Pr
   const recommended = couriers.find(({ id }) => id === recommendation?.courier);
 
   return (
-    <Section title="Courier">
+    <Section title="Courier" icon="bicycle-outline">
       {recommendation?.reason ? (
         <Line tone="muted">
           {`${recommended ? `Recommended: ${recommended.name}. ` : ''}${recommendation.reason}`}

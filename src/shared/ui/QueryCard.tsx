@@ -1,15 +1,17 @@
 import type { ReactNode } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
-
-import { fontSize, useColors } from '@/shared/theme';
+import { View } from 'react-native';
 
 import { Button } from './Button';
-import { Card } from './Card';
+import { Card, type CardTone } from './Card';
 import { ErrorText } from './ErrorText';
+import type { IconName } from './Icon';
 import { LoadingState } from './LoadingState';
+import { Text } from './Text';
 
 type Props<T> = {
   title: string;
+  tone?: CardTone;
+  icon?: IconName;
   query: { data?: T; error: Error | null; reload: () => unknown };
   /** When what is shown was made, in words. Shown once it can no longer be refreshed. */
   age?: string;
@@ -24,15 +26,12 @@ type FailureProps = Pick<Props<unknown>, 'title' | 'query' | 'age' | 'quiet'>;
 
 /** What a card says when its last read failed: how old its data is, why, and a way to retry. */
 function Failure({ title, query, age, quiet }: FailureProps) {
-  const colors = useColors();
   const hasData = query.data !== undefined;
 
   return (
     <>
       {hasData && age ? (
-        <Text
-          style={[styles.small, { color: colors.textMuted }]}
-        >{`Showing data from ${age}.`}</Text>
+        <Text size="label" color="textMuted">{`Showing data from ${age}.`}</Text>
       ) : null}
       <ErrorText message={quiet && hasData ? undefined : query.error?.message} />
       <Button
@@ -46,11 +45,12 @@ function Failure({ title, query, age, quiet }: FailureProps) {
 }
 
 /** One part of a screen that loads and fails on its own, keeping what it last showed. */
-export function QueryCard<T>({ title, query, age, quiet, loadingHeight, children }: Props<T>) {
+export function QueryCard<T>(props: Props<T>) {
+  const { title, tone, icon, query, age, quiet, loadingHeight, children } = props;
   const { data, error } = query;
 
   return (
-    <Card title={title}>
+    <Card title={title} tone={tone} icon={icon}>
       {data === undefined && !error ? (
         <View style={{ minHeight: loadingHeight }}>
           <LoadingState label={`Loading ${title}`} />
@@ -61,7 +61,3 @@ export function QueryCard<T>({ title, query, age, quiet, loadingHeight, children
     </Card>
   );
 }
-
-const styles = StyleSheet.create({
-  small: { fontSize: fontSize.label },
-});
