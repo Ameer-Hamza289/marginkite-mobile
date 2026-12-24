@@ -29,7 +29,7 @@ export function StoreOrders({ store, reloadStore }: { store: Store; reloadStore:
       return (
         <ErrorState title="Could not load your orders" message={error.message} onRetry={refresh} />
       );
-    return <LoadingState label="Loading your orders" />;
+    return <LoadingState label="Loading your orders" shape="list" />;
   }
 
   return (
