@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react';
 import { AccessibilityInfo, Animated } from 'react-native';
 
-/** Whether the person has asked the phone for less movement. */
+/** Whether the person has asked the phone for less movement; undefined until the phone has said. */
 function useReduceMotion() {
-  const [reduce, setReduce] = useState(false);
+  const [reduce, setReduce] = useState<boolean>();
 
   useEffect(() => {
     let mounted = true;
@@ -26,7 +26,8 @@ export function usePulse() {
   const [opacity] = useState(() => new Animated.Value(1));
 
   useEffect(() => {
-    if (reduce) {
+    // Nothing moves before the phone has said that movement is fine.
+    if (reduce !== false) {
       opacity.setValue(1);
       return;
     }

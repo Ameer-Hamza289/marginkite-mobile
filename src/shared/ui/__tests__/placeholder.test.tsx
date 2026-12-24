@@ -1,5 +1,5 @@
-import { act, render, screen } from '@testing-library/react-native';
-import { AccessibilityInfo } from 'react-native';
+import { act, render, screen, waitFor } from '@testing-library/react-native';
+import { AccessibilityInfo, Animated } from 'react-native';
 
 import { LoadingState } from '@/shared/ui';
 
@@ -32,14 +32,23 @@ describe('loading outlines', () => {
     expect(screen.getByRole('progressbar', { name: 'Loading the order' })).toBeOnTheScreen();
   });
 
-  it('keeps still when the phone asks for less movement, and when that changes', async () => {
-    const motion = reduceMotion(true);
+  it('pulses once for the whole screen when movement is fine', async () => {
+    reduceMotion(false);
+    const loop = jest.spyOn(Animated, 'loop');
     await render(<LoadingState label="Loading your orders" shape="list" />);
 
-    await act(async () => motion.change(false));
-    await act(async () => motion.change(true));
+    await waitFor(() => expect(loop).toHaveBeenCalledTimes(1));
+  });
 
-    expect(screen.getByRole('progressbar', { name: 'Loading your orders' })).toBeOnTheScreen();
+  it('keeps still when the phone asks for less movement, and starts when that changes', async () => {
+    const motion = reduceMotion(true);
+    const loop = jest.spyOn(Animated, 'loop');
+    await render(<LoadingState label="Loading your orders" shape="page" />);
+    await act(async () => {});
+
+    expect(loop).not.toHaveBeenCalled();
+    await act(async () => motion.change(false));
+    expect(loop).toHaveBeenCalledTimes(1);
   });
 
   it('stops listening once the outline is gone', async () => {

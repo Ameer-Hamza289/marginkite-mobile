@@ -4,6 +4,8 @@ import { radius, spacing, useColors } from '@/shared/theme';
 
 import { usePulse } from './usePulse';
 
+type Opacity = Animated.Value;
+
 /** How much of the row each line takes, so that the lines look like words and not a grid. */
 const lineWidths: DimensionValue[] = ['70%', '45%', '85%', '55%'];
 
@@ -22,8 +24,15 @@ function Block({ width, height, round }: BlockProps) {
 }
 
 /** Grey lines where text will be, pulsing slowly. Screen readers hear the label of what holds them. */
-export function PlaceholderLines({ lines = 3, figure }: { lines?: number; figure?: boolean }) {
+type LinesProps = { lines?: number; figure?: boolean };
+
+export function PlaceholderLines({ lines = 3, figure }: LinesProps) {
   const opacity = usePulse();
+  return <PulsingLines lines={lines} figure={figure} opacity={opacity} />;
+}
+
+/** For a screen of several outlines, which share one pulse. */
+export function PulsingLines({ lines = 3, figure, opacity }: LinesProps & { opacity: Opacity }) {
   return (
     <Animated.View style={[styles.lines, { opacity }]}>
       {figure ? <Block width="40%" height={32} /> : null}
@@ -35,9 +44,8 @@ export function PlaceholderLines({ lines = 3, figure }: { lines?: number; figure
 }
 
 /** The outline of one card of a list: a picture, two lines beside it and one below. */
-export function PlaceholderCard() {
+export function PlaceholderCard({ opacity }: { opacity: Opacity }) {
   const colors = useColors();
-  const opacity = usePulse();
   return (
     <Animated.View
       style={[

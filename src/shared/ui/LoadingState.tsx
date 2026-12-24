@@ -2,7 +2,8 @@ import { ActivityIndicator, StyleSheet, View } from 'react-native';
 
 import { spacing, useColors } from '@/shared/theme';
 
-import { PlaceholderCard, PlaceholderLines } from './Placeholder';
+import { PlaceholderCard, PulsingLines } from './Placeholder';
+import { usePulse } from './usePulse';
 
 /**
  * `list` and `page` show the outline of what is coming, so that the screen does not jump when it comes.
@@ -13,14 +14,17 @@ type Shape = 'spinner' | 'list' | 'page';
 const listLength = 4;
 
 function Outline({ shape }: { shape: Exclude<Shape, 'spinner'> }) {
+  const opacity = usePulse();
   if (shape === 'list') {
-    return Array.from({ length: listLength }, (_, index) => <PlaceholderCard key={index} />);
+    return Array.from({ length: listLength }, (_, index) => (
+      <PlaceholderCard key={index} opacity={opacity} />
+    ));
   }
   return (
     <>
-      <PlaceholderLines figure lines={2} />
-      <PlaceholderCard />
-      <PlaceholderLines lines={4} />
+      <PulsingLines figure lines={2} opacity={opacity} />
+      <PlaceholderCard opacity={opacity} />
+      <PulsingLines lines={4} opacity={opacity} />
     </>
   );
 }
