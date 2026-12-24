@@ -2,8 +2,8 @@ import { memo } from 'react';
 import { Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 
 import { momentIn, money } from '@/shared/format';
-import { iconSize, spacing, useColors } from '@/shared/theme';
-import { Card, Icon, Pill, ProductPicture, Text } from '@/shared/ui';
+import { iconSize, radius, spacing, useColors } from '@/shared/theme';
+import { Card, Icon, Pill, ProductPicture, Text, usePressFeedback } from '@/shared/ui';
 
 import { stageName, stageTone, warningsOf } from './rules';
 import type { OrderRow } from './schemas';
@@ -63,13 +63,15 @@ function OrderSummary({ order, currency, timezone, onOpen }: Props) {
   const who = [order.customer, order.city].filter(Boolean).join(', ');
   const facts = [who, total, order.payment, order.items, stage, placed, ...warnings];
   const spoken = [`Order ${order.name}`, ...facts].filter(Boolean).join(', ');
+  const { android_ripple, pressedStyle } = usePressFeedback();
 
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={spoken}
       onPress={() => onOpen(order.gid)}
-      style={({ pressed }) => pressed && styles.pressed}
+      android_ripple={android_ripple}
+      style={({ pressed }) => [styles.press, pressedStyle(pressed)]}
     >
       <Card>
         <Heading order={order} total={total} />
@@ -93,7 +95,8 @@ export const OrderCard = memo(OrderSummary);
 
 const styles = StyleSheet.create({
   fill: { flex: 1 },
-  pressed: { opacity: 0.7 },
+  // The card's own corners, so that Android's ripple keeps to them.
+  press: { borderRadius: radius.lg, overflow: 'hidden' },
   top: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: spacing.md },
   who: { flexGrow: 100, flexShrink: 1 },
   // Takes the whole line, and so stays at the right, only when it is alone on it.

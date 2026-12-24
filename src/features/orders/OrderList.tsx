@@ -79,6 +79,8 @@ function SearchBox({ term, onChange }: { term: string; onChange: (term: string) 
         placeholder="Search number, name or phone"
         value={term}
         onChangeText={onChange}
+        onClear={() => onChange('')}
+        clearLabel="Clear search"
         autoCorrect={false}
         returnKeyType="search"
       />
