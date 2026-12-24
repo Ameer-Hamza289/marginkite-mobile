@@ -47,6 +47,25 @@ function useOrderRow(currency: string, timezone: string) {
   );
 }
 
+function SearchBox({ term, onChange }: { term: string; onChange: (term: string) => void }) {
+  return (
+    <View style={styles.search}>
+      <TextField
+        label="Search orders"
+        hidesLabel
+        icon="search"
+        placeholder="Search number, name or phone"
+        value={term}
+        onChangeText={onChange}
+        onClear={() => onChange('')}
+        clearLabel="Clear search"
+        autoCorrect={false}
+        returnKeyType="search"
+      />
+    </View>
+  );
+}
+
 export function OrderList(props: Props) {
   const { storeId, notices, rows, currency, timezone, refreshing, onRefresh } = props;
   const colors = useColors();
@@ -62,20 +81,7 @@ export function OrderList(props: Props) {
 
   return (
     <View style={styles.fill}>
-      <View style={styles.search}>
-        <TextField
-          label="Search orders"
-          hidesLabel
-          icon="search"
-          placeholder="Search number, name or phone"
-          value={term}
-          onChangeText={setTerm}
-          onClear={() => setTerm('')}
-          clearLabel="Clear search"
-          autoCorrect={false}
-          returnKeyType="search"
-        />
-      </View>
+      <SearchBox term={term} onChange={setTerm} />
       <StageTabs rows={rows} selected={stage} onSelect={select} />
       <FlatList
         // A new tab starts at its newest order, not where the last one was scrolled to.
