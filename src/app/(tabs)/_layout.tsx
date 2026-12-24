@@ -2,7 +2,7 @@ import { Tabs } from 'expo-router/js-tabs';
 import type { ComponentProps } from 'react';
 import type { ColorValue } from 'react-native';
 
-import { mayOpen, useMe } from '@/features/auth';
+import { useMayOpen } from '@/features/auth';
 import { fontFamily, useColors } from '@/shared/theme';
 import { TabIcon } from '@/shared/ui';
 
@@ -18,8 +18,7 @@ const icon = (filled: IconName, outline: IconName) =>
 
 export default function TabsLayout() {
   const colors = useColors();
-  const role = useMe().data?.store?.role;
-  const hasOrders = !role || mayOpen(role, 'orders');
+  const hasOrders = useMayOpen('orders');
 
   return (
     <Tabs

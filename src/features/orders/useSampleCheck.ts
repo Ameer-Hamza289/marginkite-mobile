@@ -11,7 +11,8 @@ export function useSampleCheck(storeId: string) {
 
   return async () => {
     const { store, connections } = await authApi.me(token);
-    ofThisStore({ storeId: store?.id });
+    // Without a store, someone was taken off its team: that is another store too.
+    ofThisStore({ storeId: store?.id ?? 'none' });
     return !connections?.shopify.connected;
   };
 }

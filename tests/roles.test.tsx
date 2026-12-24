@@ -72,3 +72,23 @@ it('sends an inventory manager to the web, without the pages about orders', asyn
   expect(screen.getByTestId('tab-account')).toBeOnTheScreen();
   expect(asked).toEqual([]);
 });
+
+it.each(['/orders', '/order/1042', '/new-order', '/several-orders?ids=1042', '/load-sheet'])(
+  'asks for no orders when an inventory manager is led to %s',
+  async (path) => {
+    const asked = await openAs('inventory', path, ['/api/ops/orders', '/api/ops/orders/1042']);
+    expect(await screen.findByText('Not open to your role')).toBeOnTheScreen();
+    expect(screen.queryByRole('button', { name: 'New order' })).not.toBeOnTheScreen();
+    expect(asked).toEqual([]);
+  },
+);
+
+it('does not say that Shopify is missing to someone who was taken off the team', async () => {
+  await openAs('owner', '/');
+  await screen.findByText('Today');
+  server.use(
+    get('/api/me', reply({ ...meAs('owner'), store: null, stores: [], connections: null })),
+  );
+  await fireEvent.press(screen.getByTestId('tab-orders'));
+  expect(await screen.findByText('No store yet')).toBeOnTheScreen();
+});

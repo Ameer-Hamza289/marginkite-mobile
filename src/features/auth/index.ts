@@ -1,4 +1,4 @@
-export { mayOpen } from './access';
+export { mayOpen, useMayOpen } from './access';
 export { authApi } from './api';
 export { LoginScreen } from './LoginScreen';
 export type { Me } from './schemas';

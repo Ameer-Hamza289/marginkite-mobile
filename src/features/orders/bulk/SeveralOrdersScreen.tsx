@@ -58,7 +58,7 @@ export function SeveralOrdersScreen() {
 
   return (
     <Screen title="Several orders" onBack={back}>
-      <StoreGate>
+      <StoreGate area="orders">
         {(store) => <SeveralOrders store={store} stage={stage} search={params.search ?? ''} />}
       </StoreGate>
     </Screen>
