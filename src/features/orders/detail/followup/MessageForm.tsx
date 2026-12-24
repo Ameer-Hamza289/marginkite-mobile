@@ -14,18 +14,38 @@ type Props = {
   /** What it starts with; the person can change it. */
   written: Message;
   ready: boolean;
+  /** Before it is handed to another app. */
+  onSend: () => void;
   /** Shown once the message was handed to another app. */
   afterwards: (channel: Channel) => ReactNode;
 };
 
+function HowToReachPostex() {
+  return (
+    <Line tone="muted">
+      To write to PostEx from here, save its full WhatsApp number or its email in the settings of
+      the web dashboard.
+    </Line>
+  );
+}
+
 /** A message to a courier, to change and send with another app. */
-export function MessageForm({ title, courier, contacts, written, ready, afterwards }: Props) {
+export function MessageForm({
+  title,
+  courier,
+  contacts,
+  written,
+  ready,
+  onSend,
+  afterwards,
+}: Props) {
   const [message, setMessage] = useState(written);
   const [opened, setOpened] = useState<Channel | null>(null);
   const ways = waysToSend(courier, contacts);
   const isPostexUnknown = courier === 'postex' && ways.length === 1;
 
   const send = async ({ channel, open }: Way) => {
+    onSend();
     // Before the answer: the iPhone does not always say how its menu was closed.
     setOpened(channel);
     if (!(await open(message))) setOpened(null);
@@ -45,12 +65,7 @@ export function MessageForm({ title, courier, contacts, written, ready, afterwar
           onChangeText={(body) => setMessage({ ...message, body })}
           multiline
         />
-        {isPostexUnknown ? (
-          <Line tone="muted">
-            To write to PostEx from here, save its full WhatsApp number or its email in the settings
-            of the web dashboard.
-          </Line>
-        ) : null}
+        {isPostexUnknown ? <HowToReachPostex /> : null}
       </Section>
       {opened ? afterwards(opened) : null}
       {ways.map((way, index) => (

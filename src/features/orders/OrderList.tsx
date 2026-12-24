@@ -54,16 +54,34 @@ function useOrderRow(currency: string, timezone: string) {
   );
 }
 
-type HeaderProps = Pick<Props, 'storeId' | 'notices' | 'rows'> &
-  ComponentProps<typeof ChooseSeveral>;
+type HeaderProps = Pick<Props, 'notices' | 'rows'> & ComponentProps<typeof ChooseSeveral>;
 
 /** What can be done to more than one of the orders below. */
 function Header({ notices, rows, ...several }: HeaderProps) {
+  // It is about all stuck parcels, so it is not offered beside only some of them.
+  const hasFollowUpAll = several.stage === 'followup' && !several.search.trim();
   return (
     <View style={styles.header}>
       {notices}
-      {several.stage === 'followup' ? <FollowUpAll rows={rows} /> : null}
+      {hasFollowUpAll ? <FollowUpAll rows={rows} /> : null}
       <ChooseSeveral {...several} />
+    </View>
+  );
+}
+
+function SearchBox({ term, onChange }: { term: string; onChange: (term: string) => void }) {
+  return (
+    <View style={styles.search}>
+      <TextField
+        label="Search orders"
+        hidesLabel
+        icon="search"
+        placeholder="Search number, name or phone"
+        value={term}
+        onChangeText={onChange}
+        autoCorrect={false}
+        returnKeyType="search"
+      />
     </View>
   );
 }
@@ -83,18 +101,7 @@ export function OrderList(props: Props) {
 
   return (
     <View style={styles.fill}>
-      <View style={styles.search}>
-        <TextField
-          label="Search orders"
-          hidesLabel
-          icon="search"
-          placeholder="Search number, name or phone"
-          value={term}
-          onChangeText={setTerm}
-          autoCorrect={false}
-          returnKeyType="search"
-        />
-      </View>
+      <SearchBox term={term} onChange={setTerm} />
       <StageTabs rows={rows} selected={stage} onSelect={select} />
       <FlatList
         // A new tab starts at its newest order, not where the last one was scrolled to.
@@ -106,7 +113,14 @@ export function OrderList(props: Props) {
         contentContainerStyle={styles.list}
         keyboardShouldPersistTaps="handled"
         ListHeaderComponent={
-          <Header {...{ storeId, notices, rows, stage }} search={searched} count={shown.length} />
+          <Header
+            notices={notices}
+            rows={rows}
+            storeId={storeId}
+            stage={stage}
+            search={searched}
+            count={shown.length}
+          />
         }
         ListEmptyComponent={
           <NoOrders term={term} onSearchAll={stage === 'all' ? undefined : () => select('all')} />

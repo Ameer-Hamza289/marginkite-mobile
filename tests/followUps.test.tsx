@@ -94,6 +94,17 @@ const message = () => screen.findByLabelText('Message');
 describe('the way to asking about all stuck parcels', () => {
   const tab = '/orders?stage=followup';
 
+  it('is not offered beside a search, as it is about all of them', async () => {
+    await openWith(tab, [stuck(1), stuck(2)]);
+    await button('Follow up on 2 parcels');
+
+    await fireEvent.changeText(screen.getByLabelText('Search orders'), '#1');
+
+    await waitFor(() =>
+      expect(screen.queryByRole('button', { name: /Follow up on/ })).not.toBeOnTheScreen(),
+    );
+  });
+
   it('opens from the orders to follow up', async () => {
     await openWith(tab, [stuck(1), stuck(2), asked(stuck(3))]);
 
@@ -119,7 +130,7 @@ describe('asking about several parcels', () => {
     await openWith(page, [stuck(1), stuck(2), stuck(3)], { postexWhatsapp: '0300 7654321' });
     await fireEvent.press(await tick(2));
 
-    await press('Write about 2 parcels');
+    await press('Write to PostEx about 2 parcels');
     const text = (await message()).props.value as string;
     expect(text).toMatch(/1\. PX-1 \(order #1, Multan\)[^]*2\. PX-3 \(order #3, Multan\)/);
     expect(text).not.toMatch(/PX-2/);
@@ -150,7 +161,7 @@ describe('asking about several parcels', () => {
     expect(screen.queryByRole('checkbox', { name: /#2/ })).not.toBeOnTheScreen();
 
     await press('TCS');
-    await press('Write about 2 parcels');
+    await press('Write to TCS about 2 parcels');
 
     expect((await message()).props.value).not.toMatch(/PX-1\b/);
     expect(await button('Share message')).toBeOnTheScreen();
@@ -167,7 +178,8 @@ describe('asking about several parcels', () => {
   it('keeps a message short enough to be opened by another app', async () => {
     const many = Array.from({ length: 21 }, (_, index) => stuck(index + 100));
     await openWith(page, many);
-    expect(await button('Write about 20 parcels')).toBeOnTheScreen();
+    expect(await button('Write to PostEx about 20 parcels')).toBeOnTheScreen();
+    expect(screen.getByText('One message holds 20 of these 21 parcels.')).toBeOnTheScreen();
 
     await fireEvent.press(await tick(100));
     await fireEvent.press(await tick(100));
@@ -176,7 +188,7 @@ describe('asking about several parcels', () => {
     await fireEvent.press(await tick(120));
 
     expect(await screen.findByText('Choose 20 parcels at most.')).toBeOnTheScreen();
-    expect(await button('Write about 21 parcels')).toBeDisabled();
+    expect(await button('Write to PostEx about 21 parcels')).toBeDisabled();
   });
 
   it('says when nobody has to be asked', async () => {
@@ -187,15 +199,18 @@ describe('asking about several parcels', () => {
 });
 
 describe('news about the parcels', () => {
-  const writeThenHear = async (news: Row[]) => {
-    await openWith(page, [stuck(1), stuck(2)]);
-    await press('Write about 2 parcels');
-    await fireEvent.changeText(await message(), 'My words');
+  const lookAgain = async () => {
     const before = reads;
-    rows = news;
     await act(() => focusManager.setFocused(false));
     await act(() => focusManager.setFocused(true));
     await waitFor(() => expect(reads).toBeGreaterThan(before));
+  };
+  const writeThenHear = async (news: Row[]) => {
+    await openWith(page, [stuck(1), stuck(2)]);
+    await press('Write to PostEx about 2 parcels');
+    await fireEvent.changeText(await message(), 'My words');
+    rows = news;
+    await lookAgain();
   };
   afterEach(() => act(() => focusManager.setFocused(undefined)));
 
@@ -211,6 +226,51 @@ describe('news about the parcels', () => {
 
     await press('Start again with the latest');
     expect(await tick(1)).toBeOnTheScreen();
+  });
+
+  it('is not taken from a courier that did not answer', async () => {
+    const { followup, ...unknown } = stuck(2);
+    await writeThenHear([stuck(1), unknown as Row]);
+
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: 'Share message' })).toBeEnabled(),
+    );
+    expect(screen.queryByText('There is other news now')).not.toBeOnTheScreen();
+  });
+
+  it('says why sending is off when it cannot be read, and keeps the text', async () => {
+    let isDown = false;
+    const down = get('/api/ops/orders', () => {
+      if (!isDown) return undefined;
+      reads += 1;
+      return HttpResponse.json({ error: 'The server is down.' }, { status: 503 });
+    });
+    await openWith(page, [stuck(1), stuck(2)], {}, down);
+    await press('Write to PostEx about 2 parcels');
+    await fireEvent.changeText(await message(), 'My words');
+    isDown = true;
+    await lookAgain();
+
+    expect(await screen.findByText(/The server is down/)).toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: 'Share message' })).toBeDisabled();
+    isDown = false;
+    await lookAgain();
+
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: 'Share message' })).toBeEnabled(),
+    );
+    expect(await message()).toHaveDisplayValue('My words');
+  });
+
+  it('does not change the courier or the ticks', async () => {
+    await openWith(page, [stuck(1), stuck(2)]);
+    await fireEvent.press(await tick(1));
+    rows = [stuck(3, byTcs), stuck(1), stuck(2)];
+    await lookAgain();
+
+    expect(await button('TCS')).toBeOnTheScreen();
+    expect(await button('Write to PostEx about 1 parcel')).toBeOnTheScreen();
+    expect(await tick(1)).not.toBeChecked();
   });
 
   it('keeps what was typed while the parcels stay the same', async () => {
@@ -232,7 +292,7 @@ describe('when something goes wrong', () => {
     let isDown = true;
     const down = post('/api/ops/followups', () => (isDown ? failure() : undefined));
     await openWith(page, [stuck(1), stuck(2)], {}, down);
-    await press('Write about 2 parcels');
+    await press('Write to PostEx about 2 parcels');
     await press('Share message');
     await press(mark);
     expect(
@@ -245,6 +305,36 @@ describe('when something goes wrong', () => {
     expect(await screen.findByText('Nothing to ask about now')).toBeOnTheScreen();
     expect(sent).toHaveLength(1);
     expect(share).toHaveBeenCalledTimes(1);
+  });
+
+  it('says they are marked when only the answer got lost', async () => {
+    const lost = post('/api/ops/followups', () => {
+      rows = rows.map(asked);
+      return HttpResponse.error();
+    });
+    await openWith(page, [stuck(1), stuck(2)], {}, lost);
+    await press('Write to PostEx about 2 parcels');
+    await press('Share message');
+    await press(mark);
+
+    expect(await screen.findByText('Marked 2 parcels as followed up.')).toBeOnTheScreen();
+    expect(screen.queryByText(/may not have worked|other news/)).not.toBeOnTheScreen();
+    await press('Done');
+    expect(await screen.findByText('Nothing to ask about now')).toBeOnTheScreen();
+  });
+
+  it('forgets the error once the message is sent again', async () => {
+    const down = post('/api/ops/followups', () => HttpResponse.json({}, { status: 500 }));
+    await openWith(page, [stuck(1), stuck(2)], {}, down);
+    await press('Write to PostEx about 2 parcels');
+    await press('Share message');
+    await press(mark);
+    await screen.findByText(/may not have worked/);
+
+    await press('Share message');
+
+    await waitFor(() => expect(screen.queryByText(/may not have worked/)).not.toBeOnTheScreen());
+    expect(await button(mark)).toBeOnTheScreen();
   });
 
   it.each([

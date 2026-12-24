@@ -12,7 +12,7 @@ export const followUpReply = z.object({ ok: z.literal(true) });
 
 /**
  * Has MarginKite remember that the courier was asked about the parcels. That note changes nothing about
- * their orders, so this does not go the way of the changes that do, and it is safe to repeat.
+ * their orders, so this does not go the way of the changes that do, and repeating it only adds another note.
  */
 export function useMarkFollowedUp(storeId: string, parcels: StuckParcel[], onMarked: () => void) {
   const token = useToken();

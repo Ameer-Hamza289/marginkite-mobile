@@ -20,6 +20,8 @@ function FollowUps({ store }: { store: Store }) {
   if (!rows) return <ParcelsLoading error={error} onRetry={() => void reload()} />;
   const couriers = stuckByCourier(rows);
   const courier = couriers.find(({ id }) => id === courierId) ?? couriers[0];
+  // Stays the same when another courier comes first in a newer list.
+  if (courier && courier.id !== courierId) setCourierId(courier.id);
   if (!courier) {
     return (
       <EmptyState

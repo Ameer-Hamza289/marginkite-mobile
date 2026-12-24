@@ -5,7 +5,7 @@ import { useRef } from 'react';
 export function useOneAtATime<Input, Result>(task: (input: Input) => Promise<Result>) {
   // Kept apart from `isPending`: a second press can come before the button is switched off.
   const isRunning = useRef(false);
-  const { mutate, isPending, error, data } = useMutation({
+  const { mutate, reset, isPending, error, data } = useMutation({
     mutationFn: task,
     onSettled: () => {
       isRunning.current = false;
@@ -17,5 +17,9 @@ export function useOneAtATime<Input, Result>(task: (input: Input) => Promise<Res
     isRunning.current = true;
     mutate(input);
   };
-  return { run, isPending, error, data };
+  /** For when the person moves on to something the last error says nothing about. */
+  const forgetError = () => {
+    if (!isRunning.current) reset();
+  };
+  return { run, forgetError, isPending, error, data };
 }

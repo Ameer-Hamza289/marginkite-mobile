@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { FlatList, RefreshControl, StyleSheet, View } from 'react-native';
 
 import { spacing, useColors } from '@/shared/theme';
-import { BottomBar, Button, ChoiceList, Text, TickRow } from '@/shared/ui';
+import { BottomBar, Button, ChoiceList, Text, TickRow, useAnnounce } from '@/shared/ui';
 
 import { idleText, type StuckParcel } from '../detail/followup/message';
 import { type CourierParcels, parcelsInWords } from './stuck';
@@ -52,12 +52,19 @@ function ParcelRow({
   );
 }
 
+function limitNote(count: number, isTooMany: boolean): string | undefined {
+  if (isTooMany) return `Choose ${MOST_PARCELS} parcels at most.`;
+  if (count > MOST_PARCELS) return `One message holds ${MOST_PARCELS} of these ${count} parcels.`;
+}
+
 /** The parcels a courier does nothing with, to leave out the ones not to ask about. */
 export function PickParcels(props: Props) {
   const { couriers, courier, onCourier, ready, refreshing, onRefresh, onWrite } = props;
   const colors = useColors();
   const { chosen, isTicked, toggle } = useTicked(courier.parcels);
   const isTooMany = chosen.length > MOST_PARCELS;
+  const note = limitNote(courier.parcels.length, isTooMany);
+  useAnnounce(isTooMany ? note : undefined);
 
   return (
     <>
@@ -88,12 +95,12 @@ export function PickParcels(props: Props) {
         )}
       />
       <BottomBar>
-        {isTooMany ? (
-          <Text style={styles.note}>{`Choose ${MOST_PARCELS} parcels at most.`}</Text>
-        ) : null}
+        {note ? <Text style={styles.note}>{note}</Text> : null}
         <Button
           label={
-            chosen.length ? `Write about ${parcelsInWords(chosen.length)}` : 'Tick a parcel first'
+            chosen.length
+              ? `Write to ${courier.name} about ${parcelsInWords(chosen.length)}`
+              : 'Tick a parcel first'
           }
           disabled={!ready || !chosen.length || isTooMany}
           onPress={() => onWrite(chosen)}

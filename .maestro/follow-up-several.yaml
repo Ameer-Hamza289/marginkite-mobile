@@ -32,11 +32,11 @@ appId: com.marginkite.app
 - tapOn: Follow up on 2 parcels
 - extendedWaitUntil:
     visible:
-      text: Write about 2 parcels
+      text: Write to PostEx about 2 parcels
       enabled: true
     timeout: 180000
 - takeScreenshot: ${SCHEME}-stuck-parcels
-- tapOn: Write about 2 parcels
+- tapOn: Write to PostEx about 2 parcels
 - extendedWaitUntil:
     visible: Message
     timeout: 180000
@@ -77,3 +77,8 @@ appId: com.marginkite.app
       - extendedWaitUntil:
           notVisible: Copy
           timeout: 180000
+      # Closing it without choosing anything is no follow-up, so the page must ask nothing.
+      - scrollUntilVisible:
+          element: Share message
+          timeout: 180000
+      - assertNotVisible: "Did you send it\\?"

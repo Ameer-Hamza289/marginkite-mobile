@@ -117,7 +117,7 @@ function aboutSeveral(parcels: StuckParcel[], contacts: Contacts, { timezone }: 
   };
 }
 
-/** The message to the courier as the web dashboard writes it, for the person to change. */
+/** The message to the courier, much like that of the web dashboard, for the person to change. */
 export function messageTo(parcels: StuckParcel[], contacts: Contacts, locale: Locale): Message {
   const [first, ...others] = parcels;
   return first && !others.length

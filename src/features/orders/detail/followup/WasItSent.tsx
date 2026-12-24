@@ -20,7 +20,7 @@ export function WasItSent({ what, mark, channel }: Props) {
 
   return (
     <Section title="Did you send it?">
-      <Line>{`Then mark ${what}, so that everyone sees the courier was asked. What nothing happens with for 24 hours shows as due again.`}</Line>
+      <Line>{`Then mark ${what}, so that everyone sees the courier was asked. If nothing happens for 24 hours, it shows as due again.`}</Line>
       <ErrorText message={failure} />
       <Button label="Mark as followed up" loading={isPending} onPress={() => run(channel)} />
     </Section>

@@ -47,6 +47,7 @@ function FollowUpForm({ context, followUp, contacts }: FormProps) {
       contacts={contacts}
       written={messageTo([parcel], contacts, context)}
       ready={context.ready}
+      onSend={mark.forgetError}
       afterwards={(channel) => <WasItSent what={name} mark={mark} channel={channel} />}
     />
   );
