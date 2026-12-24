@@ -1,35 +1,22 @@
-import { useState } from 'react';
-
 import { useToken } from '@/features/auth';
 import { ApiError, useReloadable } from '@/shared/api';
 
 import { pickupApi } from './api';
 
-/** The parcels waiting for a courier's rider. All are ticked until the person leaves one out. */
+/** The parcels waiting for a courier's rider. */
 export function useWaitingParcels(storeId: string, courier: string) {
   const token = useToken();
-  const [leftOut, setLeftOut] = useState<ReadonlySet<string>>(new Set());
   const query = useReloadable(['pickup', storeId, courier], () =>
     pickupApi.waiting(token, courier),
   );
-  const isTicked = (tracking: string) => !leftOut.has(tracking);
-
-  const toggle = (tracking: string) =>
-    setLeftOut((before) => {
-      const after = new Set(before);
-      if (!after.delete(tracking)) after.add(tracking);
-      return after;
-    });
+  const { data, error } = query;
 
   return {
-    waiting: query.data,
-    ticked: (query.data ?? []).map(({ tracking }) => tracking).filter(isTicked),
-    isTicked,
-    toggle,
-    error: query.error,
+    waiting: data,
+    error,
+    isOffline: error instanceof ApiError && error.kind === 'network',
     /** Why the parcels on screen may no longer be the latest. */
-    outdated: query.data ? query.error?.message : undefined,
-    isOffline: query.error instanceof ApiError && query.error.kind === 'network',
+    outdated: data ? error?.message : undefined,
     refreshing: query.isRefetching,
     reload: query.reload,
   };

@@ -1,23 +1,15 @@
-import { useEffect, useRef } from 'react';
-
-import { useOneAtATime } from '@/shared/api';
 import { Button, Card, ErrorText, useAnnounce } from '@/shared/ui';
 
 import { countOf } from './countOf';
-import type { Sheet } from './useLoadSheet';
+import type { Sheet } from './sheetNews';
+import type { LoadSheets } from './useLoadSheet';
 
-/** Says that the load sheet was made, and opens it. */
-export function SheetReady({ sheet, courier }: { sheet: Sheet; courier: string }) {
-  const { run, isPending, error } = useOneAtATime((made: Sheet) => made.share());
+type Props = { sheet: Sheet; courier: string; share: LoadSheets['share'] };
+
+/** Says that the load sheet was made, and opens it again when asked. */
+export function SheetReady({ sheet, courier, share }: Props) {
   const title = `${courier} load sheet ready for ${countOf(sheet.count)}`;
   useAnnounce(title);
-
-  const opened = useRef<Sheet>(undefined);
-  useEffect(() => {
-    if (opened.current === sheet) return;
-    opened.current = sheet;
-    run(sheet);
-  });
 
   return (
     <Card title={title} tone="success">
@@ -25,10 +17,10 @@ export function SheetReady({ sheet, courier }: { sheet: Sheet; courier: string }
         label="Print or share load sheet"
         icon="print-outline"
         variant="secondary"
-        loading={isPending}
-        onPress={() => run(sheet)}
+        loading={share.isPending}
+        onPress={() => share.run(sheet)}
       />
-      <ErrorText message={error ? 'This phone could not open the load sheet.' : undefined} />
+      <ErrorText message={share.error ? 'This phone could not open the load sheet.' : undefined} />
     </Card>
   );
 }

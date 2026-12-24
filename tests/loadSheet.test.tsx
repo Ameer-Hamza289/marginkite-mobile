@@ -1,9 +1,10 @@
+import { FlatList } from 'react-native';
 import { shareAsync } from 'expo-sharing';
 import { delay, HttpResponse } from 'msw';
 
 import { act, fireEvent, openApp, screen, waitFor } from './support/app';
 import { savedFiles } from './support/fileSystem';
-import { button, press } from './support/orderActions';
+import { answerQuestions, button, press } from './support/orderActions';
 import { savedItems } from './support/secureStore';
 import { get, me, post, reply, server } from './support/server';
 
@@ -68,7 +69,7 @@ describe('the load sheet', () => {
     expect(await screen.findByText('PostEx load sheet ready for 2 parcels')).toBeOnTheScreen();
     await waitFor(() => expect(share).toHaveBeenCalledTimes(1));
     const address = share.mock.calls[0]?.[0] ?? '';
-    expect(address).toMatch(/load-sheet-postex-\d{4}-\d\d-\d\d\.pdf$/);
+    expect(address).toMatch(/load-sheet-postex-\d{4}-\d\d-\d\d-1\.pdf$/);
     expect(new TextDecoder().decode(savedFiles.get(address))).toBe('%PDF-1.7 sheet');
     expect(sent).toEqual([{ tracking: ['PX-889001', 'PX-889002'] }]);
   });
@@ -174,6 +175,119 @@ describe('the load sheet', () => {
     await press('Make load sheet for 2 parcels');
 
     expect(await screen.findByText('Pick at least one parcel')).toBeOnTheScreen();
+    expect(screen.getByText('Load sheet not made')).toBeOnTheScreen();
+  });
+
+  it('leaves its parcels unticked afterwards, and asks before another sheet of them', async () => {
+    const asked = answerQuestions(false);
+    const { sent, handler } = sheets();
+    await open('/load-sheet', [postex], waiting(parcels), handler);
+    await press('Make load sheet for 2 parcels');
+    expect(await parcel(/#1042.*On your load sheet/)).not.toBeChecked();
+    expect(await button('Tick a parcel first')).toBeDisabled();
+
+    await press('Tick all');
+    await press('Make load sheet for 2 parcels');
+
+    await waitFor(() => expect(asked).toHaveLength(1));
+    expect(asked[0]).toMatch(/another load sheet\?\n2 parcels may already be on one/);
+    expect(sent).toHaveLength(1);
+  });
+
+  it('asks before another one when the first may have been made', async () => {
+    const asked = answerQuestions(true);
+    let isUp = false;
+    const down = reply({ error: 'timeout' }, 500);
+    const { sent, handler } = sheets(() => (isUp ? pdf() : down()));
+    await open('/load-sheet', [postex], waiting(parcels), handler);
+    await press('Make load sheet for 2 parcels');
+    expect(await screen.findByText(/may still have been made/)).toBeOnTheScreen();
+    expect(asked).toHaveLength(0);
+    isUp = true;
+
+    await press('Tick all');
+    await press('Make load sheet for 2 parcels');
+
+    await waitFor(() => expect(share).toHaveBeenCalledTimes(1));
+    expect(asked).toHaveLength(1);
+    expect(sent).toHaveLength(2);
+    expect(screen.queryByText(/may still have been made/)).not.toBeOnTheScreen();
+  });
+
+  it('keeps the finished sheet when the next one fails, under a name of its own', async () => {
+    let answer = pdf;
+    const { handler } = sheets(() => answer());
+    await open('/load-sheet', [postex], waiting(parcels), handler);
+    await fireEvent.press(await parcel(/#1041/));
+    await press('Make load sheet for 1 parcel');
+    await waitFor(() => expect(share).toHaveBeenCalledTimes(1));
+
+    answer = () => reply({ error: 'No' }, 400)() as never;
+    await fireEvent.press(await parcel(/#1041/));
+    await press('Make load sheet for 1 parcel');
+    expect(await screen.findByText('No')).toBeOnTheScreen();
+    expect(screen.getByText('PostEx load sheet ready for 1 parcel')).toBeOnTheScreen();
+
+    answer = pdf;
+    await press('Make load sheet for 1 parcel');
+    await waitFor(() => expect(share).toHaveBeenCalledTimes(2));
+    const [first, second] = share.mock.calls.map(([address]) => address);
+    expect(second).not.toBe(first);
+  });
+
+  it('brings its news into sight', async () => {
+    const scroll = jest.spyOn(FlatList.prototype, 'scrollToOffset');
+    const { handler } = sheets(reply({ error: 'timeout' }, 500));
+    await open('/load-sheet', [postex], waiting(parcels), handler);
+
+    await press('Make load sheet for 2 parcels');
+
+    expect(await screen.findByText(/may still have been made/)).toBeOnTheScreen();
+    expect(scroll).toHaveBeenCalledWith({ offset: 0, animated: false });
+  });
+
+  it('is off while the parcels on screen may be old', async () => {
+    let isUp = true;
+    const list = get('/api/ops/pickup', () =>
+      isUp ? HttpResponse.json(parcels) : HttpResponse.error(),
+    );
+    const { handler } = sheets(reply({ error: 'timeout' }, 500));
+    await open('/load-sheet', [postex], list, handler);
+    await fireEvent.press(await parcel(/#1041/));
+    isUp = false;
+
+    await press('Make load sheet for 1 parcel');
+    expect(await screen.findByText(/may still have been made/)).toBeOnTheScreen();
+
+    await fireEvent.press(await parcel(/#1041/));
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: /^Make load sheet for/ })).toBeDisabled(),
+    );
+  });
+
+  it('can be ticked and unticked all at once', async () => {
+    await open('/load-sheet', [postex], waiting(parcels));
+
+    await press('Untick all');
+    expect(await button('Tick a parcel first')).toBeDisabled();
+    await press('Tick all');
+
+    expect(await button('Make load sheet for 2 parcels')).toBeEnabled();
+  });
+
+  it('shows the tracking number of a parcel without an order', async () => {
+    await open('/load-sheet', [postex], waiting([{ ...parcels[0], order: '', customer: '' }]));
+
+    expect(await parcel(/^PX-889001/)).toBeOnTheScreen();
+  });
+
+  it('is not offered, and nobody is kept out, when the couriers cannot be read', async () => {
+    await open('/', [{ id: 'postex' }]);
+
+    expect(await screen.findByRole('button', { name: 'To confirm: 4' })).toBeOnTheScreen();
+    expect(
+      screen.queryByRole('button', { name: 'Load sheet for the rider' }),
+    ).not.toBeOnTheScreen();
   });
 
   it('is made once when pressed twice', async () => {
@@ -204,14 +318,15 @@ describe('the load sheet', () => {
     expect(sent).toHaveLength(1);
   });
 
-  it('does not pop up once its page was left', async () => {
+  it('does not pop up once its page was left, but is there on coming back', async () => {
     let send = () => {};
     const sent = new Promise<void>((resolve) => (send = resolve));
     const slow = sheets(async () => {
       await sent;
       return pdf();
     });
-    await open('/load-sheet', [postex], waiting(parcels), slow.handler);
+    await open('/', [postex], waiting(parcels), slow.handler);
+    await press('Load sheet for the rider');
     await press('Make load sheet for 2 parcels');
     await waitFor(() => expect(slow.sent).toHaveLength(1));
 
@@ -221,5 +336,8 @@ describe('the load sheet', () => {
 
     expect(share).not.toHaveBeenCalled();
     expect(savedFiles.size).toBe(0);
+    await press('Load sheet for the rider');
+    expect(await screen.findByText('PostEx load sheet ready for 2 parcels')).toBeOnTheScreen();
+    expect(share).not.toHaveBeenCalled();
   });
 });

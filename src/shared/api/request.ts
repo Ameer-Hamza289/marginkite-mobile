@@ -106,7 +106,6 @@ export async function requestPdf(
     return new Uint8Array(await response.arrayBuffer());
   });
   if ('failure' in reply) throw failureOf(reply.failure);
-  if (!isPdf(reply.body))
-    throw apiError('bad-reply', 'This could not be read as a PDF. Try again.');
+  if (!isPdf(reply.body)) throw apiError('bad-reply', 'This could not be read as a PDF.');
   return reply.body;
 }

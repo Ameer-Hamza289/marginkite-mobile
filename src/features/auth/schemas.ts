@@ -20,7 +20,8 @@ export const meReply = z.object({
   store: z
     .object({ id: z.string(), name: z.string(), currency: z.string(), timezone: z.string(), role })
     .nullable(),
-  couriers: z.array(courier).optional(),
+  // Not worth keeping anyone out of the app for.
+  couriers: z.array(courier).catch([]),
 });
 
 export type Me = z.infer<typeof meReply>;

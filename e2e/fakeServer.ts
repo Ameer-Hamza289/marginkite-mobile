@@ -243,7 +243,9 @@ export function createFakeServer() {
     const [, id, name] = path.match(/^\/api\/ops\/orders\/(\d+)\/([a-z-]+)$/) ?? [];
     if (method === 'POST' && id && name) return change(id, name, body);
     if (method === 'POST' && path === '/api/couriers/postex/load-sheet')
-      return ok(printedPage('Load sheet'));
+      return Array.isArray(body?.tracking) && body.tracking.length
+        ? ok(printedPage('Load sheet'))
+        : refused(400, 'The app named no parcels.');
     return method === 'GET' ? read(path, query) : refused(404, `The fake server has no ${path}.`);
   };
 }

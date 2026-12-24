@@ -46,7 +46,11 @@ const notRecorded = [
 
 /** Every field a schema knows, such as `order.lines[].title`, that is missing from all of `values`. */
 function missingFields(schema: z.ZodType, values: unknown[], path = ''): string[] {
-  if (schema instanceof z.ZodOptional || schema instanceof z.ZodNullable) {
+  if (
+    schema instanceof z.ZodOptional ||
+    schema instanceof z.ZodNullable ||
+    schema instanceof z.ZodCatch
+  ) {
     return missingFields(schema.unwrap() as z.ZodType, values, path);
   }
   if (schema instanceof z.ZodArray) {

@@ -8,9 +8,9 @@ import { countOf } from './countOf';
 // The server leaves out what comes after these, without saying so.
 const MOST_PARCELS = 200;
 
-type Props = { count: number; making: boolean; onMake: () => void };
+type Props = { count: number; making: boolean; disabled: boolean; onMake: () => void };
 
-export function MakeSheetBar({ count, making, onMake }: Props) {
+export function MakeSheetBar({ count, making, disabled, onMake }: Props) {
   const isTooMany = count > MOST_PARCELS;
   return (
     <BottomBar>
@@ -20,7 +20,7 @@ export function MakeSheetBar({ count, making, onMake }: Props) {
         ) : null}
         <Button
           label={count ? `Make load sheet for ${countOf(count)}` : 'Tick a parcel first'}
-          disabled={!count || isTooMany}
+          disabled={disabled || !count || isTooMany}
           loading={making}
           onPress={onMake}
         />

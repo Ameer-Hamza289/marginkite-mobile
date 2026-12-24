@@ -2,12 +2,17 @@ import { useRouter } from 'expo-router';
 import { useState } from 'react';
 
 import { StoreGate } from '@/features/auth';
-import { EmptyState, Screen } from '@/shared/ui';
+import { Card, ChoiceList, EmptyState, Screen } from '@/shared/ui';
 
 import { CourierPickup } from './CourierPickup';
 import { useSheetCouriers } from './useSheetCouriers';
 
-function Pickup({ store }: { store: { id: string; currency: string; timezone: string } }) {
+type Props = {
+  store: { id: string; currency: string; timezone: string };
+  reloadStore: () => unknown;
+};
+
+function Pickup({ store, reloadStore }: Props) {
   const couriers = useSheetCouriers();
   const [chosen, setChosen] = useState<string>();
   const courier = couriers.find(({ id }) => id === chosen) ?? couriers[0];
@@ -20,14 +25,20 @@ function Pickup({ store }: { store: { id: string; currency: string; timezone: st
       />
     );
   }
+  const choice =
+    couriers.length > 1 ? (
+      <Card title="Courier">
+        <ChoiceList choices={couriers} chosen={courier.id} onChoose={setChosen} />
+      </Card>
+    ) : null;
   return (
+    // What is ticked belongs to one courier.
     <CourierPickup
-      // What is ticked and made belongs to one courier.
       key={courier.id}
       store={store}
       courier={courier}
-      couriers={couriers}
-      onChooseCourier={setChosen}
+      choice={choice}
+      reloadStore={reloadStore}
     />
   );
 }
@@ -37,7 +48,9 @@ export function LoadSheetScreen() {
   const router = useRouter();
   return (
     <Screen title="Load sheet" onBack={() => router.dismissTo('/')}>
-      <StoreGate>{(store) => <Pickup store={store} />}</StoreGate>
+      <StoreGate>
+        {(store, reloadStore) => <Pickup store={store} reloadStore={reloadStore} />}
+      </StoreGate>
     </Screen>
   );
 }

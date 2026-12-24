@@ -103,7 +103,8 @@ encrypted storage (Keychain / Keystore). Sessions last 30 days, then the person 
 - If Shopify is not connected, Orders says so and points to the web. The server then answers with an invented
   sample store and only the dashboard reply says so (`connections.shopify.status` is `demo`), so no screen shows
   orders or counts before checking it. Changes to sample orders are refused (409).
-- No customer data is written to disk in the first release, and none goes into logs.
+- No customer data goes into logs. The only customer data on disk is a label or load sheet handed to the phone's
+  own menu, which is removed when the app starts and at logging out.
 
 **When a change does not clearly succeed.** The server answers 500 both when it refuses something and when it
 fails halfway (a parcel booked but not saved, a courier cancelled but Shopify not, an advance partly recorded). So:

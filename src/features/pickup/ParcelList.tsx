@@ -1,40 +1,57 @@
-import type { ReactElement } from 'react';
+import { type ReactElement, useEffect, useRef } from 'react';
 import { FlatList, RefreshControl, StyleSheet } from 'react-native';
 
 import { spacing, useColors } from '@/shared/theme';
 
 import { ParcelRow } from './ParcelRow';
-import type { WaitingParcels } from './useWaitingParcels';
+import type { Parcel } from './schemas';
+import type { SheetNews } from './sheetNews';
+import type { Ticks } from './useTicks';
 
 type Props = {
-  parcels: WaitingParcels;
+  parcels?: Parcel[];
   currency: string;
+  ticks: Ticks;
+  news: SheetNews;
+  refreshing: boolean;
+  onRefresh: () => void;
   header: ReactElement;
   empty: ReactElement;
 };
 
-export function ParcelList({ parcels, currency, header, empty }: Props) {
+/** News stands above the parcels, which may be scrolled out of sight. */
+function useScrollToNews({ sheet, failure }: SheetNews) {
+  const list = useRef<FlatList<Parcel>>(null);
+  useEffect(() => {
+    if (sheet || failure) list.current?.scrollToOffset({ offset: 0, animated: false });
+  }, [sheet, failure]);
+  return list;
+}
+
+export function ParcelList({ parcels, currency, ticks, news, ...list }: Props) {
   const colors = useColors();
   return (
     <FlatList
-      data={parcels.waiting}
+      ref={useScrollToNews(news)}
+      data={parcels}
       keyExtractor={({ tracking }) => tracking}
       renderItem={({ item }) => (
         <ParcelRow
           parcel={item}
           currency={currency}
-          ticked={parcels.isTicked(item.tracking)}
-          onToggle={() => parcels.toggle(item.tracking)}
+          ticked={ticks.isTicked(item.tracking)}
+          isOnSheet={news.made.includes(item.tracking)}
+          onToggle={() => ticks.toggle(item.tracking)}
         />
       )}
-      ListHeaderComponent={header}
+      ListHeaderComponent={list.header}
       ListHeaderComponentStyle={styles.header}
-      ListEmptyComponent={empty}
+      ListEmptyComponent={list.empty}
       contentContainerStyle={styles.content}
       refreshControl={
         <RefreshControl
-          refreshing={parcels.refreshing}
-          onRefresh={() => void parcels.reload()}
+          refreshing={list.refreshing}
+          onRefresh={list.onRefresh}
           tintColor={colors.brand}
         />
       }
