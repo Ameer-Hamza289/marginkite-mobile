@@ -1,4 +1,4 @@
-import { useRouter } from 'expo-router';
+import { type Href, useRouter } from 'expo-router';
 import type { ComponentProps, ReactElement, ReactNode } from 'react';
 import { RefreshControl, ScrollView, StyleSheet } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -32,7 +32,7 @@ export type Page<T> = {
 type Props<T> = {
   title: string;
   /** Where the way back leads when the page was opened by itself. */
-  parent: '/business' | '/courier-money' | '/products';
+  parent: Href;
   read: StoreRead<T>;
   children: (page: Page<T>) => ReactNode;
 };

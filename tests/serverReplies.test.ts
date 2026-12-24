@@ -3,6 +3,12 @@ import { z } from 'zod';
 import { loginReply, meReply, okReply } from '@/features/auth/schemas';
 import { moneyReply, savedReply } from '@/features/courier-money/api';
 import { changedReply, productReply, productsReply } from '@/features/products/api';
+import {
+  movesReply,
+  suppliesReply,
+  supplyChangedReply,
+  supplyRemovedReply,
+} from '@/features/supplies/api';
 import { dashboardReply, taskCountsReply } from '@/features/home/schemas';
 import { createdReply, setupReply } from '@/features/orders/create/schemas';
 import * as actions from '@/features/orders/detail/actions/api';
@@ -44,6 +50,13 @@ const readers: Record<string, Reader> = {
   },
   address: { reads: /^address$/, schema: actions.addressReply },
   amounts: { reads: /^(advance|remove coupon|put coupon back)/, schema: actions.amountsReply },
+  supplies: { reads: /^supplies$/, schema: suppliesReply },
+  supplyMoves: { reads: /^supply history$/, schema: movesReply },
+  supplyChange: {
+    reads: /^supply (added|restocked|counted|edited)$/,
+    schema: supplyChangedReply,
+  },
+  supplyRemoval: { reads: /^supply removed$/, schema: supplyRemovedReply },
   products: { reads: /^products$/, schema: productsReply },
   product: { reads: /^product( after its changes)?$/, schema: productReply },
   productChange: { reads: /^product (changed|hidden)$/, schema: changedReply },

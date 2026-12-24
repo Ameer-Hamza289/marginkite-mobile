@@ -1,5 +1,6 @@
 import type { Answer } from './fakeServer.ts';
 import { createFakeProducts } from './products.ts';
+import { createFakeSupplies } from './supplies.ts';
 
 const daysAgo = (days: number) =>
   new Date(Date.now() - days * 86_400_000).toISOString().slice(0, 10);
@@ -30,6 +31,7 @@ const payout = (days: number, cod: number, parcels: number) => {
 /** The store's money, besides its daily orders. */
 export function createFakeBusiness() {
   const products = createFakeProducts();
+  const supplies = createFakeSupplies();
   const received = new Map<string, number | null>();
   const payouts = [payout(3, 50_000, 14), payout(10, 32_000, 9)];
 
@@ -61,6 +63,6 @@ export function createFakeBusiness() {
       received.set(String(body.date), body.amount as number | null);
       return ok({ ok: true });
     }
-    return products(method, path, body);
+    return products(method, path, body) ?? supplies(method, path, body);
   };
 }

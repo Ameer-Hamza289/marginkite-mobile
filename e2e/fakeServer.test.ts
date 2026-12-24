@@ -1,5 +1,6 @@
 import { loginReply, meReply, okReply } from '@/features/auth/schemas';
 import { dashboardReply, taskCountsReply } from '@/features/home/schemas';
+import { movesReply, suppliesReply } from '@/features/supplies/api';
 import { productReply, productsReply } from '@/features/products/api';
 import { moneyReply } from '@/features/courier-money/api';
 import { createdReply, setupReply } from '@/features/orders/create/schemas';
@@ -130,6 +131,21 @@ describe('the fake server of the device tests', () => {
     expect(product()).toMatchObject({ status: 'DRAFT', variants: [{ price: 1100, stock: 6 }] });
     const all = productsReply.parse(call('GET', '/api/products').body);
     expect(all.find(({ numericId }) => numericId === '7002')).toMatchObject({ totalInventory: 6 });
+  });
+
+  it('keeps count of the supplies', () => {
+    const { call } = loggedIn();
+    const all = () => suppliesReply.parse(call('GET', '/api/supplies').body).supplies;
+    const path = `/api/supplies/${all()[0]!.id}`;
+
+    call('POST', `${path}/restock`, { qty: 100 });
+    call('POST', `${path}/count`, { count: 130 });
+
+    expect(all()[0]).toMatchObject({ onHand: 130, low: false });
+    const { moves } = movesReply.parse(call('GET', `${path}/history`).body);
+    expect(moves.slice(0, 2).map(({ qty }) => qty)).toEqual([-10, 100]);
+    call('DELETE', path);
+    expect(all()).toHaveLength(1);
   });
 
   it('remembers what reached the bank', () => {

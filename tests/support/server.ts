@@ -22,6 +22,9 @@ export const put = (path: string, resolver: Parameters<typeof http.put>[1]) =>
 export const patch = (path: string, resolver: Parameters<typeof http.patch>[1]) =>
   http.patch(url(path), resolver);
 
+export const remove = (path: string, resolver: Parameters<typeof http.delete>[1]) =>
+  http.delete(url(path), resolver);
+
 /** What `GET /api/me` answers, as the server builds it. */
 export const me = {
   user: { id: 'u1', email: 'sana@example.com', name: 'Sana Iqbal' },

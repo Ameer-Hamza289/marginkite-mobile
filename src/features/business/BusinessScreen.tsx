@@ -10,7 +10,10 @@ type Entry = { label: string; icon: IconName; href: Href };
 const groups: { title: string; entries: Entry[] }[] = [
   {
     title: 'Stock',
-    entries: [{ label: 'Products', icon: 'bag-handle-outline', href: '/products' }],
+    entries: [
+      { label: 'Products', icon: 'bag-handle-outline', href: '/products' },
+      { label: 'Supplies', icon: 'cube-outline', href: '/supplies' },
+    ],
   },
   {
     title: 'Money',

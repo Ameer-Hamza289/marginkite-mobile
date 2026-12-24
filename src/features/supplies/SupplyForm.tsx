@@ -1,0 +1,163 @@
+import type { ComponentProps } from 'react';
+import { useState } from 'react';
+
+import { StorePage, useStoreChange } from '@/features/business';
+import { Button, Card, ChoiceList, ErrorText, SwitchRow, Text, TextField } from '@/shared/ui';
+
+import {
+  aboutSupply,
+  addSupply,
+  readSupplies,
+  saveSupply,
+  type Supply,
+  type SupplyDetails,
+} from './api';
+import { amountIn } from '@/shared/format';
+import { detailsOf, type Fields, fieldsOf, type Problems, problemsOf } from './fields';
+import { SupplyPage, supplyRoute } from './SupplyPage';
+import { useRequestId } from './useRequestId';
+
+const uses = [
+  { id: 'parcel', name: 'Per parcel' },
+  { id: 'item', name: 'Per item in the parcel' },
+] as const;
+
+type Details = SupplyDetails & { onHand?: number };
+
+function useSave(storeId: string, supply?: Supply) {
+  const requestId = useRequestId();
+  const change = (token: string, { onHand = 0, ...details }: Details) => {
+    if (supply) return saveSupply(token, supply.id, details);
+    const added = { ...details, onHand };
+    return addSupply(token, added, requestId(added));
+  };
+  return useStoreChange({
+    storeId,
+    change,
+    stale: aboutSupply(supply?.id),
+    next: supply ? supplyRoute(supply.id) : '/supplies',
+    ifUnclear: supply ? undefined : 'Go back to the list to see whether it was added.',
+  });
+}
+
+type CardProps = {
+  fields: Fields;
+  problems: Problems;
+  onChange: (part: Partial<Fields>) => void;
+};
+type TextName = { [K in keyof Fields]: Fields[K] extends string ? K : never }[keyof Fields];
+
+/** One text field of the form, wired to what is typed. */
+function Typed({ name, fields, problems, onChange, ...field }: TypedProps) {
+  return (
+    <TextField
+      {...field}
+      testID={`supply-${name}`}
+      value={fields[name]}
+      onChangeText={(typed) => onChange({ [name]: typed })}
+      error={problems[name]}
+    />
+  );
+}
+type TypedProps = CardProps & { name: TextName } & Pick<
+    ComponentProps<typeof TextField>,
+    'label' | 'keyboardType' | 'maxLength' | 'placeholder' | 'autoCapitalize'
+  >;
+
+function WhatItIs({ isNew, ...card }: CardProps & { isNew: boolean }) {
+  return (
+    <Card title="Supply" icon="cube-outline">
+      <Typed {...card} name="name" label="Name" placeholder="Such as Mailer bag" maxLength={60} />
+      {isNew ? (
+        <Typed {...card} name="onHand" label="How many you have now" keyboardType="decimal-pad" />
+      ) : null}
+      <Typed {...card} name="unitCost" label="Each costs (optional)" keyboardType="decimal-pad" />
+      <Typed {...card} name="lowAt" label="Warn me at (optional)" keyboardType="decimal-pad" />
+    </Card>
+  );
+}
+
+function HowItIsUsed(card: CardProps) {
+  const { fields, onChange } = card;
+  return (
+    <Card title="How it is used" icon="repeat-outline">
+      <ChoiceList
+        choices={uses}
+        chosen={fields.usePer}
+        onChoose={(usePer) => onChange({ usePer })}
+      />
+      <Typed {...card} name="qtyPer" label="How many each time" keyboardType="decimal-pad" />
+      <Typed
+        {...card}
+        name="matchSkus"
+        label="Only for SKUs starting with (optional)"
+        placeholder="Such as TJ-EAR, TJ-RNG"
+        autoCapitalize="characters"
+        maxLength={300}
+      />
+      <SwitchRow
+        label="Comes back when a parcel is returned"
+        value={fields.backOnReturn}
+        onChange={(backOnReturn) => onChange({ backOnReturn })}
+      />
+      <Text size="label" color="textMuted">
+        For things you use again. Boxes and bags usually are not.
+      </Text>
+    </Card>
+  );
+}
+
+type FormProps = { storeId: string; isOffline: boolean; supply?: Supply };
+
+function SupplyForm({ storeId, isOffline, supply }: FormProps) {
+  const [fields, setFields] = useState(() => fieldsOf(supply));
+  const [problems, setProblems] = useState<Problems>({});
+  const { run, isPending, problem } = useSave(storeId, supply);
+
+  const card = {
+    fields,
+    problems,
+    onChange: (part: Partial<Fields>) => {
+      setFields({ ...fields, ...part });
+      setProblems({});
+    },
+  };
+  const submit = () => {
+    const found = problemsOf(fields, !supply);
+    setProblems(found);
+    if (Object.keys(found).length) return;
+    run({ ...detailsOf(fields), onHand: amountIn(fields.onHand) });
+  };
+  const isIncomplete = Object.keys(problems).length > 0;
+  return (
+    <>
+      <WhatItIs {...card} isNew={!supply} />
+      <HowItIsUsed {...card} />
+      <ErrorText message={isIncomplete ? 'Not saved yet. Correct what is marked.' : problem} />
+      <Button
+        label={supply ? 'Save' : 'Add supply'}
+        loading={isPending}
+        disabled={isOffline}
+        onPress={submit}
+      />
+    </>
+  );
+}
+
+export function NewSupplyScreen() {
+  return (
+    <StorePage title="Add supply" parent="/supplies" read={readSupplies}>
+      {({ store, isOffline }) => <SupplyForm storeId={store.id} isOffline={isOffline} />}
+    </StorePage>
+  );
+}
+
+export function EditSupplyScreen() {
+  return (
+    <SupplyPage title="Edit supply" isForm>
+      {(supply, { store, isOffline }) => (
+        <SupplyForm storeId={store.id} isOffline={isOffline} supply={supply} />
+      )}
+    </SupplyPage>
+  );
+}

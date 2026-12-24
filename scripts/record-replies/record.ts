@@ -238,6 +238,18 @@ async function changeProduct() {
   if (status !== 'DRAFT' || after[0].stock !== 25) throw new Error('The product did not change');
 }
 
+async function countSupplies() {
+  const details = { name: 'Mailer bag', usePer: 'parcel', qtyPer: 1, unitCost: 3.5, lowAt: 50 };
+  const added = await recordOnce('supply added', '/api/supplies', { ...details, onHand: 100 });
+  const path = `/api/supplies/${added.id}`;
+  await recordOnce('supply restocked', `${path}/restock`, { qty: 50, unitCost: 4, note: 'Market' });
+  await record('supply counted', `${path}/count`, { count: 120.5, note: '' });
+  await record('supply edited', path, { ...details, lowAt: 200 }, { method: 'PUT' });
+  await record('supplies', '/api/supplies');
+  await record('supply history', `${path}/history`);
+  await record('supply removed', path, {}, { method: 'DELETE' });
+}
+
 /** Buys a label for the order PostEx did not answer about. */
 async function buyLabel(order: string) {
   await connect('easypost', {
@@ -276,6 +288,7 @@ try {
   await checkMoney(tell);
   await buyLabel(unclear);
   await changeProduct();
+  await countSupplies();
   const today = new Date().toISOString().slice(0, 10);
   await recordDashboard('dashboard', `?from=${today}&to=${today}&refresh=1`);
   await record('log out', '/auth/logout', {});

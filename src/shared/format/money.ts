@@ -14,3 +14,9 @@ export function money(amount: number, currency: string): string {
     maximumFractionDigits: cents,
   }).format(amount);
 }
+
+/** With its cents in every currency, for the price of something small such as a bag. */
+export function exactMoney(amount: number, currency: string): string {
+  if (currency !== 'PKR' || Number.isInteger(amount)) return money(amount, currency);
+  return `Rs ${new Intl.NumberFormat('en-PK', { maximumFractionDigits: 2 }).format(amount)}`;
+}
