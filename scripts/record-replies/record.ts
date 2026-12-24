@@ -168,14 +168,16 @@ async function finishOrder(order: string, tell: (event: Event) => Promise<void>)
   await record('order with a failed delivery', order);
   await record('orders with a failed delivery', '/api/ops/orders?refresh=1');
   await recordOnce('reattempt', `${order}/reattempt`, { remarks: 'Call first' });
-  const { toCancel } = await record('order to deliver again', order);
+  const { tracking } = await record('order to deliver again', order);
+  await record('cancel parcel', `${order}/cancel-shipment`, { tracking });
+  const { toCancel } = await record('order whose parcel was cancelled', order);
   await recordOnce('cancel', `${order}/cancel`, {
     reason: 'CUSTOMER',
     note: '',
     restock: true,
     notify: false,
     cancelPostex: true,
-    parcels: toCancel.map(({ tracking }: { tracking: string }) => tracking),
+    parcels: toCancel.map((parcel: { tracking: string }) => parcel.tracking),
   });
   await record('cancelled order', order);
 }

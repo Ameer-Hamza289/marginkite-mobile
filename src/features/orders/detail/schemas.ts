@@ -19,6 +19,8 @@ const discount = z.object({
   /** `code` for a coupon the customer typed; the store's own sales are something else. */
   kind: z.string(),
   name: z.string(),
+  /** `SHIPPING_LINE` when it is about the delivery, not the items. */
+  target: text,
   percent: amount,
   amount,
   /** What a coupon took off the items. */
@@ -34,6 +36,9 @@ const order = z.object({
   advance: amount,
   /** Shopify's own total, which still counts a coupon that was removed in MarginKite. */
   shopifyTotal: amount,
+  /** What Shopify has as unpaid, without the coupons and advances that only MarginKite keeps. */
+  shopifyOutstanding: amount,
+  taggedAdvance: amount,
   discounts: z.array(discount).nullish(),
   cancelled: z.boolean().nullish(),
   address,
@@ -99,6 +104,8 @@ export const detailReply = z.object({
   unclearBooking: unclearBooking.nullish(),
   /** Every parcel the couriers know for this order, cancelled ones too. */
   pxAll: z.array(z.object({ tracking: text, status: text, group: text, courier: text })).nullish(),
+  /** Set once every parcel was cancelled: also one the courier's own list lacks. */
+  cancelledParcel: z.object({ tracking: z.string() }).nullish(),
   /** The parcels that are cancelled together with the order. */
   toCancel: z.array(z.object({ tracking: text, courier: text })).nullish(),
   /** The last time the rider came back with the parcel. */

@@ -11,10 +11,35 @@ type Props = { context: OrderContext; coupon: Coupon };
 
 const isCode = ({ kind }: Coupon) => kind === 'code';
 
-function valueOf({ removed, percent, amount }: Coupon, currency: string) {
-  if (removed) return 'Removed';
-  if (typeof percent === 'number') return `${percent}% off`;
-  return typeof amount === 'number' ? `${money(amount, currency)} off` : 'Used';
+/** How the discount was set up, such as "10%" or "Rs 500". */
+function sizeOf({ percent, amount }: Coupon, currency: string) {
+  if (typeof percent === 'number') return `${percent}%`;
+  return typeof amount === 'number' ? money(amount, currency) : null;
+}
+
+function valueOf(coupon: Coupon, currency: string) {
+  if (coupon.removed) return 'Removed';
+  const size = sizeOf(coupon, currency);
+  if (coupon.target === 'SHIPPING_LINE') {
+    return size && size !== '100%' ? `${size} off delivery` : 'Free delivery';
+  }
+  // An amount can be per item, so what it took off in all says more.
+  if (coupon.took) {
+    const took = `${money(coupon.took, currency)} off`;
+    return typeof coupon.percent === 'number' ? `${took} (${size})` : took;
+  }
+  return size ? `${size} off` : 'Used';
+}
+
+/** Says what is wrong while a coupon for paying in advance is used and nobody has paid. */
+function AdvanceHint({ context: { order } }: { context: OrderContext }) {
+  // Where the customer seems to have paid in advance, that is settled first.
+  if (!order.advanceCoupon || order.codFix?.paidAhead) return null;
+  return (
+    <Line tone="muted">
+      {`${order.advanceCoupon.name} is for paying in advance, and nothing is paid yet. Ask for the advance, or remove the coupon if the customer pays on delivery.`}
+    </Line>
+  );
 }
 
 function CouponAction({ context, coupon }: Props) {
@@ -30,23 +55,14 @@ function CouponAction({ context, coupon }: Props) {
       />
     );
   }
-  // Where the customer seems to have paid in advance, that is settled first.
   if (!coupon.took || order.codFix?.paidAhead) return null;
   return (
-    <>
-      {order.advanceCoupon?.name === coupon.name ? (
-        <Line tone="muted">
-          This coupon is for paying in advance, and nothing is paid yet. Ask for the advance, or
-          remove the coupon if the customer pays on delivery.
-        </Line>
-      ) : null}
-      <ChangeButton
-        label={`Remove coupon ${coupon.name}`}
-        variant="quiet"
-        context={context}
-        change={removeCoupon(order, coupon, currency)}
-      />
-    </>
+    <ChangeButton
+      label={`Remove coupon ${coupon.name}`}
+      variant="quiet"
+      context={context}
+      change={removeCoupon(order, coupon, currency)}
+    />
   );
 }
 
@@ -70,6 +86,7 @@ export function Discounts({ context }: { context: OrderContext }) {
       {isPriceOurs ? (
         <Line tone="muted">{`Shopify still shows ${money(shopifyTotal, currency)}.`}</Line>
       ) : null}
+      <AdvanceHint context={context} />
       {discounts.filter(isCode).map((coupon) => (
         <CouponAction key={coupon.name} context={context} coupon={coupon} />
       ))}

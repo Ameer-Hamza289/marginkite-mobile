@@ -81,7 +81,10 @@ export function collectedText(detail: OrderDetail, left: number, currency: strin
   if (Math.abs(collects - left) <= 1) {
     return `${unpaid}, and the ${courier} parcel already collects that.`;
   }
-  return `${unpaid} unpaid, but the ${courier} parcel keeps collecting ${money(collects, currency)} until you rebook it.`;
+  const keeps = `${unpaid} unpaid, but the ${courier} parcel keeps collecting ${money(collects, currency)}`;
+  // Once it is picked up it cannot be booked again.
+  if (detail.px?.group === 'unbooked') return `${keeps} until you rebook it.`;
+  return `${keeps}. If it is picked up, only ${courier} can change that.`;
 }
 
 type WrongCod = { courierName: string; parcel: number } | null | undefined;

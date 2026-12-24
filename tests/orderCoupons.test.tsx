@@ -37,7 +37,7 @@ describe('a coupon', () => {
     const asked = answerQuestions(true);
     const removed = removal();
     await open('/order/1042', withCoupon, removed.handler);
-    expect(await screen.findByLabelText('Coupon ADVANCE10: 10% off')).toBeOnTheScreen();
+    expect(await screen.findByLabelText('Coupon ADVANCE10: Rs 500 off (10%)')).toBeOnTheScreen();
 
     await press(remove);
 
@@ -83,7 +83,7 @@ describe('a coupon', () => {
     const order = { ...wrongCod.order, discounts: [coupon] };
     await open('/order/1042', { ...wrongCod, order, codFix, advanceCoupon });
 
-    expect(await screen.findByLabelText('Coupon ADVANCE10: 10% off')).toBeOnTheScreen();
+    expect(await screen.findByLabelText('Coupon ADVANCE10: Rs 500 off (10%)')).toBeOnTheScreen();
     expect(screen.queryByRole('button', { name: remove })).not.toBeOnTheScreen();
     expect(screen.queryByText(/nothing is paid/)).not.toBeOnTheScreen();
   });
@@ -121,6 +121,44 @@ describe('a coupon', () => {
     expect(asked[0]).toMatch(/keeps collecting Rs 4,500 until you rebook/);
   });
 
+  it('does not promise a rebooking once the parcel is on its way', async () => {
+    const asked = answerQuestions(false);
+    const px = { status: 'In transit', group: 'transit', amount: 4500 };
+    await open('/order/1042', { ...wrongCod, codFix: null, px, order: withCoupon.order });
+
+    await press(remove);
+
+    expect(await button(remove)).toBeEnabled();
+    expect(asked[0]).toMatch(/keeps collecting Rs 4,500\. If it is picked up, only PostEx/);
+  });
+
+  it('counts an advance that only MarginKite keeps the way the server does', async () => {
+    const asked = answerQuestions(false);
+    const kept = {
+      shopifyOutstanding: 4500,
+      taggedAdvance: 1000,
+      outstanding: 3500,
+      advance: 1000,
+    };
+    await open('/order/1042', { ...withCoupon, order: { ...withCoupon.order, ...kept } });
+
+    await press(remove);
+
+    expect(await button(remove)).toBeEnabled();
+    expect(asked[0]).toMatch(/Rs 4,000 will be left to collect/);
+  });
+
+  it.each([
+    [{ percent: 100, took: 0, target: 'SHIPPING_LINE' }, 'Free delivery'],
+    [{ percent: 50, took: 0, target: 'SHIPPING_LINE' }, '50% off delivery'],
+    [{ percent: null, amount: 100, took: 300 }, 'Rs 300 off'],
+    [{ percent: null, amount: null, took: 0 }, 'Used'],
+  ])('%j reads as "%s"', async (parts, says) => {
+    const discounts = [{ ...coupon, ...parts }];
+    await open('/order/1042', { ...withCoupon, order: { ...withCoupon.order, discounts } });
+    expect(await screen.findByLabelText(`Coupon ADVANCE10: ${says}`)).toBeOnTheScreen();
+  });
+
   it('is not removed twice when someone else just did it', async () => {
     answerQuestions(true);
     const removed = removal();
@@ -145,7 +183,7 @@ describe('a coupon', () => {
       ...detail,
       order: { ...withCoupon.order, ...order },
     });
-    expect(await screen.findByLabelText(/ADVANCE10: 10% off/)).toBeOnTheScreen();
+    expect(await screen.findByLabelText(/(Coupon|Discount) ADVANCE10: /)).toBeOnTheScreen();
     expect(screen.queryByRole('button', { name: remove })).not.toBeOnTheScreen();
   });
 });

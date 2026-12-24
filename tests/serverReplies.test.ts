@@ -26,7 +26,7 @@ const readers: Record<string, Reader> = {
   order: { reads: /\border\b/, schema: detailReply },
   service: { reads: /^service$/, schema: actions.serviceReply },
   cities: { reads: /^cities$/, schema: citiesReply },
-  confirm: { reads: /^(confirm|unconfirm|address ok)$/, schema: actions.done },
+  confirm: { reads: /^(confirm|unconfirm|address ok|cancel parcel)$/, schema: actions.done },
   address: { reads: /^address$/, schema: actions.addressReply },
   amounts: { reads: /^(advance|remove coupon|put coupon back)/, schema: actions.amountsReply },
   book: { reads: /^book$/, schema: actions.bookReply },

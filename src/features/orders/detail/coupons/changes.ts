@@ -15,10 +15,19 @@ const couponFacts: Facts = {
       .join('\n'),
 };
 
+/** What is left to collect once `more` is added to the order, worked out the way the server does. */
+function leftToCollect({ outstanding, ...order }: OrderDetail['order'], more: number) {
+  const { shopifyOutstanding, taggedAdvance, discounts } = order;
+  if (typeof shopifyOutstanding !== 'number') return Math.max(0, outstanding + more);
+  const removed = (discounts ?? []).filter((coupon) => coupon.removed);
+  const alreadyAdded = removed.reduce((sum, { took }) => sum + (took ?? 0), 0);
+  return Math.max(0, shopifyOutstanding + alreadyAdded + more - (taggedAdvance ?? 0));
+}
+
 /** What the customer pays instead, once `more` is added to the order. */
 function newPrice({ order, ...detail }: OrderDetail, more: number, currency: string) {
   const total = `${money(order.total + more, currency)} instead of ${money(order.total, currency)}`;
-  const left = Math.max(0, order.outstanding + more);
+  const left = leftToCollect(order, more);
   return `The customer pays ${total}. ${collectedText({ order, ...detail }, left, currency)}`;
 }
 
