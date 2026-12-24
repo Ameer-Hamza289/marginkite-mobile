@@ -44,11 +44,10 @@ appId: com.marginkite.app
     visible: Book now
     timeout: 180000
 - takeScreenshot: ${SCHEME}-book-question
-- runFlow:
-    file: shared/agree.yaml
-    env:
-      YES: Book now
-      NO: Cancel
+- tapOn:
+    id: question-yes
+    # A press right after the question opens is ignored on purpose.
+    retryTapIfNoChange: true
 - extendedWaitUntil:
     visible: 'Booked with PostEx: PX-1042, collecting Rs 4,500\.'
     timeout: 180000
@@ -76,11 +75,10 @@ appId: com.marginkite.app
     visible: Keep order
     timeout: 180000
 - takeScreenshot: ${SCHEME}-cancel-question
-- runFlow:
-    file: shared/agree.yaml
-    env:
-      YES: Cancel order
-      NO: Keep order
+- tapOn:
+    id: question-yes
+    # A press right after the question opens is ignored on purpose.
+    retryTapIfNoChange: true
 - extendedWaitUntil:
     visible: PostEx PX-1042 cancelled\. Shopify order cancelled\.
     timeout: 180000

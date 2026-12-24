@@ -1,5 +1,3 @@
-import { Alert } from 'react-native';
-
 import { fireEvent, screen, waitFor } from './support/app';
 import { action, answerQuestions, newOrder, open, press, store } from './support/orderActions';
 
@@ -79,15 +77,15 @@ describe('cancelling an order', () => {
   });
 
   it('does not offer "Cancel" as the way to keep the order', async () => {
-    const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
-    alert.mockClear();
+    jest.restoreAllMocks();
     await open('/order/1042/cancel', newOrder);
 
     await press('Cancel #1042');
 
-    await waitFor(() => expect(alert).toHaveBeenCalled());
-    const buttons = alert.mock.calls[0]?.[2]?.map(({ text }) => text);
-    expect(buttons).toEqual(['Keep order', 'Cancel order']);
+    expect(await screen.findByRole('button', { name: 'Keep order' })).toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: 'Cancel order' })).toBeOnTheScreen();
+    expect(screen.queryByRole('button', { name: 'Cancel' })).toBeNull();
+    await press('Keep order');
   });
 
   it('says that money already paid is not sent back', async () => {

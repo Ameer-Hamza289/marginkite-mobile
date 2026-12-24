@@ -1,5 +1,6 @@
 import { HttpResponse, type JsonBodyType } from 'msw';
-import { Alert } from 'react-native';
+
+import { questions } from '@/shared/ui';
 
 import { fireEvent, openApp, screen, waitFor } from './app';
 import { savedItems } from './secureStore';
@@ -81,9 +82,9 @@ export async function press(name: string | RegExp) {
 /** Answers every question the app asks, and keeps what was asked. */
 export function answerQuestions(yes: boolean) {
   const asked: string[] = [];
-  jest.spyOn(Alert, 'alert').mockImplementation((title, message, buttons) => {
-    asked.push(`${title}\n${message ?? ''}`);
-    buttons?.[yes ? 1 : 0]?.onPress?.();
+  jest.spyOn(questions, 'ask').mockImplementation(async ({ title, text }) => {
+    asked.push(`${title}\n${text}`);
+    return yes;
   });
   return asked;
 }

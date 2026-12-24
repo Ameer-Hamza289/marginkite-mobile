@@ -7,12 +7,12 @@ import {
 
 import { useToken } from '@/features/auth';
 import { ApiError } from '@/shared/api';
+import { questions } from '@/shared/ui';
 
 import type { OrderContext } from '../OrderView';
 import type { OrderDetail } from '../schemas';
 import { orderKey, useReadOrder } from '../useOrder';
 import { orderActionsApi } from './api';
-import { approve } from './approve';
 import type { Change } from './changes';
 import { notDone, type Outcome, outcomeOfFailure } from './outcome';
 import { useLastOutcome, useReportOutcome } from './useOutcome';
@@ -36,7 +36,7 @@ async function isApproved(change: Change, token: string, last: Outcome | null) {
   const toCheck = stillToCheck(last, change);
   if (!alwaysAsk && !alsoSay && !toCheck) return true;
   const text = [toCheck, question.text, alsoSay].filter(Boolean).join('\n\n');
-  return approve({ ...question, text });
+  return questions.ask({ ...question, text });
 }
 
 /** Reads the order again; an outcome means it is not safe to go on. */

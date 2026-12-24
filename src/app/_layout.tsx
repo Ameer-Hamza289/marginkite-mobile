@@ -4,7 +4,7 @@ import { Platform, StyleSheet, View } from 'react-native';
 
 import { SessionProvider, useSession } from '@/features/auth';
 import { useColors } from '@/shared/theme';
-import { LoadingState } from '@/shared/ui';
+import { LoadingState, QuestionSheet } from '@/shared/ui';
 
 /**
  * A light clock on the login screen's dark colour. An iPhone takes this from the route and ignores the
@@ -51,6 +51,7 @@ export default function RootLayout() {
     <SessionProvider>
       <StatusBar style="auto" />
       <Navigator />
+      <QuestionSheet />
     </SessionProvider>
   );
 }
