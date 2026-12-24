@@ -3,6 +3,7 @@ import { Pressable, StyleSheet } from 'react-native';
 import { radius, spacing, touchTarget, useColors } from '@/shared/theme';
 
 import { Text } from './Text';
+import { usePressFeedback } from './usePressFeedback';
 
 type Props = { label: string; count: number; selected: boolean; onPress: () => void };
 
@@ -10,6 +11,10 @@ type Props = { label: string; count: number; selected: boolean; onPress: () => v
 export function Chip({ label, count, selected, onPress }: Props) {
   const colors = useColors();
   const fill = selected ? colors.brand : colors.surface;
+  const { android_ripple, pressedStyle } = usePressFeedback(
+    0.7,
+    colors[selected ? 'onBrand' : 'text'],
+  );
 
   return (
     <Pressable
@@ -17,10 +22,11 @@ export function Chip({ label, count, selected, onPress }: Props) {
       accessibilityLabel={`${label}: ${count}`}
       accessibilityState={{ selected }}
       onPress={onPress}
+      android_ripple={android_ripple}
       style={({ pressed }) => [
         styles.chip,
         { backgroundColor: fill, borderColor: selected ? fill : colors.border },
-        pressed && styles.pressed,
+        pressedStyle(pressed),
       ]}
     >
       <Text size="label" color={selected ? 'onBrand' : 'text'} strong>
@@ -43,6 +49,6 @@ const styles = StyleSheet.create({
     paddingVertical: spacing.sm,
     borderRadius: radius.round,
     borderWidth: 1,
+    overflow: 'hidden',
   },
-  pressed: { opacity: 0.7 },
 });

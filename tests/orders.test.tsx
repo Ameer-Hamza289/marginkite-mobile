@@ -80,6 +80,18 @@ describe('orders', () => {
     expect(await screen.findByText(/^#1041 /)).toBeOnTheScreen();
   });
 
+  it('empties the search in one press, which brings the orders back', async () => {
+    await openOrders();
+    await screen.findByText(/^#1042 /);
+
+    await search('0321 7654321');
+    expect(await screen.findByText(/No order here matches/)).toBeOnTheScreen();
+    await fireEvent.press(screen.getByRole('button', { name: 'Clear search' }));
+
+    expect(await screen.findByText(/^#1042 /)).toBeOnTheScreen();
+    expect(screen.getByLabelText('Search orders')).toHaveProp('value', '');
+  });
+
   it('says when a stage has no orders', async () => {
     await openOrders('/orders?stage=returned');
 
