@@ -60,6 +60,15 @@ export function problemsOf(fields: Fields, isNew: boolean): Problems {
   );
 }
 
+/** What to send of an edited supply. The rest is left out, as someone else may have changed it since. */
+export function changedDetails(before: Fields, now: Fields): Partial<SupplyDetails> {
+  const old = detailsOf(before);
+  const entries = Object.entries(detailsOf(now));
+  return Object.fromEntries(
+    entries.filter(([name, value]) => value !== old[name as keyof SupplyDetails]),
+  );
+}
+
 /** What to send, once nothing is wrong. */
 export const detailsOf = (fields: Fields): SupplyDetails => ({
   name: fields.name.trim(),

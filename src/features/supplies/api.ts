@@ -85,7 +85,7 @@ export const addSupply = (
 export const restock = (token: string, id: string, body: Restock, requestId: string) =>
   request(`${pathOf(id)}/restock`, { schema: changed, token, body, headers: once(requestId) });
 
-export const saveSupply = (token: string, id: string, body: SupplyDetails) =>
+export const saveSupply = (token: string, id: string, body: Partial<SupplyDetails>) =>
   request(pathOf(id), { schema: changed, method: 'PUT', token, body });
 
 /** The count becomes this number, so sending it twice changes nothing more. */

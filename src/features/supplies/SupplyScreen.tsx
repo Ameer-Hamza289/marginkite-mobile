@@ -64,7 +64,7 @@ function History({ moves, currency, timezone }: HistoryProps) {
 }
 type HistoryProps = { moves: Move[]; currency: string; timezone: string };
 
-function Actions({ supply, storeId, isOffline }: ActionsProps) {
+function Actions({ supply, storeId, isOutdated }: ActionsProps) {
   const { id, name } = supply;
   const router = useRouter();
   const removal = useStoreChange({
@@ -96,22 +96,22 @@ function Actions({ supply, storeId, isOffline }: ActionsProps) {
         label="Remove"
         variant="quiet"
         loading={removal.isPending}
-        disabled={isOffline}
+        disabled={isOutdated}
         onPress={() => void remove()}
       />
     </>
   );
 }
-type ActionsProps = { supply: Supply; storeId: string; isOffline: boolean };
+type ActionsProps = { supply: Supply; storeId: string; isOutdated: boolean };
 
 /** One supply: how many are left, what can be done, and what happened to the count. */
 export function SupplyScreen() {
   return (
     <SupplyPage title="Supply">
-      {(supply, { data, store, isOffline }) => (
+      {(supply, { data, store, isOutdated }) => (
         <>
           <InStock supply={supply} currency={store.currency} />
-          <Actions supply={supply} storeId={store.id} isOffline={isOffline} />
+          <Actions supply={supply} storeId={store.id} isOutdated={isOutdated} />
           <History moves={data.moves} currency={store.currency} timezone={store.timezone} />
         </>
       )}

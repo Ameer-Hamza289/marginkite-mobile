@@ -260,14 +260,7 @@ describe('the form', () => {
     await press('Save');
 
     expect(await screen.findByText(taken)).toBeOnTheScreen();
-    expect(held.sent[0]?.body).toEqual({
-      name: 'Gift box',
-      usePer: 'parcel',
-      qtyPer: 1,
-      matchSkus: '',
-      unitCost: 3.5,
-      lowAt: 50,
-      backOnReturn: false,
-    });
+    // What was not edited is left out: someone else may have changed it.
+    expect(held.sent[0]?.body).toEqual({ name: 'Gift box' });
   });
 });

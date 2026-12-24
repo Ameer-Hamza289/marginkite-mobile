@@ -96,7 +96,7 @@ function RestockForm({ supply, page }: FormProps) {
       <Button
         label="Add stock"
         loading={saving.isPending}
-        disabled={page.isOffline}
+        disabled={page.isOutdated}
         onPress={submit}
       />
     </Card>
@@ -135,7 +135,7 @@ function CountForm({ supply, page }: FormProps) {
       />
       <NoteField value={typed.note} onChange={(note) => setTyped({ ...typed, note })} />
       <ErrorText message={problem} />
-      <Button label="Save count" loading={isPending} disabled={page.isOffline} onPress={submit} />
+      <Button label="Save count" loading={isPending} disabled={page.isOutdated} onPress={submit} />
     </Card>
   );
 }

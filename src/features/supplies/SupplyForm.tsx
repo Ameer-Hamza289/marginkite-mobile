@@ -4,16 +4,16 @@ import { useState } from 'react';
 import { StorePage, useStoreChange } from '@/features/business';
 import { Button, Card, ChoiceList, ErrorText, SwitchRow, Text, TextField } from '@/shared/ui';
 
-import {
-  aboutSupply,
-  addSupply,
-  readSupplies,
-  saveSupply,
-  type Supply,
-  type SupplyDetails,
-} from './api';
+import { aboutSupply, addSupply, readSupplies, saveSupply, type Supply } from './api';
 import { amountIn } from '@/shared/format';
-import { detailsOf, type Fields, fieldsOf, type Problems, problemsOf } from './fields';
+import {
+  changedDetails,
+  detailsOf,
+  type Fields,
+  fieldsOf,
+  type Problems,
+  problemsOf,
+} from './fields';
 import { SupplyPage, supplyRoute } from './SupplyPage';
 import { useRequestId } from './useRequestId';
 
@@ -22,13 +22,12 @@ const uses = [
   { id: 'item', name: 'Per item in the parcel' },
 ] as const;
 
-type Details = SupplyDetails & { onHand?: number };
-
-function useSave(storeId: string, supply?: Supply) {
+/** What to do with the form: add the supply, or change what was edited of it. */
+function useSave(storeId: string, before: Fields, supply?: Supply) {
   const requestId = useRequestId();
-  const change = (token: string, { onHand = 0, ...details }: Details) => {
-    if (supply) return saveSupply(token, supply.id, details);
-    const added = { ...details, onHand };
+  const change = (token: string, now: Fields) => {
+    if (supply) return saveSupply(token, supply.id, changedDetails(before, now));
+    const added = { ...detailsOf(now), onHand: amountIn(now.onHand) ?? 0 };
     return addSupply(token, added, requestId(added));
   };
   return useStoreChange({
@@ -107,12 +106,13 @@ function HowItIsUsed(card: CardProps) {
   );
 }
 
-type FormProps = { storeId: string; isOffline: boolean; supply?: Supply };
+type FormProps = { storeId: string; isOutdated: boolean; supply?: Supply };
 
-function SupplyForm({ storeId, isOffline, supply }: FormProps) {
-  const [fields, setFields] = useState(() => fieldsOf(supply));
+function SupplyForm({ storeId, isOutdated, supply }: FormProps) {
+  const [before] = useState(() => fieldsOf(supply));
+  const [fields, setFields] = useState(before);
   const [problems, setProblems] = useState<Problems>({});
-  const { run, isPending, problem } = useSave(storeId, supply);
+  const { run, isPending, problem } = useSave(storeId, before, supply);
 
   const card = {
     fields,
@@ -126,7 +126,7 @@ function SupplyForm({ storeId, isOffline, supply }: FormProps) {
     const found = problemsOf(fields, !supply);
     setProblems(found);
     if (Object.keys(found).length) return;
-    run({ ...detailsOf(fields), onHand: amountIn(fields.onHand) });
+    run(fields);
   };
   const isIncomplete = Object.keys(problems).length > 0;
   return (
@@ -137,7 +137,7 @@ function SupplyForm({ storeId, isOffline, supply }: FormProps) {
       <Button
         label={supply ? 'Save' : 'Add supply'}
         loading={isPending}
-        disabled={isOffline}
+        disabled={isOutdated}
         onPress={submit}
       />
     </>
@@ -147,7 +147,7 @@ function SupplyForm({ storeId, isOffline, supply }: FormProps) {
 export function NewSupplyScreen() {
   return (
     <StorePage title="Add supply" parent="/supplies" read={readSupplies}>
-      {({ store, isOffline }) => <SupplyForm storeId={store.id} isOffline={isOffline} />}
+      {({ store, isOutdated }) => <SupplyForm storeId={store.id} isOutdated={isOutdated} />}
     </StorePage>
   );
 }
@@ -155,8 +155,8 @@ export function NewSupplyScreen() {
 export function EditSupplyScreen() {
   return (
     <SupplyPage title="Edit supply" isForm>
-      {(supply, { store, isOffline }) => (
-        <SupplyForm storeId={store.id} isOffline={isOffline} supply={supply} />
+      {(supply, { store, isOutdated }) => (
+        <SupplyForm storeId={store.id} isOutdated={isOutdated} supply={supply} />
       )}
     </SupplyPage>
   );
