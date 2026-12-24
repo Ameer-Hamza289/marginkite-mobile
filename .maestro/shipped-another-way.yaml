@@ -1,0 +1,49 @@
+# An order sent with a courier MarginKite does not book: Shopify gets the number on its label.
+appId: com.marginkite.app
+---
+- runFlow: shared/log-in.yaml
+- tapOn:
+    id: tab-orders
+- scrollUntilVisible:
+    element: '.*#1039.*'
+    timeout: 180000
+- tapOn: '.*#1039.*'
+- extendedWaitUntil:
+    visible: To confirm · placed.*
+    timeout: 180000
+# The end of the page first, so the button is clear of the bar at the bottom.
+- scrollUntilVisible:
+    element: Cancel order
+    timeout: 180000
+- scrollUntilVisible:
+    element: Shipped another way
+    timeout: 180000
+- takeScreenshot: ${SCHEME}-not-booked
+- tapOn: Shipped another way
+- extendedWaitUntil:
+    visible:
+      id: tracking-number
+    timeout: 180000
+- tapOn:
+    id: tracking-number
+- inputText: LE-1039
+- takeScreenshot: ${SCHEME}-tracking-number
+- scrollUntilVisible:
+    element:
+      text: Mark fulfilled
+      enabled: true
+    timeout: 180000
+- tapOn:
+    text: Mark fulfilled
+    enabled: true
+- extendedWaitUntil:
+    visible: "Mark #1039 fulfilled\\?"
+    timeout: 180000
+- takeScreenshot: ${SCHEME}-tracking-number-question
+- tapOn:
+    id: question-yes
+    # A press right after the question opens is ignored on purpose.
+    retryTapIfNoChange: true
+- extendedWaitUntil:
+    visible: '#1039 is marked fulfilled in Shopify with LE-1039.'
+    timeout: 180000

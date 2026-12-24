@@ -77,7 +77,9 @@ export function orderActionsApi(token: string, id: string) {
     advance: (advance: Advance) => change('advance', advanceReply, advance, onceOnly()),
     rebook: () => change('rebook', rebookReply, {}, onceOnly()),
     book: (booking: Booking) => change('book', bookReply, booking, onceOnly()),
-    fulfill: () => change('fulfill', fulfillReply, {}, onceOnly()),
+    /** Without a number the server uses the one of the parcel it knows. */
+    fulfill: (tracking?: string) =>
+      change('fulfill', fulfillReply, tracking ? { tracking } : {}, onceOnly()),
     // `cancelPostex` is the server's name for cancelling the parcels, whichever courier has them.
     // It cancels nothing unless all of `parcels` can be.
     cancel: (cancellation: Cancellation, parcels: string[]) =>

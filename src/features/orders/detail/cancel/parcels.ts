@@ -8,7 +8,7 @@ const ended = new Set(['delivered', 'returned', 'cancelled']);
 
 const courierOf = ({ courierName }: OrderDetail) => courierName || 'the courier';
 
-function named(detail: OrderDetail, id: string | null | undefined): string {
+export function courierNamed(detail: OrderDetail, id: string | null | undefined): string {
   if (!id || !detail.couriers) return courierOf(detail);
   // One that is not connected any more has no name here.
   return detail.couriers.find((courier) => courier.id === id)?.name ?? 'the courier';
@@ -19,18 +19,20 @@ export function parcelsToCancel(detail: OrderDetail): Parcel[] {
   const { toCancel, pxAll } = detail;
   const parcels = toCancel ?? (pxAll ?? []).filter(({ group }) => !ended.has(group ?? ''));
   return parcels.flatMap(({ tracking, courier }) =>
-    tracking ? [{ tracking, courier: named(detail, courier) }] : [],
+    tracking ? [{ tracking, courier: courierNamed(detail, courier) }] : [],
   );
 }
 
-/** How many parcels the order has or had, without the cancelled ones. */
-export function countParcels({ pxAll, toCancel }: OrderDetail): number {
+/** The parcels the order has or had, without the cancelled ones. */
+export function parcelsThatCount({ pxAll, toCancel }: OrderDetail) {
   const listed = pxAll ?? [];
-  const unlisted = (toCancel ?? []).filter(
-    (parcel) => !listed.some(({ tracking }) => tracking === parcel.tracking),
-  );
-  return listed.filter(({ group }) => group !== 'cancelled').length + unlisted.length;
+  const unlisted = (toCancel ?? [])
+    .filter((parcel) => !listed.some(({ tracking }) => tracking === parcel.tracking))
+    .map(({ tracking, courier }) => ({ tracking, courier, status: null }));
+  return [...listed.filter(({ group }) => group !== 'cancelled'), ...unlisted];
 }
+
+export const countParcels = (detail: OrderDetail) => parcelsThatCount(detail).length;
 
 /**
  * The parcels that should not all be on their way: every one of an order that has several, as only the
