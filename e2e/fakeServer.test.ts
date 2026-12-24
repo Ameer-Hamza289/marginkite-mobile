@@ -116,6 +116,19 @@ describe('the fake server of the device tests', () => {
     expect(order('1039')).toMatchObject({ stage: 'fulfilled', booked: false });
   });
 
+  it('takes a coupon off once, and puts it back', () => {
+    const { call, order } = loggedIn();
+    const change = (body: Call['body']) =>
+      call('POST', '/api/ops/orders/1039/remove-coupon', body).status;
+
+    expect(change({ code: 'OTHER' })).toBe(400);
+    expect(change({ code: 'ADVANCE10' })).toBe(200);
+    expect(order('1039').order).toMatchObject({ total: 3000, outstanding: 3000 });
+    expect(change({ code: 'ADVANCE10' })).toBe(400);
+    expect(change({ code: 'ADVANCE10', undo: true })).toBe(200);
+    expect(order('1039').order).toMatchObject({ total: 2700, outstanding: 2700 });
+  });
+
   it('starts again with the same orders at every login', () => {
     const { call } = loggedIn();
     call('POST', '/api/ops/orders/1042/confirm', { on: true });

@@ -5,6 +5,7 @@ import {
   type FakeOrder,
   freshOrders,
   shippedAnotherWay,
+  switchCoupon,
   withoutParcel,
 } from './orders.ts';
 
@@ -130,6 +131,16 @@ const actions: Record<string, Action> = {
       answer: ok({ tracking, courierName: 'PostEx', fulfilled: true, fulfillError: null }),
       becomes: booked(order, tracking),
     };
+  },
+  'remove-coupon': (order, { code, undo }) => {
+    const coupon = order.order.discounts?.find(({ name }) => name === code);
+    const isRemoved = Boolean(coupon?.removed);
+    if (!coupon || isRemoved !== Boolean(undo)) {
+      return { answer: refused(400, 'The app named the wrong coupon.') };
+    }
+    const becomes = switchCoupon(order, !undo);
+    const { total, outstanding } = becomes.order;
+    return { answer: ok({ total, outstanding, codFix: null }), becomes };
   },
   fulfill: (order, { tracking }) =>
     tracking && !order.fulfilled
