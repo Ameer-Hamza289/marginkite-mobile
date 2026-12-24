@@ -1,3 +1,4 @@
+import { Keyboard } from 'react-native';
 import { HttpResponse, type JsonBodyType } from 'msw';
 
 import { type Question, questions } from '@/shared/ui';
@@ -164,6 +165,16 @@ describe('filling in a new order', () => {
     await type('Amount', '500');
 
     expect(screen.getByLabelText('Total: Rs 1,000')).toBeOnTheScreen();
+  });
+
+  it('closes the keyboard, so that the page stays where it says what is missing', async () => {
+    const dismiss = jest.spyOn(Keyboard, 'dismiss');
+    shop();
+    await open();
+
+    await press('Create and book');
+
+    expect(dismiss).toHaveBeenCalled();
   });
 
   it('says what is missing, and sends and asks nothing', async () => {

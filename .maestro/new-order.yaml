@@ -36,14 +36,6 @@ appId: com.marginkite.app
 - inputText: Sana Iqbal
 - scrollUntilVisible:
     element:
-      id: new-order-phone
-    centerElement: true
-    timeout: 180000
-- tapOn:
-    id: new-order-phone
-- inputText: 03001234567
-- scrollUntilVisible:
-    element:
       id: new-order-address
     centerElement: true
     timeout: 180000
@@ -58,10 +50,35 @@ appId: com.marginkite.app
 - tapOn:
     id: new-order-city
 - inputText: lahore
+# The server is asked first. Scrolling before it answers goes past the place where the answer shows.
+- extendedWaitUntil:
+    visible: PostEx delivers to Lahore
+    timeout: 20000
+    optional: true
 - scrollUntilVisible:
     element: PostEx delivers to Lahore
     timeout: 180000
 - takeScreenshot: ${SCHEME}-new-order-customer
+# Without a phone number it is refused, and the page stays where it says so.
+- scrollUntilVisible:
+    element: Create and book
+    centerElement: true
+    timeout: 180000
+- tapOn: Create and book
+- extendedWaitUntil:
+    visible: Not created yet.*
+    timeout: 180000
+- takeScreenshot: ${SCHEME}-new-order-refused
+- scrollUntilVisible:
+    element:
+      id: new-order-phone
+    direction: UP
+    centerElement: true
+    timeout: 180000
+- tapOn:
+    id: new-order-phone
+# In quotes: as a number it would lose its first zero.
+- inputText: '03001234567'
 - scrollUntilVisible:
     element: EID10 · 10% off
     centerElement: true

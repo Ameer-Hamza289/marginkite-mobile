@@ -1,5 +1,6 @@
 import { useNavigation, useRouter } from 'expo-router';
 import { useMemo, useState } from 'react';
+import { Keyboard } from 'react-native';
 
 import { money } from '@/shared/format';
 import { Button, ErrorText } from '@/shared/ui';
@@ -86,6 +87,8 @@ export function CreateForm(props: Props) {
   const { read, problems, attempts, attempt } = useReading(readNewOrder(fields, known));
 
   const create = () => {
+    // Android scrolls back to the field being typed in, away from what is said at the button.
+    Keyboard.dismiss();
     attempt();
     if (!('order' in read)) return;
     const { order, totals, collects } = read;
