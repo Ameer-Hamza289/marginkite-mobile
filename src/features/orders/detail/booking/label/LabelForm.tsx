@@ -1,5 +1,4 @@
 import { useState } from 'react';
-import { Keyboard } from 'react-native';
 
 import { money } from '@/shared/format';
 import { Button, ErrorText, FigureRow } from '@/shared/ui';
@@ -25,7 +24,6 @@ export function LabelForm(props: FormProps) {
   const problem = summaryOf(form.problems, 'No prices yet') ?? form.error?.message;
 
   const seePrices = () => {
-    Keyboard.dismiss();
     setAttempts(attempts + 1);
     form.seePrices();
   };
