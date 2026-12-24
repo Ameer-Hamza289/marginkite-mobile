@@ -18,4 +18,10 @@ describe('TextField', () => {
     expect(screen.getByText('Enter a phone number')).toBeOnTheScreen();
     expect(screen.getByLabelText('Phone')).toHaveProp('accessibilityHint', 'Enter a phone number');
   });
+
+  it('leaves scrolling to the page, also when a long text fills the screen', async () => {
+    await render(<TextField label="Message" value="Hello" multiline />);
+
+    expect(screen.getByLabelText('Message')).toHaveProp('scrollEnabled', false);
+  });
 });
