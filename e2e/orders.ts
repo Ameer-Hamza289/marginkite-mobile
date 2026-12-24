@@ -3,7 +3,6 @@ import type { OrderDetail } from '@/features/orders/detail/schemas';
 /** An order as the fake server keeps it; the list and the order's own page are both made from it. */
 export type FakeOrder = OrderDetail & {
   id: string;
-  followup: object | null;
   /** The courier does not answer the first time it is asked for a parcel. */
   losesBooking?: boolean;
 };
@@ -137,6 +136,28 @@ function bookedTwice(order: FakeOrder): FakeOrder {
   };
 }
 
+/** Booked days ago, and no rider has come for it. */
+function notPickedUp(order: FakeOrder): FakeOrder {
+  return {
+    ...order,
+    followup: {
+      kind: 'pickup',
+      title: 'Not picked up',
+      since: hoursAgo(74),
+      idleHours: 74,
+      latest: 'Booked',
+      sent: [],
+      due: true,
+    },
+  };
+}
+
+/** The courier was asked about it just now. */
+export function followedUp(order: FakeOrder): FakeOrder {
+  const sent = [{ at: new Date().toISOString() }];
+  return { ...order, followup: order.followup && { ...order.followup, sent, due: false } };
+}
+
 /** One of the two parcels of an order is cancelled. */
 export function withoutParcel(order: FakeOrder, gone: unknown): FakeOrder {
   return {
@@ -170,7 +191,6 @@ function notDelivered(order: FakeOrder): FakeOrder {
     ...order,
     px: { status: 'Delivery Under Review', group: 'transit', amount: order.order.outstanding },
     flags: [{ tone: 'warn', text: 'Delivery failed: Customer not answering' }],
-    followup: {},
     trackingInfo: {
       history: [
         { message: 'Booked', at: hoursAgo(50) },
@@ -208,6 +228,8 @@ export function freshOrders(): FakeOrder[] {
     { ...confirmed(newOrder('1041', bilal, 'Leather Strap', 1200)), losesBooking: true },
     notDelivered(booked(confirmed(newOrder('1040', sana, 'Pearl Earrings', 2300)), 'PX-1040')),
     withCoupon(newOrder('1039', hina, 'Rose Bracelet', 2700), 'ADVANCE10', 300),
-    bookedTwice(booked(confirmed(newOrder('1038', bilal, 'Silver Ring', 2100)), 'PX-1038')),
+    notPickedUp(
+      bookedTwice(booked(confirmed(newOrder('1038', bilal, 'Silver Ring', 2100)), 'PX-1038')),
+    ),
   ];
 }

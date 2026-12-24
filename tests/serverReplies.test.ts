@@ -4,6 +4,8 @@ import { loginReply, meReply, okReply } from '@/features/auth/schemas';
 import { dashboardReply, taskCountsReply } from '@/features/home/schemas';
 import * as actions from '@/features/orders/detail/actions/api';
 import { citiesReply } from '@/features/orders/detail/booking/schemas';
+import { followUpReply } from '@/features/orders/detail/followup/useSendFollowUp';
+import { contactsReply } from '@/features/orders/detail/followup/contacts';
 import { detailReply } from '@/features/orders/detail/schemas';
 import { ordersReply, shopifyReply } from '@/features/orders/schemas';
 import { pickupReply } from '@/features/pickup/schemas';
@@ -27,8 +29,13 @@ const readers: Record<string, Reader> = {
   order: { reads: /\border\b/, schema: detailReply },
   service: { reads: /^service$/, schema: actions.serviceReply },
   pickup: { reads: /^pickup$/, schema: pickupReply },
+  followUp: { reads: /^follow up$/, schema: followUpReply },
+  contacts: { reads: /^service$/, schema: contactsReply },
   cities: { reads: /^cities$/, schema: citiesReply },
-  confirm: { reads: /^(confirm|unconfirm|address ok|cancel parcel)$/, schema: actions.done },
+  confirm: {
+    reads: /^(confirm|unconfirm|address ok|cancel parcel)$/,
+    schema: actions.done,
+  },
   address: { reads: /^address$/, schema: actions.addressReply },
   amounts: { reads: /^(advance|remove coupon|put coupon back)/, schema: actions.amountsReply },
   book: { reads: /^book$/, schema: actions.bookReply },

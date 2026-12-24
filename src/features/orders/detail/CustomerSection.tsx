@@ -16,14 +16,14 @@ function Contact({ phone, country }: { phone: string; country?: string | null })
         label="Call"
         icon="call-outline"
         variant="secondary"
-        onPress={() => openLink(callUrl(phone))}
+        onPress={() => void openLink(callUrl(phone))}
       />
       {whatsApp ? (
         <Button
           label="WhatsApp"
           icon="logo-whatsapp"
           variant="secondary"
-          onPress={() => openLink(whatsApp)}
+          onPress={() => void openLink(whatsApp)}
         />
       ) : null}
     </ButtonRow>

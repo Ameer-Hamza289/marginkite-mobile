@@ -1,0 +1,56 @@
+# Asking the courier about a parcel nothing happens with.
+appId: com.marginkite.app
+---
+- runFlow: shared/log-in.yaml
+- tapOn: Orders
+- scrollUntilVisible:
+    element: '.*#1038.*'
+    centerElement: true
+    timeout: 180000
+- tapOn: '.*#1038.*'
+- scrollUntilVisible:
+    element: Follow up
+    timeout: 180000
+- takeScreenshot: ${SCHEME}-not-picked-up
+- tapOn: Follow up
+- extendedWaitUntil:
+    visible: Message
+    timeout: 180000
+- takeScreenshot: ${SCHEME}-follow-up
+- scrollUntilVisible:
+    element:
+      text: Share message
+      enabled: true
+    timeout: 180000
+- tapOn: Share message
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      # The phone's menu says nothing to the app, so the question already waits behind it.
+      - extendedWaitUntil:
+          notVisible: Share message
+          timeout: 180000
+      - takeScreenshot: ${SCHEME}-follow-up-menu
+      - back
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - extendedWaitUntil:
+          visible: Copy
+          timeout: 180000
+      - takeScreenshot: ${SCHEME}-follow-up-menu
+      - tapOn: Copy
+- extendedWaitUntil:
+    visible: "Did you send it\\?"
+    timeout: 180000
+- takeScreenshot: ${SCHEME}-follow-up-question
+- tapOn:
+    id: question-yes
+    # A press right after the question opens is ignored on purpose.
+    retryTapIfNoChange: true
+- scrollUntilVisible:
+    element: You followed up .*
+    timeout: 180000
+- takeScreenshot: ${SCHEME}-followed-up

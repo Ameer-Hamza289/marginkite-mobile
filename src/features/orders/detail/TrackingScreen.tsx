@@ -42,7 +42,7 @@ function Scans(context: OrderContext) {
       <ScanList info={trackingInfo} timezone={timezone} />
       {/* The link comes from the server; only a web page may be opened. */}
       {trackUrl?.startsWith('https://') ? (
-        <Button label="Open courier page" onPress={() => openLink(trackUrl)} />
+        <Button label="Open courier page" onPress={() => void openLink(trackUrl)} />
       ) : null}
     </OrderScroll>
   );

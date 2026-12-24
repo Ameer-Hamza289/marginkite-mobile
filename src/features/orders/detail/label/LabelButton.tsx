@@ -24,7 +24,7 @@ export function LabelButton({ order }: { order: OrderDetail }) {
         icon="print-outline"
         variant="secondary"
         loading={isPending}
-        onPress={() => ('url' in label ? openLink(label.url) : run(label))}
+        onPress={() => ('url' in label ? void openLink(label.url) : run(label))}
       />
       <ErrorText message={messageOf(error)} />
     </>

@@ -4,6 +4,7 @@ import {
   cancelled,
   confirmed,
   type FakeOrder,
+  followedUp,
   freshOrders,
   shippedAnotherWay,
   switchCoupon,
@@ -218,13 +219,25 @@ export function createFakeServer() {
     return answer;
   }
 
+  function followUp(body: Call['body']): Answer {
+    const items = Array.isArray(body?.items) ? body.items : [];
+    const isAsked = ({ tracking }: FakeOrder) => items.some((item) => item.tracking === tracking);
+    if (!orders.some(isAsked)) return refused(400, 'The app named no parcel it was asked about.');
+    orders = orders.map((order) => (isAsked(order) ? followedUp(order) : order));
+    return ok({ ok: true, count: items.length });
+  }
+
   function read(path: string, query: URLSearchParams): Answer {
     const search = (query.get('q') ?? '').toLowerCase();
     if (path === '/api/me') return ok(me);
     if (path === '/api/dashboard') return ok(dashboard(query));
     if (path === '/api/ops/orders') return ok(listOf(orders));
     if (path === '/api/ops/service')
-      return ok({ autoBook: false, settings: { notifyCustomer: false } });
+      return ok({
+        autoBook: false,
+        settings: { notifyCustomer: false, postexWhatsapp: '0300 7654321' },
+        contactDefaults: { name: 'Pearl House', email: 'care@example.com', phone: '0300 1112223' },
+      });
     if (path === '/api/ops/pickup') return ok(waitingForRider(orders));
     if (path === '/api/couriers/postex/label')
       return ok(printedPage(`Label ${query.get('tracking')}`));
@@ -242,6 +255,7 @@ export function createFakeServer() {
     if (path === '/auth/logout') return ok({ ok: true });
     const [, id, name] = path.match(/^\/api\/ops\/orders\/(\d+)\/([a-z-]+)$/) ?? [];
     if (method === 'POST' && id && name) return change(id, name, body);
+    if (method === 'POST' && path === '/api/ops/followups') return followUp(body);
     if (method === 'POST' && path === '/api/couriers/postex/load-sheet')
       return Array.isArray(body?.tracking) && body.tracking.length
         ? ok(printedPage('Load sheet'))

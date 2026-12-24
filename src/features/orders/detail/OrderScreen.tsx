@@ -8,6 +8,7 @@ import { UndoConfirmationButton } from './actions/ConfirmButton';
 import { AdvanceButton, WrongAmountSection } from './actions/PaymentActions';
 import { Discounts } from './coupons/Discounts';
 import { CustomerSection } from './CustomerSection';
+import { FollowUpSection } from './followup/FollowUpSection';
 import { FulfilActions } from './fulfil/FulfilActions';
 import { HeaderSection } from './HeaderSection';
 import { ItemsSection, ProfitSection } from './MoneySections';
@@ -28,6 +29,7 @@ function OrderBody(context: OrderContext) {
       <WarningsSection flags={order.flags} />
       <ExtraParcelsSection context={context} />
       <AttemptSection context={context} />
+      <FollowUpSection context={context} />
       <WrongAmountSection context={context} />
       <CustomerSection address={order.order.address}>
         <AddressActions context={context} />
