@@ -25,6 +25,24 @@ appId: com.marginkite.app
 - tapOn: Share message
 - runFlow:
     when:
+      platform: iOS
+    commands:
+      - extendedWaitUntil:
+          visible: Copy
+          timeout: 180000
+      - takeScreenshot: ${SCHEME}-follow-up-menu
+      # Closing it without choosing anything is no follow-up, so the page must ask nothing.
+      - tapOn:
+          point: 50%,20%
+      - extendedWaitUntil:
+          notVisible: Copy
+          timeout: 180000
+      - scrollUntilVisible:
+          element: Share message
+          timeout: 180000
+      - assertNotVisible: "Did you send it\\?"
+- runFlow:
+    when:
       platform: Android
     commands:
       - extendedWaitUntil:
@@ -32,21 +50,12 @@ appId: com.marginkite.app
           timeout: 180000
       - takeScreenshot: ${SCHEME}-follow-up-menu
       - back
-- runFlow:
-    when:
-      platform: iOS
-    commands:
-      - extendedWaitUntil:
-          visible: Copy
+      - scrollUntilVisible:
+          element: Mark as followed up
           timeout: 180000
-      - takeScreenshot: ${SCHEME}-follow-up-menu
-      - tapOn: Copy
-- scrollUntilVisible:
-    element: Mark as followed up
-    timeout: 180000
-- takeScreenshot: ${SCHEME}-was-it-sent
-- tapOn: Mark as followed up
-- scrollUntilVisible:
-    element: You followed up .*
-    timeout: 180000
-- takeScreenshot: ${SCHEME}-followed-up
+      - takeScreenshot: ${SCHEME}-was-it-sent
+      - tapOn: Mark as followed up
+      - scrollUntilVisible:
+          element: You followed up .*
+          timeout: 180000
+      - takeScreenshot: ${SCHEME}-followed-up
