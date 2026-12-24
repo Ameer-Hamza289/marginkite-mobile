@@ -3,10 +3,9 @@ import { HttpResponse } from 'msw';
 import { fireEvent, openApp, screen, waitFor } from './support/app';
 import { savedItems } from './support/secureStore';
 import {
-  answerDashboard,
-  dashboard,
   get,
   me,
+  meWithoutShopify,
   order,
   orderList,
   reply,
@@ -31,7 +30,6 @@ async function openOrders(path = '/orders', ...handlers: Parameters<typeof serve
 const tab = (name: string) => screen.getByRole('button', { name });
 const search = (term: string) => fireEvent.changeText(screen.getByLabelText('Search orders'), term);
 const pull = () => fireEvent(screen.getByTestId('pull-to-refresh'), 'refresh');
-const notConnected = { status: 'demo', error: null };
 
 describe('orders', () => {
   it('opens on the orders to confirm, with a count on every tab', async () => {
@@ -87,11 +85,10 @@ describe('orders', () => {
   });
 
   it('says Shopify is not connected and shows none of the sample orders', async () => {
-    const connections = { shopify: notConnected, meta: notConnected, postex: notConnected };
     let asked = false;
     await openOrders(
       '/orders',
-      get('/api/dashboard', answerDashboard({ connections })),
+      get('/api/me', reply(meWithoutShopify)),
       get('/api/ops/orders', () => {
         asked = true;
         return HttpResponse.json(orderList);
@@ -111,12 +108,20 @@ describe('orders', () => {
   });
 
   it('shows no orders until it knows they are real, and lets that be retried', async () => {
-    await openOrders('/orders', get('/api/dashboard', reply({ error: 'Shopify is slow' }, 500)));
+    // The screen itself has the account; asking whether Shopify is connected fails.
+    let reads = 0;
+    await openOrders(
+      '/orders',
+      get('/api/me', () => {
+        reads += 1;
+        return reads === 1 ? reply(me)() : reply({ error: 'Database is busy' }, 500)();
+      }),
+    );
 
-    expect(await screen.findByText('Shopify is slow')).toBeOnTheScreen();
+    expect(await screen.findByText('Database is busy')).toBeOnTheScreen();
     expect(screen.queryByText(/^#1042 /)).not.toBeOnTheScreen();
 
-    server.use(get('/api/dashboard', answerDashboard({ connections: dashboard.connections })));
+    server.use(get('/api/me', reply(me)));
     await fireEvent.press(screen.getByRole('button', { name: 'Try again' }));
 
     expect(await screen.findByText(/^#1042 /)).toBeOnTheScreen();

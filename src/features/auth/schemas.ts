@@ -1,6 +1,9 @@
 import { z } from 'zod';
 
-const role = z.enum(['owner', 'admin', 'staff']);
+const role = z
+  .enum(['owner', 'admin', 'manager', 'staff', 'support', 'inventory'])
+  // A role added on the server later must not keep anyone out. The server still refuses what it may not do.
+  .catch('staff');
 
 export const loginReply = z.object({ token: z.string().min(1) });
 
@@ -20,6 +23,8 @@ export const meReply = z.object({
   store: z
     .object({ id: z.string(), name: z.string(), currency: z.string(), timezone: z.string(), role })
     .nullable(),
+  /** Until Shopify is connected the server answers with an invented store. Null without a store. */
+  connections: z.object({ shopify: z.object({ connected: z.boolean() }) }).nullable(),
   // Not worth keeping anyone out of the app for.
   couriers: z.array(courier).catch([]),
 });

@@ -19,7 +19,7 @@ function useReadOrders(storeId: string) {
   const isSample = useSampleCheck(storeId);
 
   return async (fresh: boolean): Promise<Orders> => {
-    if (await isSample(fresh)) return { sample: true, rows: [] };
+    if (await isSample()) return { sample: true, rows: [] };
     const reply = ofThisStore(await ordersApi.list(token, { fresh }));
     return { sample: reply.sample === true, rows: reply.rows, generatedAt: reply.generatedAt };
   };

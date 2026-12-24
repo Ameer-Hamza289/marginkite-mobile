@@ -8,7 +8,7 @@ import { citiesReply } from '@/features/orders/detail/booking/schemas';
 import { followUpReply } from '@/features/orders/detail/followup/useMarkFollowedUp';
 import { contactsReply } from '@/features/orders/detail/followup/contacts';
 import { detailReply } from '@/features/orders/detail/schemas';
-import { ordersReply, shopifyReply } from '@/features/orders/schemas';
+import { ordersReply } from '@/features/orders/schemas';
 import { pickupReply } from '@/features/pickup/schemas';
 
 import recorded from './serverReplies.json';
@@ -21,19 +21,18 @@ type Reader = { reads: RegExp; schema: z.ZodType };
 /** What the app reads each reply with, by the names the recorder gives them. */
 const readers: Record<string, Reader> = {
   login: { reads: /^login$/, schema: loginReply },
-  me: { reads: /^me$/, schema: meReply },
+  me: { reads: /^me\b/, schema: meReply },
   ok: { reads: /^(switch store|log out)$/, schema: okReply },
   dashboard: { reads: /\bdashboard\b/, schema: dashboardReply },
-  'dashboard for the order list': { reads: /\bdashboard\b/, schema: shopifyReply },
   orders: { reads: /\borders\b/, schema: ordersReply },
   'order counts': { reads: /\borders\b/, schema: taskCountsReply },
   order: { reads: /\border\b/, schema: detailReply },
-  service: { reads: /^service$/, schema: actions.serviceReply },
+  service: { reads: /^service/, schema: actions.serviceReply },
   pickup: { reads: /^pickup$/, schema: pickupReply },
-  setup: { reads: /^products to sell$/, schema: setupReply },
+  setup: { reads: /^products to sell/, schema: setupReply },
   created: { reads: /^created/, schema: createdReply },
   followUp: { reads: /^follow up$/, schema: followUpReply },
-  contacts: { reads: /^service$/, schema: contactsReply },
+  contacts: { reads: /^service/, schema: contactsReply },
   cities: { reads: /^cities$/, schema: citiesReply },
   confirm: {
     reads: /^(confirm|unconfirm|address ok|cancel parcel)$/,

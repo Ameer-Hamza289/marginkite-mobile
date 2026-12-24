@@ -1,3 +1,5 @@
+export { mayOpen } from './access';
+export { authApi } from './api';
 export { LoginScreen } from './LoginScreen';
 export type { Me } from './schemas';
 export { SessionProvider, useSession } from './SessionProvider';

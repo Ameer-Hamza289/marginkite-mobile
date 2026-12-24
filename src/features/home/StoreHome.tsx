@@ -9,10 +9,42 @@ import type { Store } from './queries';
 import { useHome } from './useHome';
 import { WaitingCard } from './WaitingCard';
 
+type CardProps = { home: ReturnType<typeof useHome>; currency: string };
+
+function TodayCard({ home: { today, age, offline }, currency }: CardProps) {
+  return (
+    <QueryCard
+      title="Today"
+      tone="ink"
+      query={today}
+      age={age(today.data?.generatedAt)}
+      quiet={offline}
+      loadingHeight={136}
+    >
+      {(data) => <TodayFigures dashboard={data} currency={currency} />}
+    </QueryCard>
+  );
+}
+
+function MonthCard({ home: { month, age, offline }, currency }: CardProps) {
+  return (
+    <QueryCard
+      title="Last 30 days"
+      query={month}
+      age={age(month.data?.generatedAt)}
+      quiet={offline}
+      loadingHeight={208}
+    >
+      {(data) => <MonthFigures dashboard={data} currency={currency} />}
+    </QueryCard>
+  );
+}
+
 /** `reloadStore` re-reads the store itself: its currency and time zone can change on the web. */
 export function StoreHome({ store, reloadStore }: { store: Store; reloadStore: () => unknown }) {
   const colors = useColors();
-  const { today, month, tasks, sample, offline, refreshing, reload, age } = useHome(store);
+  const home = useHome(store);
+  const { hasFigures, today, tasks, sample, offline, refreshing, reload, age } = home;
   const refresh = () => {
     void reloadStore();
     void reload();
@@ -29,16 +61,7 @@ export function StoreHome({ store, reloadStore }: { store: Store; reloadStore: (
         {store.name}
       </Text>
       {offline ? <OfflineBanner /> : null}
-      <QueryCard
-        title="Today"
-        tone="ink"
-        query={today}
-        age={age(today.data?.generatedAt)}
-        quiet={offline}
-        loadingHeight={136}
-      >
-        {(data) => <TodayFigures dashboard={data} currency={store.currency} />}
-      </QueryCard>
+      {hasFigures ? <TodayCard home={home} currency={store.currency} /> : null}
       <WaitingCard
         today={today}
         tasks={tasks}
@@ -47,15 +70,7 @@ export function StoreHome({ store, reloadStore }: { store: Store; reloadStore: (
         quiet={offline}
       />
       <PickupCard />
-      <QueryCard
-        title="Last 30 days"
-        query={month}
-        age={age(month.data?.generatedAt)}
-        quiet={offline}
-        loadingHeight={208}
-      >
-        {(data) => <MonthFigures dashboard={data} currency={store.currency} />}
-      </QueryCard>
+      {hasFigures ? <MonthCard home={home} currency={store.currency} /> : null}
     </ScrollView>
   );
 }

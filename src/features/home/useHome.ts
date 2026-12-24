@@ -1,3 +1,4 @@
+import { mayOpen } from '@/features/auth';
 import { ApiError } from '@/shared/api';
 import { momentIn } from '@/shared/format';
 
@@ -6,14 +7,16 @@ import { type Store, useLast30Days, useTaskCounts, useToday } from './queries';
 
 /** Everything Home reads, and what its cards need to say about how current it is. */
 export function useHome(store: Store) {
-  const today = useToday(store);
-  const month = useLast30Days(store);
+  const hasFigures = mayOpen(store.role, 'figures');
+  const today = useToday(store, hasFigures);
+  const month = useLast30Days(store, hasFigures);
   const latest = today.data ?? month.data;
-  const orders = latest && ordersStatus(latest);
+  const orders = hasFigures ? latest && ordersStatus(latest) : 'live';
   const tasks = useTaskCounts(store, orders);
-  const all = [today, month, tasks];
+  const all = hasFigures ? [today, month, tasks] : [tasks];
 
   return {
+    hasFigures,
     today,
     month,
     tasks,

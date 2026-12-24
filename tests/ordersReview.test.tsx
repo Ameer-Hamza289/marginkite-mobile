@@ -3,7 +3,7 @@ import { ScrollView } from 'react-native';
 
 import { fireEvent, openApp, screen, waitFor } from './support/app';
 import { savedItems } from './support/secureStore';
-import { answerDashboard, get, order, orderList, reply, server } from './support/server';
+import { get, me, meWithoutShopify, order, orderList, reply, server } from './support/server';
 
 // React Native's own test stand-in for pull-to-refresh drops the handler, so it could not be pulled.
 jest.mock('react-native/Libraries/Components/RefreshControl/RefreshControl', () => {
@@ -15,13 +15,8 @@ jest.mock('react-native/Libraries/Components/RefreshControl/RefreshControl', () 
   };
 });
 
-const shopify = (status: 'live' | 'demo' | 'error') => {
-  const source = { status, error: null };
-  return get(
-    '/api/dashboard',
-    answerDashboard({ connections: { shopify: source, meta: source, postex: source } }),
-  );
-};
+const shopify = (isConnected: boolean) =>
+  get('/api/me', reply(isConnected ? me : meWithoutShopify));
 
 async function openOrders(path = '/orders', ...handlers: Parameters<typeof server.use>) {
   savedItems.set('marginkite.session', 'tok-1');
@@ -42,7 +37,7 @@ describe('orders stay truthful', () => {
       }),
     );
     await screen.findByText(/^#1042 /);
-    server.use(shopify('demo'));
+    server.use(shopify(false));
 
     await pull();
 
@@ -54,7 +49,7 @@ describe('orders stay truthful', () => {
   it('keeps the list when Shopify has a brief problem', async () => {
     await openOrders();
     await screen.findByText(/^#1042 /);
-    server.use(shopify('error'), get('/api/ops/orders', reply({ error: 'Shopify is slow' }, 500)));
+    server.use(get('/api/ops/orders', reply({ error: 'Shopify is slow' }, 500)));
 
     await pull();
 
@@ -70,9 +65,9 @@ describe('orders stay truthful', () => {
   });
 
   it('can check again after Shopify is connected', async () => {
-    await openOrders('/orders', shopify('demo'));
+    await openOrders('/orders', shopify(false));
     await screen.findByText('Shopify is not connected');
-    server.use(shopify('live'));
+    server.use(shopify(true));
 
     await fireEvent.press(screen.getByRole('button', { name: 'Check again' }));
 
