@@ -11,7 +11,10 @@ type Props = { label: string; count: number; selected: boolean; onPress: () => v
 export function Chip({ label, count, selected, onPress }: Props) {
   const colors = useColors();
   const fill = selected ? colors.brand : colors.surface;
-  const { android_ripple, pressedStyle } = usePressFeedback();
+  const { android_ripple, pressedStyle } = usePressFeedback(
+    0.7,
+    colors[selected ? 'onBrand' : 'text'],
+  );
 
   return (
     <Pressable

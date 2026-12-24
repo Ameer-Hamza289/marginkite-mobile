@@ -43,7 +43,7 @@ export function Button(props: Props) {
   const { fill, border, text } = appearance(useColors())[variant];
   const isQuiet = variant === 'quiet' || variant === 'quietDanger';
   const inactive = Boolean(disabled || loading);
-  const { android_ripple, pressedStyle } = usePressFeedback(0.8);
+  const { android_ripple, pressedStyle } = usePressFeedback(0.8, text);
 
   return (
     <Pressable

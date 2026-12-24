@@ -1,4 +1,13 @@
-import { type ComponentProps, type ReactNode, useState } from 'react';
+import {
+  type ComponentProps,
+  type ComponentRef,
+  type ReactNode,
+  type Ref,
+  type RefObject,
+  useImperativeHandle,
+  useRef,
+  useState,
+} from 'react';
 import { Pressable, StyleSheet, TextInput, View } from 'react-native';
 
 import {
@@ -29,7 +38,11 @@ type Props = Omit<
   after?: ReactNode;
   /** Shows a way to empty the field once something is typed, in place of `after`. */
   onClear?: () => void;
+  /** What screen readers hear for that way. */
+  clearLabel?: string;
 };
+
+type Input = ComponentRef<typeof TextInput>;
 
 /** The box around the input shows which field is being typed in, and which has a problem. */
 function useBorder(error: string | undefined) {
@@ -40,13 +53,33 @@ function useBorder(error: string | undefined) {
   return { ...focus, color: focused ? colors.brand : colors.inputBorder };
 }
 
+/** The field keeps its own hold on the input and shares it with whoever passed a ref. */
+function useInputRef(passed: Ref<Input> | undefined) {
+  const own = useRef<Input>(null);
+  useImperativeHandle(passed, () => own.current as Input, []);
+  return own;
+}
+
+/** A way to empty the field while it has text. Focus then moves back to the field rather than nowhere. */
+function useClear(
+  props: Pick<Props, 'onClear' | 'clearLabel' | 'value'>,
+  own: RefObject<Input | null>,
+) {
+  const { onClear, clearLabel, value } = props;
+  if (!onClear || !value) return null;
+  const clearAndFocus = () => {
+    onClear();
+    own.current?.focus();
+  };
+  return <ClearButton label={clearLabel ?? 'Clear text'} onPress={clearAndFocus} />;
+}
+
 function ClearButton({ label, onPress }: { label: string; onPress: () => void }) {
   const colors = useColors();
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={`Clear ${label.toLowerCase()}`}
-      hitSlop={spacing.sm}
+      accessibilityLabel={label}
       onPress={onPress}
       style={styles.clear}
     >
@@ -55,10 +88,12 @@ function ClearButton({ label, onPress }: { label: string; onPress: () => void })
   );
 }
 
-export function TextField({ label, error, hidesLabel, icon, after, onClear, ...input }: Props) {
+export function TextField(props: Props) {
+  const { label, error, hidesLabel, icon, after, onClear, clearLabel, ref, ...input } = props;
   const colors = useColors();
   const { color: borderColor, ...focus } = useBorder(error);
-  const clear = onClear && input.value ? <ClearButton label={label} onPress={onClear} /> : null;
+  const own = useInputRef(ref);
+  const clear = useClear({ onClear, clearLabel, value: input.value }, own);
   const end = clear ?? after;
 
   return (
@@ -76,6 +111,7 @@ export function TextField({ label, error, hidesLabel, icon, after, onClear, ...i
         ]}
       >
         <TextInput
+          ref={own}
           // The box grows with its text. On the iPhone it would still catch swipes meant for the page.
           scrollEnabled={false}
           {...input}

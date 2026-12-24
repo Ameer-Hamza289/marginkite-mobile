@@ -86,7 +86,7 @@ describe('orders', () => {
 
     await search('0321 7654321');
     expect(await screen.findByText(/No order here matches/)).toBeOnTheScreen();
-    await fireEvent.press(screen.getByRole('button', { name: 'Clear search orders' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Clear search' }));
 
     expect(await screen.findByText(/^#1042 /)).toBeOnTheScreen();
     expect(screen.getByLabelText('Search orders')).toHaveProp('value', '');

@@ -68,6 +68,7 @@ export function OrderList({ storeId, rows, currency, timezone, refreshing, onRef
           value={term}
           onChangeText={setTerm}
           onClear={() => setTerm('')}
+          clearLabel="Clear search"
           autoCorrect={false}
           returnKeyType="search"
         />
