@@ -33,7 +33,9 @@ appId: com.marginkite.app
     element: See prices
     centerElement: true
     timeout: 180000
-- tapOn: See prices
+- tapOn:
+    text: See prices
+    enabled: true
 - extendedWaitUntil:
     visible: Buy label for \$7\.42
     timeout: 20000
@@ -48,7 +50,9 @@ appId: com.marginkite.app
     centerElement: true
     timeout: 180000
 - takeScreenshot: ${SCHEME}-buy-label-prices
-- tapOn: Buy label for \$31
+- tapOn:
+    text: Buy label for \$31
+    enabled: true
 - extendedWaitUntil:
     visible: Pay \$31
     timeout: 180000

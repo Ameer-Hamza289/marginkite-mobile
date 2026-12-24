@@ -1,8 +1,14 @@
 import type { Facts } from '../actions/whatChanged';
+import { sellsLabels } from '../booking/couriers';
 import { isBeforeTheDoor } from '../figures';
 import type { OrderDetail } from '../schemas';
 
-export type Parcel = { tracking: string; courier: string };
+export type Parcel = {
+  tracking: string;
+  courier: string;
+  /** A label that was bought. Cancelling it asks for the money back. */
+  isBoughtLabel?: boolean;
+};
 
 const ended = new Set(['delivered', 'returned', 'cancelled']);
 
@@ -19,7 +25,15 @@ export function parcelsToCancel(detail: OrderDetail): Parcel[] {
   const { toCancel, pxAll } = detail;
   const parcels = toCancel ?? (pxAll ?? []).filter(({ group }) => !ended.has(group ?? ''));
   return parcels.flatMap(({ tracking, courier }) =>
-    tracking ? [{ tracking, courier: courierNamed(detail, courier) }] : [],
+    tracking
+      ? [
+          {
+            tracking,
+            courier: courierNamed(detail, courier),
+            isBoughtLabel: sellsLabels(courier ?? ''),
+          },
+        ]
+      : [],
   );
 }
 

@@ -2,12 +2,20 @@ import { money } from '@/shared/format';
 
 import type { Change } from '../../actions/changes';
 import { fulfilmentWarning } from '../../actions/warnings';
+import type { Facts } from '../../actions/whatChanged';
 import type { OrderDetail } from '../../schemas';
 import { aboutTheLastTry, afterBooking, bookingFacts } from '../changes';
 import type { Price, PriceRequest } from './api';
 
 export const costOf = ({ price, currency }: Price) => money(price, currency);
 export const serviceOf = ({ carrier, service }: Price) => `${carrier} ${service}`;
+
+/** The server fills in what the order has by then, so these may not change unseen. */
+const labelFacts: Facts = {
+  ...bookingFacts,
+  'the address for the label': ({ draft }) =>
+    [draft?.payload?.state, draft?.payload?.zip, draft?.payload?.country].join('\n'),
+};
 
 type Purchase = { courierName: string; request: PriceRequest; price: Price };
 
@@ -46,7 +54,7 @@ export function buyLabel(detail: OrderDetail, purchase: Purchase, currency: stri
     alwaysAsk: true,
     isBooking: true,
     tellsLastBooking: Boolean(detail.unclearBooking),
-    restsOn: bookingFacts,
+    restsOn: labelFacts,
     warning: detail.fulfilled
       ? async () => 'Shopify gets the new tracking number.'
       : fulfilmentWarning,

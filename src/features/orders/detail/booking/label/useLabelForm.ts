@@ -22,7 +22,7 @@ export function useLabelForm({ context, courier, draft, corrections, onCorrect }
   const invoicePayment = Math.round(Math.max(0, context.order.order.outstanding) * 100) / 100;
   const read = readLabelFields(fields, prepared);
   const request = 'parcel' in read ? { ...read.parcel, courier: courier.id, invoicePayment } : null;
-  const { ask, prices, error, asking } = usePrices(context.id, request);
+  const { ask, forget, prices, error, asking } = usePrices(context.id, request);
 
   const seePrices = () => {
     setProblems('problems' in read ? read.problems : {});
@@ -38,6 +38,7 @@ export function useLabelForm({ context, courier, draft, corrections, onCorrect }
     invoicePayment,
     request,
     seePrices,
+    forgetPrices: forget,
     asking,
     error,
     prices,

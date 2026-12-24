@@ -11,8 +11,25 @@ function aboutTheOrder(detail: OrderDetail) {
     : `${name} stays open. Make sure this is not the parcel you send.`;
 }
 
-/** Cancels one parcel with its courier. The order itself stays as it is. */
-export function cancelParcel(detail: OrderDetail, { tracking, courier }: Parcel): Change {
+/** What the courier does about it. The carrier of a bought label decides later on the money. */
+const inWords = ({ tracking, courier, isBoughtLabel }: Parcel) =>
+  isBoughtLabel
+    ? {
+        ask: `${courier} is asked to refund the label. The carrier can still refuse that. This cannot be undone.`,
+        done: `Parcel ${tracking} is cancelled. ${courier} was asked to refund the label.`,
+      }
+    : {
+        ask: `It is cancelled with ${courier}. This cannot be undone.`,
+        done: `Parcel ${tracking} is cancelled with ${courier}.`,
+      };
+
+/**
+ * Cancels one parcel with its courier. The order itself stays as it is. `first` is something to be sure of
+ * before saying yes.
+ */
+export function cancelParcel(detail: OrderDetail, parcel: Parcel, first?: string): Change {
+  const { tracking, courier } = parcel;
+  const words = inWords(parcel);
   const { order, fulfilled } = detail;
   const aboutShopify =
     fulfilled && !order.cancelled
@@ -22,13 +39,7 @@ export function cancelParcel(detail: OrderDetail, { tracking, courier }: Parcel)
   return {
     question: {
       title: `Cancel parcel ${tracking}?`,
-      text: [
-        `It is cancelled with ${courier}. This cannot be undone.`,
-        aboutTheOrder(detail),
-        aboutShopify,
-      ]
-        .filter(Boolean)
-        .join('\n\n'),
+      text: [first, words.ask, aboutTheOrder(detail), aboutShopify].filter(Boolean).join('\n\n'),
       yes: 'Cancel parcel',
       no: 'Keep parcel',
       destructive: true,
@@ -39,7 +50,7 @@ export function cancelParcel(detail: OrderDetail, { tracking, courier }: Parcel)
     ifUnclear: `Parcel ${tracking} may be cancelled already, or picked up. Ask ${courier} before you try again.`,
     send: async (api) => {
       await api.cancelParcel(tracking);
-      return done(`Parcel ${tracking} is cancelled with ${courier}.`);
+      return done(words.done);
     },
     // The courier's list can lag. Still seeing two, someone may cancel the one that is left.
     lookAgain: (now) =>

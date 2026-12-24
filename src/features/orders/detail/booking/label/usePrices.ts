@@ -15,7 +15,7 @@ function withoutRepeats(prices: Prices): Prices {
 /** Asks the carriers for their prices. They only hold for the very parcel they were asked for. */
 export function usePrices(orderId: string, parcel: PriceRequest | null) {
   const token = useToken();
-  const { mutate, data, error, isPending, variables } = useMutation({
+  const { mutate, reset, data, error, isPending, variables } = useMutation({
     mutationFn: async (request: PriceRequest) =>
       withoutRepeats(await orderActionsApi(token, orderId).prices(request)),
   });
@@ -23,6 +23,8 @@ export function usePrices(orderId: string, parcel: PriceRequest | null) {
 
   return {
     ask: mutate,
+    /** For when they turned out not to hold any more. */
+    forget: reset,
     prices: isForThisParcel ? data : undefined,
     error: isForThisParcel ? error : null,
     asking: isPending,

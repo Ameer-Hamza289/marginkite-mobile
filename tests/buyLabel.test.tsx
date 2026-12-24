@@ -1,7 +1,15 @@
 import { act, fireEvent, screen, waitFor } from './support/app';
 import { booked } from './support/booking';
 import { boughtReply, labelDraft, labelOrder, prices } from './support/label';
-import { action, answerQuestions, button, open, press, service } from './support/orderActions';
+import {
+  action,
+  answerQuestions,
+  button,
+  open,
+  press,
+  service,
+  store,
+} from './support/orderActions';
 
 const type = async (label: string, text: string) =>
   fireEvent.changeText(await screen.findByLabelText(label), text);
@@ -172,13 +180,39 @@ describe('buying a shipping label', () => {
   it('keeps the form and what was typed when the server refuses', async () => {
     answerQuestions(true);
     const refusal = { error: 'EasyPost: that shipping option is not offered any more.' };
-    await openForm(action('rates', prices).handler, action('book', refusal, 400).handler);
+    const quote = action('rates', prices);
+    await openForm(quote.handler, action('book', refusal, 400).handler);
     await type('Weight (kg)', '2');
     await press('See prices');
     await press('Buy label for $7.42');
 
     expect(await screen.findByText(/not offered any more/)).toBeOnTheScreen();
     expect(screen.getByLabelText('Weight (kg)')).toHaveDisplayValue('2');
+    await press('See prices');
+    await button('Buy label for $7.42');
+    expect(quote.sent).toHaveLength(2);
+  });
+
+  it('gets new prices for the same parcel when asked', async () => {
+    const quote = action('rates', prices);
+    await openForm(quote.handler);
+    await press('See prices');
+    await press('Get new prices');
+    await waitFor(() => expect(quote.sent).toHaveLength(2));
+  });
+
+  it('stops when the postal code of the order changed meanwhile', async () => {
+    const buy = action('book', boughtReply);
+    await openForm(action('rates', prices).handler, buy.handler);
+    await press('See prices');
+    await button('Buy label for $7.42');
+    answerQuestions(true);
+    const payload = { ...labelDraft.payload, zip: '99999' };
+    store.order = { ...labelOrder, draft: { ...labelDraft, payload } };
+    await press('Buy label for $7.42');
+
+    expect(await screen.findByText(/changed.*the address for the label/)).toBeOnTheScreen();
+    expect(buy.sent).toEqual([]);
   });
 
   it('opens from the order', async () => {

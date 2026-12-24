@@ -31,11 +31,12 @@ export function AdvanceButton({ context }: { context: OrderContext }) {
 }
 
 function adviceFor({ courier, courierName, paidAhead }: CodFix, currency: string): string {
-  const ifPaid = paidAhead
-    ? `Did the customer pay ${money(paidAhead, currency)} in advance? If so, record it. Rebook only if they did not. `
+  const asks = paidAhead
+    ? `Did the customer pay ${money(paidAhead, currency)} in advance? If so, record it. `
     : '';
+  const ifPaid = asks && `${asks}Rebook only if they did not. `;
   if (sellsLabels(courier)) {
-    return `${ifPaid}A new ${courierName} label costs money again. Cancel this parcel first, then book the order again and pick a price.`;
+    return `${asks}A new ${courierName} label costs money again. If you need one, cancel this parcel first, then book the order again and pick a price.`;
   }
   return `${ifPaid}Rebooking works until ${courierName} picks the parcel up. After that, ask them to change the amount.`;
 }
@@ -44,11 +45,15 @@ function adviceFor({ courier, courierName, paidAhead }: CodFix, currency: string
 function CancelLabelButton({ context, tracking }: { context: OrderContext; tracking: string }) {
   const parcel = parcelsToCancel(context.order).find((one) => one.tracking === tracking);
   if (!parcel) return null;
+  const paidAhead = context.order.codFix?.paidAhead;
+  const onlyIfUnpaid = paidAhead
+    ? `Do this only if the customer did not pay ${money(paidAhead, context.currency)} in advance.`
+    : undefined;
   return (
     <ChangeButton
       label={`Cancel parcel ${tracking}`}
       context={context}
-      change={cancelParcel(context.order, parcel)}
+      change={cancelParcel(context.order, parcel, onlyIfUnpaid)}
     />
   );
 }

@@ -51,7 +51,7 @@ function emptiedFields(fields: LabelFields, prepared: LabelFields): LabelProblem
   const problems: LabelProblems = {};
   for (const [name, words] of Object.entries(optional) as [keyof typeof optional, string][]) {
     if (!fields[name] && prepared[name].trim()) {
-      problems[name] = `The ${words} cannot be emptied here. Change it on the order`;
+      problems[name] = `The ${words} cannot be emptied here. Change it in Shopify`;
     }
   }
   return problems;

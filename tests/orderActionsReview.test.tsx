@@ -188,7 +188,7 @@ describe('what the person is told before agreeing', () => {
     const parcel = { tracking: 'PX-889', group: 'unbooked', courier: 'easypost' };
     const order = {
       ...wrongCod,
-      codFix: { ...wrongCod.codFix, courier: 'easypost', courierName: 'EasyPost' },
+      codFix: { ...paidAhead.codFix, courier: 'easypost', courierName: 'EasyPost' },
       couriers: [{ id: 'easypost', name: 'EasyPost' }],
       pxAll: [parcel],
       toCancel: [parcel],
@@ -196,14 +196,18 @@ describe('what the person is told before agreeing', () => {
     const cancel = action('cancel-shipment', { ok: true }, 200, { ...newOrder, stage: 'to_book' });
     await open('/order/1042', order, cancel.handler);
     expect(
-      await screen.findByText(/label costs money again. Cancel this parcel/),
+      await screen.findByText(/label costs money again.*cancel this parcel/),
     ).toBeOnTheScreen();
     expect(screen.queryByRole('button', { name: /^Rebook/ })).not.toBeOnTheScreen();
 
     await press('Cancel parcel PX-889');
 
-    expect(await screen.findByText('Parcel PX-889 is cancelled with EasyPost.')).toBeOnTheScreen();
+    expect(
+      await screen.findByText(/PX-889 is cancelled. EasyPost was asked to refund/),
+    ).toBeOnTheScreen();
     expect(cancel.sent).toEqual([{ tracking: 'PX-889' }]);
+    expect(asked[0]).toMatch(/only if the customer did not pay Rs 1,000/);
+    expect(asked[0]).toMatch(/carrier can still refuse/);
     expect(asked[0]).toMatch(/#1042 stays open, and you can book it again/);
   });
 });

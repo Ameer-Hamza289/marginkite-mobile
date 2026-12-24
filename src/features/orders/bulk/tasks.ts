@@ -1,5 +1,5 @@
 import type { Outcome } from '../detail/actions/outcome';
-import { done } from '../detail/actions/outcome';
+import { done, notDone } from '../detail/actions/outcome';
 import type { OrderActionsApi } from '../detail/actions/api';
 import { autoBookingWarning, fulfilmentWarning, type Warning } from '../detail/actions/warnings';
 import { afterBooking } from '../detail/booking/changes';
@@ -43,12 +43,15 @@ const book: Task = {
   doing: 'Booking',
   finished: 'Booked',
   about:
-    'This books real parcels, with the courier MarginKite picks for each. They go to the addresses in Shopify, and the rider collects what is still unpaid. An order with a problem, such as an unknown city, is left alone and listed for you.',
+    'This books real parcels, with the courier MarginKite picks for each. They go to the addresses in Shopify, and the rider collects what is still unpaid. An order with a problem, such as an unknown city or a label to pick a price for, is left alone and listed for you.',
   warning: fulfilmentWarning,
   isBooking: true,
   ifUnclear:
     'A parcel may still have been booked. Look in your courier account before you book it again.',
   send: async (api, now) => {
+    if (now.draft?.rates) {
+      return notDone(`Open it to pick a price: ${now.draft.courierName} sells labels.`);
+    }
     const reply = await api.bookAsSaved();
     return afterBooking(now, reply, `Booked with ${reply.courierName}: ${reply.tracking}.`);
   },
