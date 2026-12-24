@@ -26,12 +26,20 @@ function SeveralOrders({ store, stage, search }: Props) {
     return (
       <EmptyState
         title="Shopify is not connected"
+        icon="link-outline"
         message="Connect Shopify on the web dashboard to see your orders."
       />
     );
   }
   if (!rows) {
-    if (error) return <ErrorState message={error.message} onRetry={() => void reload()} />;
+    if (error)
+      return (
+        <ErrorState
+          title="Could not load your orders"
+          message={error.message}
+          onRetry={() => void reload()}
+        />
+      );
     return <LoadingState label="Loading your orders" />;
   }
   return (

@@ -34,13 +34,17 @@ function Loaded({ store, id, children }: { store: Store; id: string; children: R
     return (
       <EmptyState
         title="Shopify is not connected"
+        icon="link-outline"
         message="Connect Shopify on the web dashboard to see your orders."
         action={{ label: 'Check again', onPress: onRefresh }}
       />
     );
   }
   if (!data) {
-    if (error) return <ErrorState message={error.message} onRetry={onRefresh} />;
+    if (error)
+      return (
+        <ErrorState title="Could not load the order" message={error.message} onRetry={onRefresh} />
+      );
     return <LoadingState label="Loading the order" />;
   }
 
@@ -72,7 +76,11 @@ export function OrderView({ title, children }: { title: string; children: Render
           )}
         </StoreGate>
       ) : (
-        <EmptyState title="Order not found" message="Open it from the order list." />
+        <EmptyState
+          title="Order not found"
+          icon="search-outline"
+          message="Open it from the order list."
+        />
       )}
     </Screen>
   );
