@@ -1,4 +1,4 @@
-import { ActivityIndicator, Pressable, StyleSheet } from 'react-native';
+import { ActivityIndicator, Keyboard, Pressable, StyleSheet } from 'react-native';
 
 import {
   type Colors,
@@ -37,6 +37,15 @@ const appearance = (colors: Colors) => ({
   quietDanger: { fill: 'transparent', border: 'transparent', text: colors.danger },
 });
 
+/**
+ * Android scrolls back to the field being typed in as soon as the page changes, away from what a press
+ * brought: the error or the "Saved" beside the button.
+ */
+const withoutKeyboard = (onPress: () => void) => () => {
+  Keyboard.dismiss();
+  onPress();
+};
+
 export function Button(props: Props) {
   const { label, onPress, variant = 'primary', icon, disabled, loading, testID } = props;
   const { fill, border, text } = appearance(useColors())[variant];
@@ -49,7 +58,7 @@ export function Button(props: Props) {
       accessibilityLabel={props.accessibilityLabel ?? label}
       accessibilityState={{ disabled: inactive, busy: Boolean(loading) }}
       disabled={inactive}
-      onPress={onPress}
+      onPress={withoutKeyboard(onPress)}
       testID={testID}
       style={({ pressed }) => [
         styles.button,

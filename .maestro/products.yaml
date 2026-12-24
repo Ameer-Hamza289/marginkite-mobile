@@ -37,6 +37,10 @@ appId: com.marginkite.app
     enabled: true
 - extendedWaitUntil:
     visible: Saved in Shopify\.
+    timeout: 20000
+    optional: true
+- scrollUntilVisible:
+    element: Saved in Shopify\.
     timeout: 180000
 - takeScreenshot: ${SCHEME}-product-saved
 - scrollUntilVisible:
