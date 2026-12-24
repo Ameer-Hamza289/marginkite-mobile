@@ -12,6 +12,7 @@ const groups: { title: string; entries: Entry[] }[] = [
     title: 'Results',
     entries: [
       { label: 'Stats', icon: 'stats-chart-outline', href: '/stats' },
+      { label: 'Marketing', icon: 'megaphone-outline', href: '/marketing' },
       { label: 'Shipping', icon: 'car-outline', href: '/shipping' },
     ],
   },

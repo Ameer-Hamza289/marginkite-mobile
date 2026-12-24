@@ -4,6 +4,7 @@ import { loginReply, meReply, okReply } from '@/features/auth/schemas';
 import { moneyReply, savedReply } from '@/features/courier-money/api';
 import { changedReply, productReply, productsReply } from '@/features/products/api';
 import { doneReply, expenseSavedReply, expensesReply } from '@/features/expenses/api';
+import { marketingReport } from '@/features/marketing/api';
 import { shippingReport, trackReply } from '@/features/shipping/api';
 import { monthsReply, periodReply } from '@/features/stats/api';
 import {
@@ -53,6 +54,7 @@ const readers: Record<string, Reader> = {
   },
   address: { reads: /^address$/, schema: actions.addressReply },
   amounts: { reads: /^(advance|remove coupon|put coupon back)/, schema: actions.amountsReply },
+  marketing: { reads: /^marketing$/, schema: marketingReport },
   shipping: { reads: /^shipping$/, schema: shippingReport },
   tracked: { reads: /^tracked parcel$/, schema: trackReply },
   months: { reads: /^months$/, schema: monthsReply },

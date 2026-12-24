@@ -1,12 +1,7 @@
 import { z } from 'zod';
 
+import { courierState, sourceState } from '@/features/business';
 import { request } from '@/shared/api';
-
-/** `demo` when it is not connected: its figures are then invented, and must not be shown. */
-const source = z.object({
-  status: z.enum(['live', 'demo', 'error']),
-  error: z.string().nullish(),
-});
 
 /** How the parcels of one courier turned out: all of them, or those to one city or province. */
 const result = z.object({
@@ -28,8 +23,8 @@ const result = z.object({
 export const shippingReport = z.object({
   storeId: z.string().optional(),
   connections: z.object({
-    orders: source,
-    postex: source.extend({ partial: z.array(z.string()).optional() }),
+    orders: sourceState,
+    postex: courierState,
   }),
   kpis: z.object({
     deliveredAmt: z.number(),

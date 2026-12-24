@@ -1,5 +1,5 @@
 import { createFakeBusiness } from './business.ts';
-import { fakeTracking, shippingReport } from './reports.ts';
+import { fakeTracking, marketingReport, shippingReport } from './reports.ts';
 import { fakeStats } from './stats.ts';
 import { printedPage } from './printedPage.ts';
 import {
@@ -124,13 +124,16 @@ const dashboard = (query: URLSearchParams) => ({
   generatedAt: new Date().toISOString(),
   connections: { shopify: live, meta: live, postex: live, orders: live, adSpend: live },
   series: query.get('from') ? null : series(),
+  ...marketingReport,
   scorecard: shippingReport.scorecard,
   statuses: shippingReport.statuses,
   kpis: {
     ...shippingReport.kpis,
+    ...marketingReport.kpis,
     orders: 12,
     revenue: query.get('from') ? 45600 : totalOf(series()),
-    spend: 3000,
+    // The day's, or that of the campaigns together.
+    spend: query.get('from') === query.get('to') ? 3000 : 42_000,
   },
 });
 

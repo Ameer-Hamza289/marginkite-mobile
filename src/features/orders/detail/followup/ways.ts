@@ -1,6 +1,6 @@
 import { Share } from 'react-native';
 
-import { openLink } from '../contact';
+import { openLink } from '@/shared/links';
 import type { Contacts } from './contacts';
 import type { Message } from './message';
 

@@ -1,0 +1,132 @@
+import { HttpResponse } from 'msw';
+import { Linking } from 'react-native';
+
+import { marketingReport } from '../e2e/reports.ts';
+
+import { openApp, screen } from './support/app';
+import { press } from './support/orderActions';
+import { savedItems } from './support/secureStore';
+import { get, server } from './support/server';
+
+const live = { status: 'live' };
+
+function answer(connections: object = {}, changes: object = {}) {
+  server.use(
+    get('/api/dashboard', () =>
+      HttpResponse.json({
+        ...marketingReport,
+        kpis: { ...marketingReport.kpis, spend: 42_000 },
+        connections: { orders: live, postex: live, shopify: live, meta: live, ...connections },
+        ...changes,
+      }),
+    ),
+  );
+}
+
+async function open(path = '/marketing') {
+  savedItems.set('marginkite.session', 'tok-1');
+  await openApp(path);
+}
+
+beforeEach(() => {
+  jest.useFakeTimers({ now: new Date('2026-01-15T09:00:00Z') });
+});
+
+it('shows what the ads cost and brought in', async () => {
+  answer();
+  await open('/business');
+  await press('Marketing');
+
+  expect(await screen.findByLabelText('Spent on ads: Rs 42,000')).toBeOnTheScreen();
+  expect(screen.getByLabelText('Orders from Meta: 60 · Rs 150,000')).toBeOnTheScreen();
+  expect(screen.getByLabelText('Sales per 1 spent: 3.6×')).toBeOnTheScreen();
+  expect(
+    screen.getByLabelText(
+      'Watches, retargeting, Running · Rs 15,000 spent · 16 orders, −Rs 4,200, Loss',
+    ),
+  ).toBeOnTheScreen();
+  expect(screen.getByLabelText(/^Winter sale, Paused/)).toBeOnTheScreen();
+  expect(screen.getByLabelText('Link clicks: 5,770 · 1.4%')).toBeOnTheScreen();
+  expect(screen.getByLabelText('Delivered: 42 · 70%')).toBeOnTheScreen();
+  expect(screen.getByLabelText('Direct / Unknown, 28 orders · 28%, Rs 70,000')).toBeOnTheScreen();
+});
+
+it('opens a campaign, over the same days', async () => {
+  answer();
+  await open();
+  await press('7 days');
+  await press(/^Eid gifts/);
+  expect(await screen.findByLabelText('Profit, expected: Rs 13,400')).toBeOnTheScreen();
+  expect(screen.getByText(/^Each 1 spent on it brings back 1\.56 after/)).toBeOnTheScreen();
+  expect(screen.getByLabelText('Viewers who clicked: 1.4%')).toBeOnTheScreen();
+  expect(screen.getByText(/^The last 7 days\./)).toBeOnTheScreen();
+});
+
+it('opens Ads Manager', async () => {
+  const openURL = jest.spyOn(Linking, 'openURL').mockResolvedValue();
+  answer();
+  await open();
+  await press('Open Meta Ads Manager');
+  expect(openURL).toHaveBeenCalledWith(marketingReport.links.adsManager);
+});
+
+it('offers no link that is not a web page', async () => {
+  answer({}, { links: { adsManager: 'javascript:alert(1)' } });
+  await open();
+  expect(await screen.findByText('Campaigns')).toBeOnTheScreen();
+  expect(screen.queryByText('Open Meta Ads Manager')).not.toBeOnTheScreen();
+});
+
+it.each([
+  [{ status: 'live', partial: ['TCS'] }],
+  [{ status: 'error', error: 'PostEx: HTTP 503' }],
+  [{ status: 'demo' }],
+])('says nothing of profit when parcels are not known: %j', async (postex) => {
+  answer({ postex });
+  await open();
+  const row = /^Watches, retargeting, .* Rs 40,000, Sales, 2\.7×$/;
+  expect(await screen.findByLabelText(row)).toBeOnTheScreen();
+  expect(screen.queryByLabelText(/^Delivered/)).not.toBeOnTheScreen();
+  await press(row);
+  expect(await screen.findByLabelText('Cost of an order: Rs 938')).toBeOnTheScreen();
+  expect(screen.queryByText(/expected/)).not.toBeOnTheScreen();
+});
+
+it.each([
+  [{ meta: { status: 'demo' } }, {}, /^Connect Meta Ads/],
+  [{ meta: { status: 'error', error: 'Token expired' } }, {}, 'Meta did not answer: Token expired'],
+  [{}, { metaAccount: { currency: 'USD', fx: 1 } }, /billed in USD\. Set its exchange rate/],
+])('shows only where orders came from without ad figures: %j %j', async (meta, changes, why) => {
+  answer(meta, changes);
+  await open();
+  expect(await screen.findByText(why)).toBeOnTheScreen();
+  expect(screen.getByText('Where orders came from')).toBeOnTheScreen();
+  expect(screen.queryByText('Spent on ads')).not.toBeOnTheScreen();
+  expect(screen.queryByText('Campaigns')).not.toBeOnTheScreen();
+});
+
+it.each(['/marketing', '/marketing/c-watch'])(
+  'takes a failed read of the orders for no loss: %s',
+  async (path) => {
+    answer({ orders: { status: 'error', error: 'Shopify said 500' } });
+    await open(path);
+    expect(await screen.findByText(/could not be read: Shopify said 500/)).toBeOnTheScreen();
+    expect(screen.queryByText(/Rs/)).not.toBeOnTheScreen();
+  },
+);
+
+it('says so when nothing ran', async () => {
+  const funnel = marketingReport.funnel.map((step) => ({ ...step, value: 0 }));
+  answer({}, { campaigns: [], funnel, sources: [] });
+  await open();
+  expect(await screen.findByText('No campaign ran in these days.')).toBeOnTheScreen();
+  expect(screen.queryByText('From ad to parcel')).not.toBeOnTheScreen();
+  expect(screen.queryByText('Where orders came from')).not.toBeOnTheScreen();
+});
+
+it('says so when a campaign is not of these days', async () => {
+  answer();
+  await open('/marketing/c-gone?days=7');
+  expect(await screen.findByText('Campaign not found')).toBeOnTheScreen();
+  expect(screen.getByText('It neither ran nor sold in the last 7 days.')).toBeOnTheScreen();
+});

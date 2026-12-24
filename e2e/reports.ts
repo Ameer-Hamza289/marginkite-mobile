@@ -67,6 +67,56 @@ export const shippingReport = {
   ],
 };
 
+const campaignOf = (id: string, name: string, orders: number, spend: number, profit: number) => {
+  const revenue = orders * 2_500;
+  const returned = Math.round(orders * 0.2);
+  const delivered = Math.round(orders * 0.7);
+  return {
+    id,
+    name,
+    status: 'ACTIVE',
+    spend,
+    ctr: 0.014,
+    shopOrders: orders,
+    shopRevenue: revenue,
+    delivered,
+    returned,
+    pending: orders - delivered - returned,
+    cpa: spend / orders,
+    returnRate: returned / (delivered + returned),
+    roas: revenue / spend,
+    deliveredRoas: (delivered * 2_500) / spend,
+    metaRoas: (revenue * 1.4) / spend,
+    expectedProfit: profit,
+    profitRoas: (profit + spend) / spend,
+  };
+};
+
+/** What the dashboard says about ads. */
+export const marketingReport = {
+  kpis: { metaOrders: 60, metaRevenue: 150_000, metaCpa: 700, metaRoas: 3.57, deliveredRoas: 2.5 },
+  campaigns: [
+    campaignOf('c-eid', 'Eid gifts, women 25–40', 38, 24_000, 13_400),
+    campaignOf('c-watch', 'Watches, retargeting', 16, 15_000, -4_200),
+    { ...campaignOf('c-old', 'Winter sale', 6, 3_000, 1_150), status: 'PAUSED' },
+  ],
+  funnel: [
+    { label: 'Impressions', value: 412_300 },
+    { label: 'Link clicks', value: 5_770 },
+    { label: 'Landing page views', value: 4_120 },
+    { label: 'Add to cart', value: 610 },
+    { label: 'Checkout started', value: 240 },
+    { label: 'Shopify orders (Meta)', value: 60 },
+    { label: 'Delivered (PostEx)', value: 42 },
+  ],
+  sources: [
+    { key: 'meta_ads', label: 'Meta Ads', orders: 60, revenue: 150_000 },
+    { key: 'direct', label: 'Direct / Unknown', orders: 28, revenue: 70_000 },
+    { key: 'instagram', label: 'Instagram (free)', orders: 12, revenue: 30_000 },
+  ],
+  links: { adsManager: 'https://adsmanager.facebook.com/adsmanager/manage/campaigns' },
+};
+
 const scans = [
   { message: 'Picked up from the shop', at: '2026-01-12T10:05:00+05:00' },
   { message: 'Arrived in Lahore', at: '2026-01-13T08:40:00+05:00' },

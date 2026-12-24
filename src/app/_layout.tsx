@@ -53,6 +53,8 @@ function Navigator() {
         <Stack.Screen name="supplies/[id]/restock" />
         <Stack.Screen name="supplies/[id]/count" />
         <Stack.Screen name="supplies/[id]/edit" />
+        <Stack.Screen name="marketing/index" />
+        <Stack.Screen name="marketing/[campaign]" />
         <Stack.Screen name="products/index" />
         <Stack.Screen name="products/[id]" />
         <Stack.Screen name="courier-money/index" />

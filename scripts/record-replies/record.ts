@@ -173,7 +173,7 @@ async function finishOrder(order: string, tell: (event: Event) => Promise<void>)
   await recordOnce('reattempt', `${order}/reattempt`, { remarks: 'Call first' });
   const { tracking } = await record('order to deliver again', order);
   await record('tracked parcel', `/api/couriers/track/${tracking}`);
-  await readShipping();
+  await readReports();
   await tell('forgetParcel');
   const { followup } = await record('order to follow up', order);
   await recordOnce('follow up', '/api/ops/followups', {
@@ -240,13 +240,16 @@ async function changeProduct() {
   if (status !== 'DRAFT' || after[0].stock !== 25) throw new Error('The product did not change');
 }
 
-/** While a parcel is on its way: without one the report is empty. */
-async function readShipping() {
+/** While a parcel is on its way: without one the report on shipping is empty. */
+async function readReports() {
   const { body } = await ask('/api/dashboard?refresh=1');
-  const { storeId, connections, kpis, scorecard, statuses } = body;
-  replies.shipping = {
+  const { storeId, connections, kpis } = body;
+  const { scorecard, statuses, campaigns, funnel, sources, links, metaAccount } = body;
+  const shared = { storeId, connections, kpis };
+  replies.shipping = { status: 200, body: { ...shared, scorecard, statuses } };
+  replies.marketing = {
     status: 200,
-    body: { storeId, connections, kpis, scorecard, statuses },
+    body: { ...shared, campaigns: campaigns.slice(0, 2), funnel, sources, links, metaAccount },
   };
 }
 

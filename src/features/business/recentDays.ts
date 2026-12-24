@@ -1,4 +1,4 @@
-import type { z } from 'zod';
+import { z } from 'zod';
 
 import { request } from '@/shared/api';
 import { addDays, dayIn } from '@/shared/format';
@@ -7,6 +7,14 @@ import type { StoreRead } from './useStoreRead';
 
 /** Shopify shares no more than 60 days of orders with most stores, and would not say what is missing. */
 export const recentDays = [7, 30, 60];
+
+/** `demo` when it is not connected: its figures are then invented, and must not be shown. */
+export const sourceState = z.object({
+  status: z.enum(['live', 'demo', 'error']),
+  error: z.string().nullish(),
+});
+/** `partial` names couriers that did not answer. */
+export const courierState = sourceState.extend({ partial: z.array(z.string()).optional() });
 
 /** The first time, the server reads every order of these days from Shopify. */
 const READ_TIMEOUT_MS = 90_000;

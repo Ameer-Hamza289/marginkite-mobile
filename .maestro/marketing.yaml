@@ -1,0 +1,28 @@
+# What the ads brought in, and one campaign that loses money.
+appId: com.marginkite.app
+---
+- runFlow: shared/log-in.yaml
+- runFlow:
+    file: shared/open-tab.yaml
+    env:
+      TAB: business
+- tapOn: Marketing
+- extendedWaitUntil:
+    visible: Last 30 days
+    timeout: 180000
+- takeScreenshot: ${SCHEME}-marketing
+- scrollUntilVisible:
+    element: From ad to parcel
+    centerElement: true
+    timeout: 180000
+- takeScreenshot: ${SCHEME}-marketing-funnel
+- scrollUntilVisible:
+    element: Watches, retargeting.*
+    direction: UP
+    centerElement: true
+    timeout: 180000
+- tapOn: Watches, retargeting.*
+- extendedWaitUntil:
+    visible: 'Loss, expected.*'
+    timeout: 180000
+- takeScreenshot: ${SCHEME}-marketing-campaign
