@@ -6,6 +6,7 @@ import { ExtraParcelsSection } from './cancel/ExtraParcelsSection';
 import { AddressActions } from './actions/AddressActions';
 import { UndoConfirmationButton } from './actions/ConfirmButton';
 import { AdvanceButton, WrongAmountSection } from './actions/PaymentActions';
+import { Discounts } from './coupons/Discounts';
 import { CustomerSection } from './CustomerSection';
 import { FulfilActions } from './fulfil/FulfilActions';
 import { HeaderSection } from './HeaderSection';
@@ -32,6 +33,7 @@ function OrderBody(context: OrderContext) {
       </CustomerSection>
       <RiskSection risk={order.risk} />
       <ItemsSection order={order.order} stage={order.stage} currency={currency}>
+        <Discounts context={context} />
         {order.codFix?.paidAhead ? null : <AdvanceButton context={context} />}
       </ItemsSection>
       <ProfitSection economics={order.economics} stage={order.stage} currency={currency} />

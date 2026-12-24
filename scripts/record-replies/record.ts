@@ -107,6 +107,9 @@ async function prepareOrder(order: string, tell: (event: Event) => Promise<void>
   await record('address ok', `${order}/address-ok`, {});
   const address = { address1: 'House 12, Street 4', address2: 'Model Town', city: 'Lahore' };
   await record('address', `${order}/address`, address);
+  await record('remove coupon', `${order}/remove-coupon`, { code: 'ADVANCE10' });
+  await record('order without its coupon', order);
+  await record('put coupon back', `${order}/remove-coupon`, { code: 'ADVANCE10', undo: true });
   await recordOnce('advance', `${order}/advance`, { amount: 100, method: 'JazzCash' });
 }
 

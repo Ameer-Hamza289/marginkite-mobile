@@ -9,19 +9,19 @@
     "status": 200,
     "body": {
       "user": {
-        "id": "62893b1c-b006-4ad3-b2b0-3f64137720de",
-        "email": "phone-ac694097-b0cf-4685-a355-2382b13fd2c2@example.com",
+        "id": "c3bc27d2-7b44-4361-bcfa-9c984faddef0",
+        "email": "phone-a1c2d375-4389-4e79-ac94-ccd0197a20e8@example.com",
         "name": "Phone"
       },
       "stores": [
         {
-          "id": "d70758d7-ac50-4e6b-9d1c-228f91ca2f9c",
+          "id": "7660c006-e2de-4868-b657-feb7eb0b60af",
           "name": "Phone Shop",
           "role": "owner"
         }
       ],
       "store": {
-        "id": "d70758d7-ac50-4e6b-9d1c-228f91ca2f9c",
+        "id": "7660c006-e2de-4868-b657-feb7eb0b60af",
         "name": "Phone Shop",
         "shop": null,
         "timezone": "Asia/Karachi",
@@ -311,8 +311,8 @@
   "sample dashboard": {
     "status": 200,
     "body": {
-      "storeId": "d70758d7-ac50-4e6b-9d1c-228f91ca2f9c",
-      "generatedAt": "2026-12-23T17:55:06.224Z",
+      "storeId": "7660c006-e2de-4868-b657-feb7eb0b60af",
+      "generatedAt": "2026-12-24T07:34:57.070Z",
       "connections": {
         "shopify": {
           "status": "demo",
@@ -345,18 +345,18 @@
         "fx": 1
       },
       "kpis": {
-        "revenue": 1570187,
-        "orders": 366,
-        "aov": 4290.128415300546,
+        "revenue": 1539647,
+        "orders": 357,
+        "aov": 4312.736694677871,
         "cancelled": 38,
-        "spend": 425112,
-        "cpo": 1161.5081967213114,
-        "metaOrders": 221,
-        "metaRevenue": 983338,
-        "metaRoas": 2.3131268936186227,
-        "blendedRoas": 3.693584278966484,
+        "spend": 418327,
+        "cpo": 1171.7843137254902,
+        "metaOrders": 217,
+        "metaRevenue": 967692,
+        "metaRoas": 2.3132429893360937,
+        "blendedRoas": 3.6804867962144447,
         "deliveredRoas": 0,
-        "metaCpa": 1923.5837104072398,
+        "metaCpa": 1927.774193548387,
         "deliveredAmt": 0,
         "deliveredCount": 0,
         "returnedCount": 0,
@@ -365,64 +365,64 @@
         "transitAmt": 0,
         "transitCount": 0,
         "unbookedCount": 0,
-        "awaitingBooking": 31,
+        "awaitingBooking": 25,
         "shipments": 0,
         "fees": 0,
         "paidOut": 0,
         "payoutDue": 0,
         "cogs": 0,
-        "net": -425112,
+        "net": -418327,
         "cogsPct": 0,
         "cogsCoverage": null,
         "orderProfit": {
-          "orders": 404,
+          "orders": 395,
           "delivered": 0,
           "returned": 0,
           "cancelled": 38,
-          "pending": 366,
+          "pending": 357,
           "revenue": 0,
           "productCost": 0,
           "courierFees": 0,
-          "adCost": 57343.69,
+          "adCost": 57869.91,
           "deliveredProductCost": 0,
           "returnsUsedUp": 0,
           "beforeAds": 0,
-          "profit": -57343.69,
+          "profit": -57869.91,
           "deliveredProfit": 0,
           "returnsLoss": 0,
-          "cancelledLoss": 57343.69,
-          "pendingIfDelivered": 430409.16,
-          "estimatedOrders": 366,
+          "cancelledLoss": 57869.91,
+          "pendingIfDelivered": 424049.7,
+          "estimatedOrders": 357,
           "perDelivered": null,
           "perReturn": null,
-          "adsTotal": 425112,
+          "adsTotal": 418327,
           "adsUnallocated": 0,
-          "spend": 425112,
+          "spend": 418327,
           "expectRate": 0.75,
-          "pendingExpected": 534542.75,
-          "profitSoFar": -425112,
-          "expectedProfit": 109430.75
+          "pendingExpected": 525847.75,
+          "profitSoFar": -418327,
+          "expectedProfit": 107520.75
         },
-        "codShare": 0.9289617486338798,
-        "returningShare": 0.13387978142076504
+        "codShare": 0.927170868347339,
+        "returningShare": 0.13725490196078433
       },
       "series": [
         {
-          "label": "2026-12-22",
-          "revenue": 41338,
-          "orders": 10,
-          "spend": 14761,
-          "metaRevenue": 33341,
+          "label": "2026-12-23",
+          "revenue": 52425,
+          "orders": 13,
+          "spend": 13791,
+          "metaRevenue": 33310,
           "delivered": 0,
           "deliveredN": 0,
           "returnedN": 0
         },
         {
-          "label": "2026-12-23",
-          "revenue": 39629,
-          "orders": 10,
-          "spend": 13168,
-          "metaRevenue": 25513,
+          "label": "2026-12-24",
+          "revenue": 1999,
+          "orders": 1,
+          "spend": 7570,
+          "metaRevenue": 1999,
           "delivered": 0,
           "deliveredN": 0,
           "returnedN": 0
@@ -434,6 +434,183 @@
     "status": 200,
     "body": {
       "rows": [
+        {
+          "gid": "gid://shopify/Order/952691",
+          "id": "952691",
+          "name": "#52691",
+          "createdAt": "2026-12-05T18:31:00.000Z",
+          "customer": "Maryam Butt",
+          "city": "Bahawalpur",
+          "phone": "03995937247",
+          "total": 1349,
+          "outstanding": 1349,
+          "advance": 0,
+          "payment": "COD",
+          "discount": 150,
+          "coupons": [
+            "EID10"
+          ],
+          "couponRemoved": 0,
+          "address": {
+            "ok": true,
+            "level": "ok",
+            "reasons": []
+          },
+          "gateway": "Cash on Delivery (COD)",
+          "source": "direct",
+          "tags": [],
+          "cancelled": false,
+          "fulfillmentStatus": "UNFULFILLED",
+          "items": "1× Pearl Drop Earrings",
+          "image": null,
+          "qty": 1,
+          "stage": "to_confirm",
+          "booked": false,
+          "fulfilled": false,
+          "confirmed": false,
+          "tracking": null,
+          "courier": "tcs",
+          "courierName": "TCS",
+          "labelUrl": null,
+          "px": null,
+          "pxAll": [],
+          "toCancel": [],
+          "flags": [],
+          "codFix": null,
+          "advanceCoupon": null,
+          "cancelledParcel": null,
+          "econ": {
+            "outcome": "not_shipped",
+            "final": false,
+            "adCost": 0,
+            "adBasis": null,
+            "estimated": [
+              "courier fees (usual fee for this courier)"
+            ],
+            "costMissing": false,
+            "revenue": null,
+            "productCost": null,
+            "courierFees": null,
+            "profit": null,
+            "ifDelivered": 889,
+            "ifReturned": -80,
+            "scenarios": {
+              "delivered": {
+                "revenue": 1349,
+                "productCost": 460,
+                "courierFees": 0,
+                "profit": 889
+              },
+              "returned": {
+                "revenue": 0,
+                "productCost": 80,
+                "courierFees": 0,
+                "profit": -80
+              }
+            }
+          },
+          "risk": {
+            "level": "high",
+            "score": 60,
+            "reasons": [
+              {
+                "points": 60,
+                "text": "This number returned 3 of 10 earlier orders"
+              }
+            ]
+          }
+        },
+        {
+          "gid": "gid://shopify/Order/952683",
+          "id": "952683",
+          "name": "#52683",
+          "createdAt": "2026-12-05T09:50:00.000Z",
+          "customer": "Maryam Siddiqui",
+          "city": "Lahore",
+          "phone": "03997355736",
+          "total": 3999,
+          "outstanding": 3999,
+          "advance": 0,
+          "payment": "COD",
+          "discount": 0,
+          "coupons": [],
+          "couponRemoved": 0,
+          "address": {
+            "ok": true,
+            "level": "ok",
+            "reasons": []
+          },
+          "gateway": "Cash on Delivery (COD)",
+          "source": "meta_ads",
+          "tags": [
+            "confirmed"
+          ],
+          "cancelled": false,
+          "fulfillmentStatus": "UNFULFILLED",
+          "items": "1× Rose Gold Mesh Watch for Women",
+          "image": null,
+          "qty": 1,
+          "stage": "to_book",
+          "booked": false,
+          "fulfilled": false,
+          "confirmed": true,
+          "tracking": null,
+          "courier": "tcs",
+          "courierName": "TCS",
+          "labelUrl": null,
+          "px": null,
+          "pxAll": [],
+          "toCancel": [],
+          "flags": [],
+          "codFix": null,
+          "advanceCoupon": null,
+          "cancelledParcel": null,
+          "econ": {
+            "outcome": "not_shipped",
+            "final": false,
+            "adCost": 1324.01,
+            "adBasis": {
+              "campaign": "Prospecting | Watches | Broad",
+              "spend": 113865,
+              "orders": 86,
+              "days": 21
+            },
+            "estimated": [
+              "courier fees (usual fee for this courier)"
+            ],
+            "costMissing": false,
+            "revenue": null,
+            "productCost": null,
+            "courierFees": null,
+            "profit": null,
+            "ifDelivered": 1254.99,
+            "ifReturned": -1444.01,
+            "scenarios": {
+              "delivered": {
+                "revenue": 3999,
+                "productCost": 1420,
+                "courierFees": 0,
+                "profit": 1254.99
+              },
+              "returned": {
+                "revenue": 0,
+                "productCost": 120,
+                "courierFees": 0,
+                "profit": -1444.01
+              }
+            }
+          },
+          "risk": {
+            "level": "low",
+            "score": 10,
+            "reasons": [
+              {
+                "points": 10,
+                "text": "First order from this customer"
+              }
+            ]
+          }
+        },
         {
           "gid": "gid://shopify/Order/952644",
           "id": "952644",
@@ -476,11 +653,11 @@
           "econ": {
             "outcome": "cancelled",
             "final": true,
-            "adCost": 900.64,
+            "adCost": 918.69,
             "adBasis": {
               "campaign": "Retargeting | Viewers + Add to cart 7D",
-              "spend": 45032,
-              "orders": 50,
+              "spend": 44097,
+              "orders": 48,
               "days": 21
             },
             "estimated": [],
@@ -488,7 +665,7 @@
             "revenue": 0,
             "productCost": 0,
             "courierFees": 0,
-            "profit": -900.64
+            "profit": -918.69
           },
           "risk": null
         },
@@ -586,196 +763,21 @@
           "followup": null
         },
         {
-          "gid": "gid://shopify/Order/952603",
-          "id": "952603",
-          "name": "#52603",
-          "createdAt": "2026-12-03T08:06:00.000Z",
-          "customer": "Saad Chaudhry",
+          "gid": "gid://shopify/Order/952643",
+          "id": "952643",
+          "name": "#52643",
+          "createdAt": "2026-12-04T13:52:00.000Z",
+          "customer": "Areeba Butt",
           "city": "Sargodha",
-          "phone": "03997949866",
-          "total": 4999,
-          "outstanding": 4999,
+          "phone": "03999460936",
+          "total": 3599,
+          "outstanding": 3599,
           "advance": 0,
           "payment": "COD",
-          "discount": 0,
-          "coupons": [],
-          "couponRemoved": 0,
-          "address": {
-            "ok": true,
-            "level": "ok",
-            "reasons": []
-          },
-          "gateway": "Cash on Delivery (COD)",
-          "source": "meta_ads",
-          "tags": [
-            "confirmed"
-          ],
-          "cancelled": false,
-          "fulfillmentStatus": "UNFULFILLED",
-          "items": "1× Classic Chronograph Watch for Men",
-          "image": null,
-          "qty": 1,
-          "stage": "to_book",
-          "booked": false,
-          "fulfilled": false,
-          "confirmed": true,
-          "tracking": null,
-          "courier": "tcs",
-          "courierName": "TCS",
-          "labelUrl": null,
-          "px": null,
-          "pxAll": [],
-          "toCancel": [],
-          "flags": [],
-          "codFix": null,
-          "advanceCoupon": null,
-          "cancelledParcel": null,
-          "econ": {
-            "outcome": "not_shipped",
-            "final": false,
-            "adCost": 1283.67,
-            "adBasis": {
-              "campaign": "Prospecting | Watches | Broad",
-              "spend": 116814,
-              "orders": 91,
-              "days": 21
-            },
-            "estimated": [
-              "courier fees (usual fee for this courier)"
-            ],
-            "costMissing": false,
-            "revenue": null,
-            "productCost": null,
-            "courierFees": null,
-            "profit": null,
-            "ifDelivered": 1945.33,
-            "ifReturned": -1403.67,
-            "scenarios": {
-              "delivered": {
-                "revenue": 4999,
-                "productCost": 1770,
-                "courierFees": 0,
-                "profit": 1945.33
-              },
-              "returned": {
-                "revenue": 0,
-                "productCost": 120,
-                "courierFees": 0,
-                "profit": -1403.67
-              }
-            }
-          },
-          "risk": {
-            "level": "low",
-            "score": 10,
-            "reasons": [
-              {
-                "points": 10,
-                "text": "First order from this customer"
-              }
-            ]
-          }
-        },
-        {
-          "gid": "gid://shopify/Order/952691",
-          "id": "952691",
-          "name": "#52691",
-          "createdAt": "2026-12-05T18:31:00.000Z",
-          "customer": "Maryam Butt",
-          "city": "Bahawalpur",
-          "phone": "03995937247",
-          "total": 1349,
-          "outstanding": 1349,
-          "advance": 0,
-          "payment": "COD",
-          "discount": 150,
+          "discount": 400,
           "coupons": [
             "EID10"
           ],
-          "couponRemoved": 0,
-          "address": {
-            "ok": true,
-            "level": "ok",
-            "reasons": []
-          },
-          "gateway": "Cash on Delivery (COD)",
-          "source": "direct",
-          "tags": [],
-          "cancelled": false,
-          "fulfillmentStatus": "UNFULFILLED",
-          "items": "1× Pearl Drop Earrings",
-          "image": null,
-          "qty": 1,
-          "stage": "to_confirm",
-          "booked": false,
-          "fulfilled": false,
-          "confirmed": false,
-          "tracking": null,
-          "courier": "tcs",
-          "courierName": "TCS",
-          "labelUrl": null,
-          "px": null,
-          "pxAll": [],
-          "toCancel": [],
-          "flags": [],
-          "codFix": null,
-          "advanceCoupon": null,
-          "cancelledParcel": null,
-          "econ": {
-            "outcome": "not_shipped",
-            "final": false,
-            "adCost": 0,
-            "adBasis": null,
-            "estimated": [
-              "courier fees (usual fee for this courier)"
-            ],
-            "costMissing": false,
-            "revenue": null,
-            "productCost": null,
-            "courierFees": null,
-            "profit": null,
-            "ifDelivered": 889,
-            "ifReturned": -80,
-            "scenarios": {
-              "delivered": {
-                "revenue": 1349,
-                "productCost": 460,
-                "courierFees": 0,
-                "profit": 889
-              },
-              "returned": {
-                "revenue": 0,
-                "productCost": 80,
-                "courierFees": 0,
-                "profit": -80
-              }
-            }
-          },
-          "risk": {
-            "level": "high",
-            "score": 60,
-            "reasons": [
-              {
-                "points": 60,
-                "text": "This number returned 3 of 10 earlier orders"
-              }
-            ]
-          }
-        },
-        {
-          "gid": "gid://shopify/Order/952610",
-          "id": "952610",
-          "name": "#52610",
-          "createdAt": "2026-12-03T08:31:00.000Z",
-          "customer": "Imran Chaudhry",
-          "city": "Islamabad",
-          "phone": "03996951988",
-          "total": 1499,
-          "outstanding": 1499,
-          "advance": 0,
-          "payment": "COD",
-          "discount": 0,
-          "coupons": [],
           "couponRemoved": 0,
           "address": null,
           "gateway": "Cash on Delivery (COD)",
@@ -786,109 +788,31 @@
           ],
           "cancelled": false,
           "fulfillmentStatus": "FULFILLED",
-          "items": "1× Pearl Drop Earrings",
+          "items": "1× Rose Gold Mesh Watch for Women",
           "image": null,
           "qty": 1,
-          "stage": "delivered",
-          "booked": true,
-          "fulfilled": true,
-          "confirmed": true,
-          "tracking": "DEMO52610",
-          "courier": "postex",
-          "courierName": "PostEx",
-          "labelUrl": null,
-          "px": {
-            "status": "Delivered",
-            "group": "delivered",
-            "tracking": "DEMO52610",
-            "amount": 1499,
-            "fees": 302,
-            "courier": "postex"
-          },
-          "pxAll": [
-            {
-              "tracking": "DEMO52610",
-              "status": "Delivered",
-              "group": "delivered",
-              "date": "2026-12-03",
-              "courier": "postex"
-            }
-          ],
-          "toCancel": [],
-          "flags": [],
-          "codFix": null,
-          "advanceCoupon": null,
-          "cancelledParcel": null,
-          "econ": {
-            "outcome": "delivered",
-            "final": true,
-            "adCost": 3537.91,
-            "adBasis": {
-              "campaign": "Advantage+ Catalogue | All products",
-              "spend": 81372,
-              "orders": 23,
-              "days": 21
-            },
-            "estimated": [],
-            "costMissing": false,
-            "revenue": 1499,
-            "productCost": 460,
-            "courierFees": 302,
-            "profit": -2800.91
-          },
-          "risk": null
-        },
-        {
-          "gid": "gid://shopify/Order/952615",
-          "id": "952615",
-          "name": "#52615",
-          "createdAt": "2026-12-03T08:06:00.000Z",
-          "customer": "Sana Hussain",
-          "city": "Lahore",
-          "phone": "03996881040",
-          "total": 5848,
-          "outstanding": 5848,
-          "advance": 0,
-          "payment": "COD",
-          "discount": 650,
-          "coupons": [
-            "EID10"
-          ],
-          "couponRemoved": 0,
-          "address": null,
-          "gateway": "Cash on Delivery (COD)",
-          "source": "direct",
-          "tags": [
-            "confirmed",
-            "PostEx"
-          ],
-          "cancelled": false,
-          "fulfillmentStatus": "FULFILLED",
-          "items": "1× Fitness Smart Watch with Calling, 1× Polarised Aviator Sunglasses",
-          "image": null,
-          "qty": 2,
           "stage": "returned",
           "booked": true,
           "fulfilled": true,
           "confirmed": true,
-          "tracking": "DEMO52615",
+          "tracking": "DEMO52643",
           "courier": "postex",
           "courierName": "PostEx",
           "labelUrl": null,
           "px": {
             "status": "Returned",
             "group": "returned",
-            "tracking": "DEMO52615",
-            "amount": 5848,
-            "fees": 583,
+            "tracking": "DEMO52643",
+            "amount": 3599,
+            "fees": 530,
             "courier": "postex"
           },
           "pxAll": [
             {
-              "tracking": "DEMO52615",
+              "tracking": "DEMO52643",
               "status": "Returned",
               "group": "returned",
-              "date": "2026-12-03",
+              "date": "2026-12-04",
               "courier": "postex"
             }
           ],
@@ -900,25 +824,101 @@
           "econ": {
             "outcome": "returned",
             "final": true,
+            "adCost": 1324.01,
+            "adBasis": {
+              "campaign": "Prospecting | Watches | Broad",
+              "spend": 113865,
+              "orders": 86,
+              "days": 21
+            },
+            "estimated": [],
+            "costMissing": false,
+            "revenue": 0,
+            "productCost": 120,
+            "courierFees": 530,
+            "profit": -1974.01
+          },
+          "risk": null
+        },
+        {
+          "gid": "gid://shopify/Order/952648",
+          "id": "952648",
+          "name": "#52648",
+          "createdAt": "2026-12-04T12:32:00.000Z",
+          "customer": "Saad Javed",
+          "city": "Gujranwala",
+          "phone": "03998785060",
+          "total": 3499,
+          "outstanding": 3499,
+          "advance": 0,
+          "payment": "COD",
+          "discount": 0,
+          "coupons": [],
+          "couponRemoved": 0,
+          "address": null,
+          "gateway": "Cash on Delivery (COD)",
+          "source": "google",
+          "tags": [
+            "confirmed",
+            "PostEx"
+          ],
+          "cancelled": false,
+          "fulfillmentStatus": "FULFILLED",
+          "items": "1× Quilted Crossbody Handbag",
+          "image": null,
+          "qty": 1,
+          "stage": "delivered",
+          "booked": true,
+          "fulfilled": true,
+          "confirmed": true,
+          "tracking": "DEMO52648",
+          "courier": "postex",
+          "courierName": "PostEx",
+          "labelUrl": null,
+          "px": {
+            "status": "Delivered",
+            "group": "delivered",
+            "tracking": "DEMO52648",
+            "amount": 3499,
+            "fees": 348,
+            "courier": "postex"
+          },
+          "pxAll": [
+            {
+              "tracking": "DEMO52648",
+              "status": "Delivered",
+              "group": "delivered",
+              "date": "2026-12-04",
+              "courier": "postex"
+            }
+          ],
+          "toCancel": [],
+          "flags": [],
+          "codFix": null,
+          "advanceCoupon": null,
+          "cancelledParcel": null,
+          "econ": {
+            "outcome": "delivered",
+            "final": true,
             "adCost": 0,
             "adBasis": null,
             "estimated": [],
             "costMissing": false,
-            "revenue": 0,
-            "productCost": 210,
-            "courierFees": 583,
-            "profit": -793
+            "revenue": 3499,
+            "productCost": 1600,
+            "courierFees": 348,
+            "profit": 1551
           },
           "risk": null
         }
       ],
       "counts": {
         "to_confirm": 6,
-        "to_book": 15,
+        "to_book": 9,
         "to_fulfill": 0,
-        "in_transit": 32,
-        "delivered": 150,
-        "returned": 60,
+        "in_transit": 39,
+        "delivered": 140,
+        "returned": 56,
         "fulfilled": 0,
         "cancelled": 22,
         "flagged": 0,
@@ -926,9 +926,356 @@
         "followup_due": 0
       },
       "lookbackDays": 21,
-      "generatedAt": "2026-12-23T17:55:06.401Z",
-      "storeId": "d70758d7-ac50-4e6b-9d1c-228f91ca2f9c",
+      "generatedAt": "2026-12-24T07:34:57.293Z",
+      "storeId": "7660c006-e2de-4868-b657-feb7eb0b60af",
       "sample": true
+    }
+  },
+  "sample order: to_confirm": {
+    "status": 200,
+    "body": {
+      "order": {
+        "id": "gid://shopify/Order/952691",
+        "name": "#52691",
+        "num": "52691",
+        "createdAt": "2026-12-05T18:31:00.000Z",
+        "date": "2026-12-05",
+        "cancelled": false,
+        "total": 1349,
+        "discount": 150,
+        "financialStatus": "PENDING",
+        "fulfillmentStatus": "UNFULFILLED",
+        "gateway": "Cash on Delivery (COD)",
+        "isCOD": true,
+        "advance": 0,
+        "city": "Bahawalpur",
+        "returning": true,
+        "source": "direct",
+        "campaignId": null,
+        "items": [
+          {
+            "title": "Pearl Drop Earrings",
+            "sku": "DM-EAR-01",
+            "qty": 1,
+            "total": 1499
+          }
+        ],
+        "gid": "gid://shopify/Order/952691",
+        "numericId": "952691",
+        "tags": [],
+        "note": "",
+        "noteTracking": [],
+        "cancelReason": null,
+        "outstanding": 1349,
+        "taggedAdvance": 0,
+        "shopifyAdvance": 0,
+        "discounts": [
+          {
+            "kind": "code",
+            "name": "EID10",
+            "target": "LINE_ITEM",
+            "percent": 10,
+            "amount": null,
+            "took": 150,
+            "removed": false
+          }
+        ],
+        "weightKg": 0.5,
+        "address": {
+          "name": "Maryam Butt",
+          "address1": "House 158, Street 3, Saddar",
+          "address2": "",
+          "city": "Bahawalpur",
+          "province": "Punjab",
+          "phone": "03995937247",
+          "provinceCode": "",
+          "zip": "",
+          "country": "PK",
+          "email": "",
+          "firstName": "Maryam",
+          "lastName": "Butt",
+          "company": "",
+          "shipPhone": "03995937247"
+        },
+        "currency": "",
+        "customerOrders": 4,
+        "lines": [
+          {
+            "title": "Pearl Drop Earrings",
+            "qty": 1,
+            "sku": "DM-EAR-01",
+            "variant": "",
+            "image": null,
+            "price": 1499
+          }
+        ],
+        "openFulfillmentOrders": [
+          "gid://shopify/FulfillmentOrder/952691"
+        ],
+        "fulfillments": [],
+        "shopifyTotal": 1349,
+        "shopifyOutstanding": 1349,
+        "couponRemoved": 0
+      },
+      "stage": "to_confirm",
+      "booked": false,
+      "fulfilled": false,
+      "confirmed": false,
+      "tracking": null,
+      "courier": "tcs",
+      "courierName": "TCS",
+      "labelUrl": null,
+      "px": null,
+      "pxAll": [],
+      "toCancel": [],
+      "flags": [],
+      "codFix": null,
+      "address": {
+        "ok": true,
+        "level": "ok",
+        "reasons": []
+      },
+      "advanceCoupon": null,
+      "cancelledParcel": null,
+      "risk": {
+        "level": "high",
+        "score": 60,
+        "reasons": [
+          {
+            "points": 60,
+            "text": "This number returned 3 of 10 earlier orders"
+          }
+        ],
+        "check": {
+          "finished": 2163,
+          "high": {
+            "n": 138,
+            "returned": 43
+          },
+          "medium": {
+            "n": 542,
+            "returned": 174
+          },
+          "low": {
+            "n": 1483,
+            "returned": 338
+          }
+        }
+      },
+      "riskHold": false,
+      "draft": null,
+      "unclearBooking": null,
+      "trackingInfo": null,
+      "attempt": null,
+      "followup": null,
+      "remarks": null,
+      "couriers": [],
+      "canAdvise": false,
+      "adviceSent": [],
+      "economics": {
+        "outcome": "not_shipped",
+        "final": false,
+        "adCost": 0,
+        "adBasis": null,
+        "estimated": [
+          "courier fees (usual fee for this courier)"
+        ],
+        "costMissing": false,
+        "revenue": null,
+        "productCost": null,
+        "courierFees": null,
+        "profit": null,
+        "ifDelivered": 889,
+        "ifReturned": -80,
+        "scenarios": {
+          "delivered": {
+            "revenue": 1349,
+            "productCost": 460,
+            "courierFees": 0,
+            "profit": 889
+          },
+          "returned": {
+            "revenue": 0,
+            "productCost": 80,
+            "courierFees": 0,
+            "profit": -80
+          }
+        }
+      },
+      "trackUrl": null,
+      "activity": []
+    }
+  },
+  "sample order: to_book": {
+    "status": 200,
+    "body": {
+      "order": {
+        "id": "gid://shopify/Order/952683",
+        "name": "#52683",
+        "num": "52683",
+        "createdAt": "2026-12-05T09:50:00.000Z",
+        "date": "2026-12-05",
+        "cancelled": false,
+        "total": 3999,
+        "discount": 0,
+        "financialStatus": "PENDING",
+        "fulfillmentStatus": "UNFULFILLED",
+        "gateway": "Cash on Delivery (COD)",
+        "isCOD": true,
+        "advance": 0,
+        "city": "Lahore",
+        "returning": false,
+        "source": "meta_ads",
+        "campaignId": "demo-campaign-1",
+        "items": [
+          {
+            "title": "Rose Gold Mesh Watch for Women",
+            "sku": "DM-WCH-02",
+            "qty": 1,
+            "total": 3999
+          }
+        ],
+        "gid": "gid://shopify/Order/952683",
+        "numericId": "952683",
+        "tags": [
+          "confirmed"
+        ],
+        "note": "",
+        "noteTracking": [],
+        "cancelReason": null,
+        "outstanding": 3999,
+        "taggedAdvance": 0,
+        "shopifyAdvance": 0,
+        "discounts": [],
+        "weightKg": 0.5,
+        "address": {
+          "name": "Maryam Siddiqui",
+          "address1": "House 50, Street 2, Gulshan-e-Iqbal",
+          "address2": "",
+          "city": "Lahore",
+          "province": "Punjab",
+          "phone": "03997355736",
+          "provinceCode": "",
+          "zip": "",
+          "country": "PK",
+          "email": "",
+          "firstName": "Maryam",
+          "lastName": "Siddiqui",
+          "company": "",
+          "shipPhone": "03997355736"
+        },
+        "currency": "",
+        "customerOrders": 1,
+        "lines": [
+          {
+            "title": "Rose Gold Mesh Watch for Women",
+            "qty": 1,
+            "sku": "DM-WCH-02",
+            "variant": "",
+            "image": null,
+            "price": 3999
+          }
+        ],
+        "openFulfillmentOrders": [
+          "gid://shopify/FulfillmentOrder/952683"
+        ],
+        "fulfillments": [],
+        "shopifyTotal": 3999,
+        "shopifyOutstanding": 3999,
+        "couponRemoved": 0
+      },
+      "stage": "to_book",
+      "booked": false,
+      "fulfilled": false,
+      "confirmed": true,
+      "tracking": null,
+      "courier": "tcs",
+      "courierName": "TCS",
+      "labelUrl": null,
+      "px": null,
+      "pxAll": [],
+      "toCancel": [],
+      "flags": [],
+      "codFix": null,
+      "address": {
+        "ok": true,
+        "level": "ok",
+        "reasons": []
+      },
+      "advanceCoupon": null,
+      "cancelledParcel": null,
+      "risk": {
+        "level": "low",
+        "score": 10,
+        "reasons": [
+          {
+            "points": 10,
+            "text": "First order from this customer"
+          }
+        ],
+        "check": {
+          "finished": 2163,
+          "high": {
+            "n": 138,
+            "returned": 43
+          },
+          "medium": {
+            "n": 542,
+            "returned": 174
+          },
+          "low": {
+            "n": 1483,
+            "returned": 338
+          }
+        }
+      },
+      "riskHold": false,
+      "draft": null,
+      "unclearBooking": null,
+      "trackingInfo": null,
+      "attempt": null,
+      "followup": null,
+      "remarks": null,
+      "couriers": [],
+      "canAdvise": false,
+      "adviceSent": [],
+      "economics": {
+        "outcome": "not_shipped",
+        "final": false,
+        "adCost": 1324.01,
+        "adBasis": {
+          "campaign": "Prospecting | Watches | Broad",
+          "spend": 113865,
+          "orders": 86,
+          "days": 21
+        },
+        "estimated": [
+          "courier fees (usual fee for this courier)"
+        ],
+        "costMissing": false,
+        "revenue": null,
+        "productCost": null,
+        "courierFees": null,
+        "profit": null,
+        "ifDelivered": 1254.99,
+        "ifReturned": -1444.01,
+        "scenarios": {
+          "delivered": {
+            "revenue": 3999,
+            "productCost": 1420,
+            "courierFees": 0,
+            "profit": 1254.99
+          },
+          "returned": {
+            "revenue": 0,
+            "productCost": 120,
+            "courierFees": 0,
+            "profit": -1444.01
+          }
+        }
+      },
+      "trackUrl": null,
+      "activity": []
     }
   },
   "sample order: cancelled": {
@@ -1035,11 +1382,11 @@
       "economics": {
         "outcome": "cancelled",
         "final": true,
-        "adCost": 900.64,
+        "adCost": 918.69,
         "adBasis": {
           "campaign": "Retargeting | Viewers + Add to cart 7D",
-          "spend": 45032,
-          "orders": 50,
+          "spend": 44097,
+          "orders": 48,
           "days": 21
         },
         "estimated": [],
@@ -1047,7 +1394,7 @@
         "revenue": 0,
         "productCost": 0,
         "courierFees": 0,
-        "profit": -900.64
+        "profit": -918.69
       },
       "trackUrl": null,
       "activity": []
@@ -1222,20 +1569,20 @@
       "activity": []
     }
   },
-  "sample order: to_book": {
+  "sample order: returned": {
     "status": 200,
     "body": {
       "order": {
-        "id": "gid://shopify/Order/952603",
-        "name": "#52603",
-        "num": "52603",
-        "createdAt": "2026-12-03T08:06:00.000Z",
-        "date": "2026-12-03",
+        "id": "gid://shopify/Order/952643",
+        "name": "#52643",
+        "num": "52643",
+        "createdAt": "2026-12-04T13:52:00.000Z",
+        "date": "2026-12-04",
         "cancelled": false,
-        "total": 4999,
-        "discount": 0,
+        "total": 3599,
+        "discount": 400,
         "financialStatus": "PENDING",
-        "fulfillmentStatus": "UNFULFILLED",
+        "fulfillmentStatus": "FULFILLED",
         "gateway": "Cash on Delivery (COD)",
         "isCOD": true,
         "advance": 0,
@@ -1245,619 +1592,105 @@
         "campaignId": "demo-campaign-1",
         "items": [
           {
-            "title": "Classic Chronograph Watch for Men",
-            "sku": "DM-WCH-01",
+            "title": "Rose Gold Mesh Watch for Women",
+            "sku": "DM-WCH-02",
             "qty": 1,
-            "total": 4999
+            "total": 3999
           }
         ],
-        "gid": "gid://shopify/Order/952603",
-        "numericId": "952603",
+        "gid": "gid://shopify/Order/952643",
+        "numericId": "952643",
         "tags": [
-          "confirmed"
+          "confirmed",
+          "PostEx"
         ],
         "note": "",
         "noteTracking": [],
         "cancelReason": null,
-        "outstanding": 4999,
+        "outstanding": 3599,
         "taggedAdvance": 0,
         "shopifyAdvance": 0,
-        "discounts": [],
+        "discounts": [
+          {
+            "kind": "code",
+            "name": "EID10",
+            "target": "LINE_ITEM",
+            "percent": 10,
+            "amount": null,
+            "took": 400,
+            "removed": false
+          }
+        ],
         "weightKg": 0.5,
         "address": {
-          "name": "Saad Chaudhry",
-          "address1": "House 104, Street 1, Johar Town",
+          "name": "Areeba Butt",
+          "address1": "House 182, Street 8, Satellite Town",
           "address2": "",
           "city": "Sargodha",
           "province": "Punjab",
-          "phone": "03997949866",
+          "phone": "03999460936",
           "provinceCode": "",
           "zip": "",
           "country": "PK",
           "email": "",
-          "firstName": "Saad",
-          "lastName": "Chaudhry",
-          "company": "",
-          "shipPhone": "03997949866"
-        },
-        "currency": "",
-        "customerOrders": 1,
-        "lines": [
-          {
-            "title": "Classic Chronograph Watch for Men",
-            "qty": 1,
-            "sku": "DM-WCH-01",
-            "variant": "",
-            "image": null,
-            "price": 4999
-          }
-        ],
-        "openFulfillmentOrders": [
-          "gid://shopify/FulfillmentOrder/952603"
-        ],
-        "fulfillments": [],
-        "shopifyTotal": 4999,
-        "shopifyOutstanding": 4999,
-        "couponRemoved": 0
-      },
-      "stage": "to_book",
-      "booked": false,
-      "fulfilled": false,
-      "confirmed": true,
-      "tracking": null,
-      "courier": "tcs",
-      "courierName": "TCS",
-      "labelUrl": null,
-      "px": null,
-      "pxAll": [],
-      "toCancel": [],
-      "flags": [],
-      "codFix": null,
-      "address": {
-        "ok": true,
-        "level": "ok",
-        "reasons": []
-      },
-      "advanceCoupon": null,
-      "cancelledParcel": null,
-      "risk": {
-        "level": "low",
-        "score": 10,
-        "reasons": [
-          {
-            "points": 10,
-            "text": "First order from this customer"
-          }
-        ],
-        "check": {
-          "finished": 2175,
-          "high": {
-            "n": 138,
-            "returned": 43
-          },
-          "medium": {
-            "n": 545,
-            "returned": 174
-          },
-          "low": {
-            "n": 1492,
-            "returned": 340
-          }
-        }
-      },
-      "riskHold": false,
-      "draft": null,
-      "unclearBooking": null,
-      "trackingInfo": null,
-      "attempt": null,
-      "followup": null,
-      "remarks": null,
-      "couriers": [],
-      "canAdvise": false,
-      "adviceSent": [],
-      "economics": {
-        "outcome": "not_shipped",
-        "final": false,
-        "adCost": 1283.67,
-        "adBasis": {
-          "campaign": "Prospecting | Watches | Broad",
-          "spend": 116814,
-          "orders": 91,
-          "days": 21
-        },
-        "estimated": [
-          "courier fees (usual fee for this courier)"
-        ],
-        "costMissing": false,
-        "revenue": null,
-        "productCost": null,
-        "courierFees": null,
-        "profit": null,
-        "ifDelivered": 1945.33,
-        "ifReturned": -1403.67,
-        "scenarios": {
-          "delivered": {
-            "revenue": 4999,
-            "productCost": 1770,
-            "courierFees": 0,
-            "profit": 1945.33
-          },
-          "returned": {
-            "revenue": 0,
-            "productCost": 120,
-            "courierFees": 0,
-            "profit": -1403.67
-          }
-        }
-      },
-      "trackUrl": null,
-      "activity": []
-    }
-  },
-  "sample order: to_confirm": {
-    "status": 200,
-    "body": {
-      "order": {
-        "id": "gid://shopify/Order/952691",
-        "name": "#52691",
-        "num": "52691",
-        "createdAt": "2026-12-05T18:31:00.000Z",
-        "date": "2026-12-05",
-        "cancelled": false,
-        "total": 1349,
-        "discount": 150,
-        "financialStatus": "PENDING",
-        "fulfillmentStatus": "UNFULFILLED",
-        "gateway": "Cash on Delivery (COD)",
-        "isCOD": true,
-        "advance": 0,
-        "city": "Bahawalpur",
-        "returning": true,
-        "source": "direct",
-        "campaignId": null,
-        "items": [
-          {
-            "title": "Pearl Drop Earrings",
-            "sku": "DM-EAR-01",
-            "qty": 1,
-            "total": 1499
-          }
-        ],
-        "gid": "gid://shopify/Order/952691",
-        "numericId": "952691",
-        "tags": [],
-        "note": "",
-        "noteTracking": [],
-        "cancelReason": null,
-        "outstanding": 1349,
-        "taggedAdvance": 0,
-        "shopifyAdvance": 0,
-        "discounts": [
-          {
-            "kind": "code",
-            "name": "EID10",
-            "target": "LINE_ITEM",
-            "percent": 10,
-            "amount": null,
-            "took": 150,
-            "removed": false
-          }
-        ],
-        "weightKg": 0.5,
-        "address": {
-          "name": "Maryam Butt",
-          "address1": "House 158, Street 3, Saddar",
-          "address2": "",
-          "city": "Bahawalpur",
-          "province": "Punjab",
-          "phone": "03995937247",
-          "provinceCode": "",
-          "zip": "",
-          "country": "PK",
-          "email": "",
-          "firstName": "Maryam",
+          "firstName": "Areeba",
           "lastName": "Butt",
           "company": "",
-          "shipPhone": "03995937247"
-        },
-        "currency": "",
-        "customerOrders": 4,
-        "lines": [
-          {
-            "title": "Pearl Drop Earrings",
-            "qty": 1,
-            "sku": "DM-EAR-01",
-            "variant": "",
-            "image": null,
-            "price": 1499
-          }
-        ],
-        "openFulfillmentOrders": [
-          "gid://shopify/FulfillmentOrder/952691"
-        ],
-        "fulfillments": [],
-        "shopifyTotal": 1349,
-        "shopifyOutstanding": 1349,
-        "couponRemoved": 0
-      },
-      "stage": "to_confirm",
-      "booked": false,
-      "fulfilled": false,
-      "confirmed": false,
-      "tracking": null,
-      "courier": "tcs",
-      "courierName": "TCS",
-      "labelUrl": null,
-      "px": null,
-      "pxAll": [],
-      "toCancel": [],
-      "flags": [],
-      "codFix": null,
-      "address": {
-        "ok": true,
-        "level": "ok",
-        "reasons": []
-      },
-      "advanceCoupon": null,
-      "cancelledParcel": null,
-      "risk": {
-        "level": "high",
-        "score": 60,
-        "reasons": [
-          {
-            "points": 60,
-            "text": "This number returned 3 of 10 earlier orders"
-          }
-        ],
-        "check": {
-          "finished": 2175,
-          "high": {
-            "n": 138,
-            "returned": 43
-          },
-          "medium": {
-            "n": 545,
-            "returned": 174
-          },
-          "low": {
-            "n": 1492,
-            "returned": 340
-          }
-        }
-      },
-      "riskHold": false,
-      "draft": null,
-      "unclearBooking": null,
-      "trackingInfo": null,
-      "attempt": null,
-      "followup": null,
-      "remarks": null,
-      "couriers": [],
-      "canAdvise": false,
-      "adviceSent": [],
-      "economics": {
-        "outcome": "not_shipped",
-        "final": false,
-        "adCost": 0,
-        "adBasis": null,
-        "estimated": [
-          "courier fees (usual fee for this courier)"
-        ],
-        "costMissing": false,
-        "revenue": null,
-        "productCost": null,
-        "courierFees": null,
-        "profit": null,
-        "ifDelivered": 889,
-        "ifReturned": -80,
-        "scenarios": {
-          "delivered": {
-            "revenue": 1349,
-            "productCost": 460,
-            "courierFees": 0,
-            "profit": 889
-          },
-          "returned": {
-            "revenue": 0,
-            "productCost": 80,
-            "courierFees": 0,
-            "profit": -80
-          }
-        }
-      },
-      "trackUrl": null,
-      "activity": []
-    }
-  },
-  "sample order: delivered": {
-    "status": 200,
-    "body": {
-      "order": {
-        "id": "gid://shopify/Order/952610",
-        "name": "#52610",
-        "num": "52610",
-        "createdAt": "2026-12-03T08:31:00.000Z",
-        "date": "2026-12-03",
-        "cancelled": false,
-        "total": 1499,
-        "discount": 0,
-        "financialStatus": "PENDING",
-        "fulfillmentStatus": "FULFILLED",
-        "gateway": "Cash on Delivery (COD)",
-        "isCOD": true,
-        "advance": 0,
-        "city": "Islamabad",
-        "returning": false,
-        "source": "meta_ads",
-        "campaignId": "demo-campaign-3",
-        "items": [
-          {
-            "title": "Pearl Drop Earrings",
-            "sku": "DM-EAR-01",
-            "qty": 1,
-            "total": 1499
-          }
-        ],
-        "gid": "gid://shopify/Order/952610",
-        "numericId": "952610",
-        "tags": [
-          "confirmed",
-          "PostEx"
-        ],
-        "note": "",
-        "noteTracking": [],
-        "cancelReason": null,
-        "outstanding": 1499,
-        "taggedAdvance": 0,
-        "shopifyAdvance": 0,
-        "discounts": [],
-        "weightKg": 0.5,
-        "address": {
-          "name": "Imran Chaudhry",
-          "address1": "House 210, Street 24, Cantt",
-          "address2": "",
-          "city": "Islamabad",
-          "province": "Islamabad",
-          "phone": "03996951988",
-          "provinceCode": "",
-          "zip": "",
-          "country": "PK",
-          "email": "",
-          "firstName": "Imran",
-          "lastName": "Chaudhry",
-          "company": "",
-          "shipPhone": "03996951988"
+          "shipPhone": "03999460936"
         },
         "currency": "",
         "customerOrders": 1,
         "lines": [
           {
-            "title": "Pearl Drop Earrings",
+            "title": "Rose Gold Mesh Watch for Women",
             "qty": 1,
-            "sku": "DM-EAR-01",
+            "sku": "DM-WCH-02",
             "variant": "",
             "image": null,
-            "price": 1499
+            "price": 3999
           }
         ],
         "openFulfillmentOrders": [],
         "fulfillments": [
           {
-            "id": "gid://shopify/Fulfillment/952610",
+            "id": "gid://shopify/Fulfillment/952643",
             "status": "SUCCESS",
-            "createdAt": "2026-12-03T08:31:00.000Z",
+            "createdAt": "2026-12-04T13:52:00.000Z",
             "tracking": [
               {
-                "number": "DEMO52610",
+                "number": "DEMO52643",
                 "url": null,
                 "company": "PostEx"
               }
             ]
           }
         ],
-        "shopifyTotal": 1499,
-        "shopifyOutstanding": 1499,
-        "couponRemoved": 0
-      },
-      "stage": "delivered",
-      "booked": true,
-      "fulfilled": true,
-      "confirmed": true,
-      "tracking": "DEMO52610",
-      "courier": "postex",
-      "courierName": "PostEx",
-      "labelUrl": null,
-      "px": {
-        "status": "Delivered",
-        "group": "delivered",
-        "tracking": "DEMO52610",
-        "amount": 1499,
-        "fees": 302,
-        "courier": "postex"
-      },
-      "pxAll": [
-        {
-          "tracking": "DEMO52610",
-          "status": "Delivered",
-          "group": "delivered",
-          "date": "2026-12-03",
-          "courier": "postex"
-        }
-      ],
-      "toCancel": [],
-      "flags": [],
-      "codFix": null,
-      "address": null,
-      "advanceCoupon": null,
-      "cancelledParcel": null,
-      "risk": null,
-      "riskHold": false,
-      "draft": null,
-      "unclearBooking": null,
-      "trackingInfo": null,
-      "attempt": null,
-      "followup": null,
-      "remarks": null,
-      "couriers": [],
-      "canAdvise": false,
-      "adviceSent": [],
-      "economics": {
-        "outcome": "delivered",
-        "final": true,
-        "adCost": 3537.91,
-        "adBasis": {
-          "campaign": "Advantage+ Catalogue | All products",
-          "spend": 81372,
-          "orders": 23,
-          "days": 21
-        },
-        "estimated": [],
-        "costMissing": false,
-        "revenue": 1499,
-        "productCost": 460,
-        "courierFees": 302,
-        "profit": -2800.91
-      },
-      "trackUrl": "https://postex.pk/tracking?cn=DEMO52610",
-      "activity": []
-    }
-  },
-  "sample order: returned": {
-    "status": 200,
-    "body": {
-      "order": {
-        "id": "gid://shopify/Order/952615",
-        "name": "#52615",
-        "num": "52615",
-        "createdAt": "2026-12-03T08:06:00.000Z",
-        "date": "2026-12-03",
-        "cancelled": false,
-        "total": 5848,
-        "discount": 650,
-        "financialStatus": "PENDING",
-        "fulfillmentStatus": "FULFILLED",
-        "gateway": "Cash on Delivery (COD)",
-        "isCOD": true,
-        "advance": 0,
-        "city": "Lahore",
-        "returning": true,
-        "source": "direct",
-        "campaignId": null,
-        "items": [
-          {
-            "title": "Fitness Smart Watch with Calling",
-            "sku": "DM-SMW-01",
-            "qty": 1,
-            "total": 4499
-          },
-          {
-            "title": "Polarised Aviator Sunglasses",
-            "sku": "DM-SUN-01",
-            "qty": 1,
-            "total": 1999
-          }
-        ],
-        "gid": "gid://shopify/Order/952615",
-        "numericId": "952615",
-        "tags": [
-          "confirmed",
-          "PostEx"
-        ],
-        "note": "",
-        "noteTracking": [],
-        "cancelReason": null,
-        "outstanding": 5848,
-        "taggedAdvance": 0,
-        "shopifyAdvance": 0,
-        "discounts": [
-          {
-            "kind": "code",
-            "name": "EID10",
-            "target": "LINE_ITEM",
-            "percent": 10,
-            "amount": null,
-            "took": 650,
-            "removed": false
-          }
-        ],
-        "weightKg": 0.5,
-        "address": {
-          "name": "Sana Hussain",
-          "address1": "House 151, Street 25, Satellite Town",
-          "address2": "",
-          "city": "Lahore",
-          "province": "Punjab",
-          "phone": "03996881040",
-          "provinceCode": "",
-          "zip": "",
-          "country": "PK",
-          "email": "",
-          "firstName": "Sana",
-          "lastName": "Hussain",
-          "company": "",
-          "shipPhone": "03996881040"
-        },
-        "currency": "",
-        "customerOrders": 4,
-        "lines": [
-          {
-            "title": "Fitness Smart Watch with Calling",
-            "qty": 1,
-            "sku": "DM-SMW-01",
-            "variant": "",
-            "image": null,
-            "price": 4499
-          },
-          {
-            "title": "Polarised Aviator Sunglasses",
-            "qty": 1,
-            "sku": "DM-SUN-01",
-            "variant": "",
-            "image": null,
-            "price": 1999
-          }
-        ],
-        "openFulfillmentOrders": [],
-        "fulfillments": [
-          {
-            "id": "gid://shopify/Fulfillment/952615",
-            "status": "SUCCESS",
-            "createdAt": "2026-12-03T08:06:00.000Z",
-            "tracking": [
-              {
-                "number": "DEMO52615",
-                "url": null,
-                "company": "PostEx"
-              }
-            ]
-          }
-        ],
-        "shopifyTotal": 5848,
-        "shopifyOutstanding": 5848,
+        "shopifyTotal": 3599,
+        "shopifyOutstanding": 3599,
         "couponRemoved": 0
       },
       "stage": "returned",
       "booked": true,
       "fulfilled": true,
       "confirmed": true,
-      "tracking": "DEMO52615",
+      "tracking": "DEMO52643",
       "courier": "postex",
       "courierName": "PostEx",
       "labelUrl": null,
       "px": {
         "status": "Returned",
         "group": "returned",
-        "tracking": "DEMO52615",
-        "amount": 5848,
-        "fees": 583,
+        "tracking": "DEMO52643",
+        "amount": 3599,
+        "fees": 530,
         "courier": "postex"
       },
       "pxAll": [
         {
-          "tracking": "DEMO52615",
+          "tracking": "DEMO52643",
           "status": "Returned",
           "group": "returned",
-          "date": "2026-12-03",
+          "date": "2026-12-04",
           "courier": "postex"
         }
       ],
@@ -1881,16 +1714,169 @@
       "economics": {
         "outcome": "returned",
         "final": true,
+        "adCost": 1324.01,
+        "adBasis": {
+          "campaign": "Prospecting | Watches | Broad",
+          "spend": 113865,
+          "orders": 86,
+          "days": 21
+        },
+        "estimated": [],
+        "costMissing": false,
+        "revenue": 0,
+        "productCost": 120,
+        "courierFees": 530,
+        "profit": -1974.01
+      },
+      "trackUrl": "https://postex.pk/tracking?cn=DEMO52643",
+      "activity": []
+    }
+  },
+  "sample order: delivered": {
+    "status": 200,
+    "body": {
+      "order": {
+        "id": "gid://shopify/Order/952648",
+        "name": "#52648",
+        "num": "52648",
+        "createdAt": "2026-12-04T12:32:00.000Z",
+        "date": "2026-12-04",
+        "cancelled": false,
+        "total": 3499,
+        "discount": 0,
+        "financialStatus": "PENDING",
+        "fulfillmentStatus": "FULFILLED",
+        "gateway": "Cash on Delivery (COD)",
+        "isCOD": true,
+        "advance": 0,
+        "city": "Gujranwala",
+        "returning": false,
+        "source": "google",
+        "campaignId": null,
+        "items": [
+          {
+            "title": "Quilted Crossbody Handbag",
+            "sku": "DM-BAG-01",
+            "qty": 1,
+            "total": 3499
+          }
+        ],
+        "gid": "gid://shopify/Order/952648",
+        "numericId": "952648",
+        "tags": [
+          "confirmed",
+          "PostEx"
+        ],
+        "note": "",
+        "noteTracking": [],
+        "cancelReason": null,
+        "outstanding": 3499,
+        "taggedAdvance": 0,
+        "shopifyAdvance": 0,
+        "discounts": [],
+        "weightKg": 0.5,
+        "address": {
+          "name": "Saad Javed",
+          "address1": "House 10, Street 14, Satellite Town",
+          "address2": "",
+          "city": "Gujranwala",
+          "province": "Punjab",
+          "phone": "03998785060",
+          "provinceCode": "",
+          "zip": "",
+          "country": "PK",
+          "email": "",
+          "firstName": "Saad",
+          "lastName": "Javed",
+          "company": "",
+          "shipPhone": "03998785060"
+        },
+        "currency": "",
+        "customerOrders": 1,
+        "lines": [
+          {
+            "title": "Quilted Crossbody Handbag",
+            "qty": 1,
+            "sku": "DM-BAG-01",
+            "variant": "",
+            "image": null,
+            "price": 3499
+          }
+        ],
+        "openFulfillmentOrders": [],
+        "fulfillments": [
+          {
+            "id": "gid://shopify/Fulfillment/952648",
+            "status": "SUCCESS",
+            "createdAt": "2026-12-04T12:32:00.000Z",
+            "tracking": [
+              {
+                "number": "DEMO52648",
+                "url": null,
+                "company": "PostEx"
+              }
+            ]
+          }
+        ],
+        "shopifyTotal": 3499,
+        "shopifyOutstanding": 3499,
+        "couponRemoved": 0
+      },
+      "stage": "delivered",
+      "booked": true,
+      "fulfilled": true,
+      "confirmed": true,
+      "tracking": "DEMO52648",
+      "courier": "postex",
+      "courierName": "PostEx",
+      "labelUrl": null,
+      "px": {
+        "status": "Delivered",
+        "group": "delivered",
+        "tracking": "DEMO52648",
+        "amount": 3499,
+        "fees": 348,
+        "courier": "postex"
+      },
+      "pxAll": [
+        {
+          "tracking": "DEMO52648",
+          "status": "Delivered",
+          "group": "delivered",
+          "date": "2026-12-04",
+          "courier": "postex"
+        }
+      ],
+      "toCancel": [],
+      "flags": [],
+      "codFix": null,
+      "address": null,
+      "advanceCoupon": null,
+      "cancelledParcel": null,
+      "risk": null,
+      "riskHold": false,
+      "draft": null,
+      "unclearBooking": null,
+      "trackingInfo": null,
+      "attempt": null,
+      "followup": null,
+      "remarks": null,
+      "couriers": [],
+      "canAdvise": false,
+      "adviceSent": [],
+      "economics": {
+        "outcome": "delivered",
+        "final": true,
         "adCost": 0,
         "adBasis": null,
         "estimated": [],
         "costMissing": false,
-        "revenue": 0,
-        "productCost": 210,
-        "courierFees": 583,
-        "profit": -793
+        "revenue": 3499,
+        "productCost": 1600,
+        "courierFees": 348,
+        "profit": 1551
       },
-      "trackUrl": "https://postex.pk/tracking?cn=DEMO52615",
+      "trackUrl": "https://postex.pk/tracking?cn=DEMO52648",
       "activity": []
     }
   },
@@ -1902,7 +1888,7 @@
           "gid": "gid://shopify/Order/5001",
           "id": "5001",
           "name": "#1042",
-          "createdAt": "2026-12-23T17:55:04.972Z",
+          "createdAt": "2026-12-24T07:34:55.740Z",
           "customer": "Ayesha Khan",
           "city": "Lahor Cant",
           "phone": "03990000001",
@@ -1910,8 +1896,10 @@
           "outstanding": 4500,
           "advance": 0,
           "payment": "COD",
-          "discount": 0,
-          "coupons": [],
+          "discount": 500,
+          "coupons": [
+            "ADVANCE10"
+          ],
           "couponRemoved": 0,
           "address": {
             "ok": false,
@@ -1942,11 +1930,23 @@
           "flags": [
             {
               "tone": "bad",
+              "text": "\"ADVANCE10\" coupon used, no advance paid"
+            },
+            {
+              "tone": "bad",
               "text": "Check address: address is too short"
             }
           ],
           "codFix": null,
-          "advanceCoupon": null,
+          "advanceCoupon": {
+            "kind": "code",
+            "name": "ADVANCE10",
+            "target": "LINE_ITEM",
+            "percent": 10,
+            "amount": null,
+            "took": 500,
+            "removed": false
+          },
           "cancelledParcel": null,
           "econ": {
             "outcome": "not_shipped",
@@ -2009,8 +2009,8 @@
         "followup_due": 0
       },
       "lookbackDays": 21,
-      "generatedAt": "2026-12-23T17:55:06.703Z",
-      "storeId": "d70758d7-ac50-4e6b-9d1c-228f91ca2f9c",
+      "generatedAt": "2026-12-24T07:34:57.617Z",
+      "storeId": "7660c006-e2de-4868-b657-feb7eb0b60af",
       "sample": false
     }
   },
@@ -2021,11 +2021,11 @@
         "id": "gid://shopify/Order/5001",
         "name": "#1042",
         "num": "1042",
-        "createdAt": "2026-12-23T17:55:04.972Z",
-        "date": "2026-12-23",
+        "createdAt": "2026-12-24T07:34:55.740Z",
+        "date": "2026-12-24",
         "cancelled": false,
         "total": 4500,
-        "discount": 0,
+        "discount": 500,
         "financialStatus": "PENDING",
         "fulfillmentStatus": "UNFULFILLED",
         "gateway": "Cash on Delivery (COD)",
@@ -2042,7 +2042,7 @@
             "title": "Pearl Watch",
             "sku": "PW1",
             "qty": 1,
-            "total": 4500
+            "total": 5000
           }
         ],
         "gid": "gid://shopify/Order/5001",
@@ -2054,7 +2054,17 @@
         "outstanding": 4500,
         "taggedAdvance": 0,
         "shopifyAdvance": 0,
-        "discounts": [],
+        "discounts": [
+          {
+            "kind": "code",
+            "name": "ADVANCE10",
+            "target": "LINE_ITEM",
+            "percent": 10,
+            "amount": null,
+            "took": 500,
+            "removed": false
+          }
+        ],
         "weightKg": 0.5,
         "address": {
           "name": "Ayesha Khan",
@@ -2081,7 +2091,7 @@
             "sku": "PW1",
             "variant": "Gold",
             "image": null,
-            "price": 4500
+            "price": 5000
           }
         ],
         "openFulfillmentOrders": [
@@ -2106,6 +2116,10 @@
       "flags": [
         {
           "tone": "bad",
+          "text": "\"ADVANCE10\" coupon used, no advance paid"
+        },
+        {
+          "tone": "bad",
           "text": "Check address: address is too short"
         }
       ],
@@ -2117,7 +2131,15 @@
           "Address is too short"
         ]
       },
-      "advanceCoupon": null,
+      "advanceCoupon": {
+        "kind": "code",
+        "name": "ADVANCE10",
+        "target": "LINE_ITEM",
+        "percent": 10,
+        "amount": null,
+        "took": 500,
+        "removed": false
+      },
       "cancelledParcel": null,
       "risk": {
         "level": "medium",
@@ -2133,18 +2155,18 @@
           }
         ],
         "check": {
-          "finished": 2175,
+          "finished": 2163,
           "high": {
             "n": 138,
             "returned": 43
           },
           "medium": {
-            "n": 545,
+            "n": 542,
             "returned": 174
           },
           "low": {
-            "n": 1492,
-            "returned": 340
+            "n": 1483,
+            "returned": 338
           }
         }
       },
@@ -2208,8 +2230,8 @@
   "dashboard while PostEx is down": {
     "status": 200,
     "body": {
-      "storeId": "d70758d7-ac50-4e6b-9d1c-228f91ca2f9c",
-      "generatedAt": "2026-12-23T17:55:06.742Z",
+      "storeId": "7660c006-e2de-4868-b657-feb7eb0b60af",
+      "generatedAt": "2026-12-24T07:34:57.665Z",
       "connections": {
         "shopify": {
           "status": "live",
@@ -2249,12 +2271,12 @@
         "orders": 1,
         "aov": 4500,
         "cancelled": 0,
-        "spend": 425112,
-        "cpo": 425112,
+        "spend": 418327,
+        "cpo": 418327,
         "metaOrders": 0,
         "metaRevenue": 0,
         "metaRoas": 0,
-        "blendedRoas": 0.010585445717834359,
+        "blendedRoas": 0.010757134968577213,
         "deliveredRoas": 0,
         "metaCpa": null,
         "deliveredAmt": 0,
@@ -2271,7 +2293,7 @@
         "paidOut": 0,
         "payoutDue": 0,
         "cogs": 0,
-        "net": -425112,
+        "net": -418327,
         "cogsPct": 0,
         "cogsCoverage": null,
         "orderProfit": {
@@ -2295,33 +2317,33 @@
           "estimatedOrders": 1,
           "perDelivered": null,
           "perReturn": null,
-          "adsTotal": 425112,
-          "adsUnallocated": 425112,
-          "spend": 425112,
+          "adsTotal": 418327,
+          "adsUnallocated": 418327,
+          "spend": 418327,
           "expectRate": 0.75,
           "pendingExpected": 3375,
-          "profitSoFar": -425112,
-          "expectedProfit": -421737
+          "profitSoFar": -418327,
+          "expectedProfit": -414952
         },
         "codShare": 1,
         "returningShare": 0
       },
       "series": [
         {
-          "label": "2026-12-22",
+          "label": "2026-12-23",
           "revenue": 0,
           "orders": 0,
-          "spend": 14761,
+          "spend": 13791,
           "metaRevenue": 0,
           "delivered": 0,
           "deliveredN": 0,
           "returnedN": 0
         },
         {
-          "label": "2026-12-23",
+          "label": "2026-12-24",
           "revenue": 4500,
           "orders": 1,
-          "spend": 13168,
+          "spend": 7570,
           "metaRevenue": 0,
           "delivered": 0,
           "deliveredN": 0,
@@ -2337,11 +2359,11 @@
         "id": "gid://shopify/Order/5001",
         "name": "#1042",
         "num": "1042",
-        "createdAt": "2026-12-23T17:55:04.972Z",
-        "date": "2026-12-23",
+        "createdAt": "2026-12-24T07:34:55.740Z",
+        "date": "2026-12-24",
         "cancelled": false,
         "total": 4500,
-        "discount": 0,
+        "discount": 500,
         "financialStatus": "PENDING",
         "fulfillmentStatus": "UNFULFILLED",
         "gateway": "Cash on Delivery (COD)",
@@ -2358,7 +2380,7 @@
             "title": "Pearl Watch",
             "sku": "PW1",
             "qty": 1,
-            "total": 4500
+            "total": 5000
           }
         ],
         "gid": "gid://shopify/Order/5001",
@@ -2370,7 +2392,17 @@
         "outstanding": 4500,
         "taggedAdvance": 0,
         "shopifyAdvance": 0,
-        "discounts": [],
+        "discounts": [
+          {
+            "kind": "code",
+            "name": "ADVANCE10",
+            "target": "LINE_ITEM",
+            "percent": 10,
+            "amount": null,
+            "took": 500,
+            "removed": false
+          }
+        ],
         "weightKg": 0.5,
         "address": {
           "name": "Ayesha Khan",
@@ -2397,7 +2429,7 @@
             "sku": "PW1",
             "variant": "Gold",
             "image": null,
-            "price": 4500
+            "price": 5000
           }
         ],
         "openFulfillmentOrders": [
@@ -2422,6 +2454,10 @@
       "flags": [
         {
           "tone": "bad",
+          "text": "\"ADVANCE10\" coupon used, no advance paid"
+        },
+        {
+          "tone": "bad",
           "text": "Check address: address is too short"
         }
       ],
@@ -2433,7 +2469,15 @@
           "Address is too short"
         ]
       },
-      "advanceCoupon": null,
+      "advanceCoupon": {
+        "kind": "code",
+        "name": "ADVANCE10",
+        "target": "LINE_ITEM",
+        "percent": 10,
+        "amount": null,
+        "took": 500,
+        "removed": false
+      },
       "cancelledParcel": null,
       "risk": {
         "level": "medium",
@@ -2449,18 +2493,18 @@
           }
         ],
         "check": {
-          "finished": 2175,
+          "finished": 2163,
           "high": {
             "n": 138,
             "returned": 43
           },
           "medium": {
-            "n": 545,
+            "n": 542,
             "returned": 174
           },
           "low": {
-            "n": 1492,
-            "returned": 340
+            "n": 1483,
+            "returned": 338
           }
         }
       },
@@ -2636,30 +2680,31 @@
       }
     }
   },
-  "advance": {
+  "remove coupon": {
     "status": 200,
     "body": {
-      "outstanding": 4400,
+      "total": 5000,
+      "outstanding": 5000,
       "codFix": null
     }
   },
-  "order to book with TCS": {
+  "order without its coupon": {
     "status": 200,
     "body": {
       "order": {
         "id": "gid://shopify/Order/5001",
         "name": "#1042",
         "num": "1042",
-        "createdAt": "2026-12-23T17:55:04.972Z",
-        "date": "2026-12-23",
+        "createdAt": "2026-12-24T07:34:55.740Z",
+        "date": "2026-12-24",
         "cancelled": false,
-        "total": 4500,
+        "total": 5000,
         "discount": 0,
         "financialStatus": "PENDING",
         "fulfillmentStatus": "UNFULFILLED",
         "gateway": "Cash on Delivery (COD)",
         "isCOD": true,
-        "advance": 100,
+        "advance": 0,
         "city": "Lahore",
         "province": "Punjab",
         "country": "PK",
@@ -2671,22 +2716,32 @@
             "title": "Pearl Watch",
             "sku": "PW1",
             "qty": 1,
-            "total": 4500
+            "total": 5000
           }
         ],
         "gid": "gid://shopify/Order/5001",
         "numericId": "5001",
         "tags": [
           "address-ok",
-          "advance-paid"
+          "mk-no-coupon:ADVANCE10"
         ],
         "note": "",
         "noteTracking": [],
         "cancelReason": null,
-        "outstanding": 4400,
+        "outstanding": 5000,
         "taggedAdvance": 0,
-        "shopifyAdvance": 100,
-        "discounts": [],
+        "shopifyAdvance": 0,
+        "discounts": [
+          {
+            "kind": "code",
+            "name": "ADVANCE10",
+            "target": "LINE_ITEM",
+            "percent": 10,
+            "amount": null,
+            "took": 500,
+            "removed": true
+          }
+        ],
         "weightKg": 0.5,
         "address": {
           "name": "Ayesha Khan",
@@ -2713,7 +2768,274 @@
             "sku": "PW1",
             "variant": "Gold",
             "image": null,
-            "price": 4500
+            "price": 5000
+          }
+        ],
+        "openFulfillmentOrders": [
+          "gid://shopify/FulfillmentOrder/1"
+        ],
+        "fulfillments": [],
+        "shopifyTotal": 4500,
+        "shopifyOutstanding": 4500,
+        "couponRemoved": 500
+      },
+      "stage": "to_confirm",
+      "booked": false,
+      "fulfilled": false,
+      "confirmed": false,
+      "tracking": null,
+      "courier": "postex",
+      "courierName": "PostEx",
+      "labelUrl": null,
+      "px": null,
+      "pxAll": [],
+      "toCancel": [],
+      "flags": [],
+      "codFix": null,
+      "address": {
+        "ok": true,
+        "level": "ok",
+        "reasons": []
+      },
+      "advanceCoupon": null,
+      "cancelledParcel": null,
+      "risk": {
+        "level": "low",
+        "score": 10,
+        "reasons": [
+          {
+            "points": 10,
+            "text": "First order from this customer"
+          }
+        ],
+        "check": {
+          "finished": 2163,
+          "high": {
+            "n": 138,
+            "returned": 43
+          },
+          "medium": {
+            "n": 542,
+            "returned": 174
+          },
+          "low": {
+            "n": 1483,
+            "returned": 338
+          }
+        }
+      },
+      "riskHold": false,
+      "draft": {
+        "payload": {
+          "orderRefNumber": "#1042",
+          "invoicePayment": 5000,
+          "orderDetail": "1x PW1 Pearl Watch (Gold)",
+          "customerName": "Ayesha Khan",
+          "customerPhone": "03990000001",
+          "deliveryAddress": "House 12, Street 4, Model Town, Punjab",
+          "cityName": "Lahore",
+          "invoiceDivision": 1,
+          "items": 1,
+          "pickupAddressCode": "001",
+          "orderType": "Normal",
+          "bookingWeight": 0.5,
+          "transactionNotes": ""
+        },
+        "city": {
+          "city": "Lahore",
+          "confidence": "exact",
+          "candidates": [
+            "Lahore"
+          ]
+        },
+        "issues": [],
+        "courier": "postex",
+        "courierName": "PostEx",
+        "phoneHint": "03xxxxxxxxx",
+        "limits": null,
+        "fullAddress": false,
+        "rates": false,
+        "rateRule": null,
+        "currency": "PKR",
+        "recommendation": {
+          "courier": "postex",
+          "by": "none",
+          "reason": "Not enough delivery history yet to compare PostEx and TCS (10+ finished parcels each).",
+          "options": [
+            {
+              "id": "postex",
+              "name": "PostEx",
+              "expected": null
+            },
+            {
+              "id": "tcs",
+              "name": "TCS",
+              "expected": null
+            }
+          ]
+        }
+      },
+      "unclearBooking": null,
+      "trackingInfo": null,
+      "attempt": null,
+      "followup": null,
+      "remarks": null,
+      "couriers": [
+        {
+          "id": "postex",
+          "name": "PostEx"
+        },
+        {
+          "id": "tcs",
+          "name": "TCS"
+        }
+      ],
+      "canAdvise": false,
+      "adviceSent": [],
+      "economics": {
+        "outcome": "not_shipped",
+        "final": false,
+        "adCost": 0,
+        "adBasis": null,
+        "estimated": [
+          "product cost (no cost saved for Pearl Watch)",
+          "courier fees (usual fee for this courier)"
+        ],
+        "costMissing": true,
+        "revenue": null,
+        "productCost": null,
+        "courierFees": null,
+        "profit": null,
+        "ifDelivered": 5000,
+        "ifReturned": 0,
+        "scenarios": {
+          "delivered": {
+            "revenue": 5000,
+            "productCost": 0,
+            "courierFees": 0,
+            "profit": 5000
+          },
+          "returned": {
+            "revenue": 0,
+            "productCost": 0,
+            "courierFees": 0,
+            "profit": 0
+          }
+        }
+      },
+      "trackUrl": null,
+      "activity": [
+        {
+          "at": "2026-12-24T07:34:57.779Z",
+          "type": "review",
+          "message": "#1042: coupon \"ADVANCE10\" removed in MarginKite (Rs 500). Real price Rs 5,000, to collect Rs 5,000. Shopify still shows Rs 4,500.",
+          "order": "#1042"
+        },
+        {
+          "at": "2026-12-24T07:34:57.763Z",
+          "type": "review",
+          "message": "#1042: delivery address updated from the customer's reply",
+          "order": "#1042"
+        }
+      ]
+    }
+  },
+  "put coupon back": {
+    "status": 200,
+    "body": {
+      "total": 4500,
+      "outstanding": 4500,
+      "codFix": null
+    }
+  },
+  "advance": {
+    "status": 200,
+    "body": {
+      "outstanding": 4400,
+      "codFix": null
+    }
+  },
+  "order to book with TCS": {
+    "status": 200,
+    "body": {
+      "order": {
+        "id": "gid://shopify/Order/5001",
+        "name": "#1042",
+        "num": "1042",
+        "createdAt": "2026-12-24T07:34:55.740Z",
+        "date": "2026-12-24",
+        "cancelled": false,
+        "total": 4500,
+        "discount": 500,
+        "financialStatus": "PENDING",
+        "fulfillmentStatus": "UNFULFILLED",
+        "gateway": "Cash on Delivery (COD)",
+        "isCOD": true,
+        "advance": 100,
+        "city": "Lahore",
+        "province": "Punjab",
+        "country": "PK",
+        "returning": false,
+        "source": "direct",
+        "campaignId": null,
+        "items": [
+          {
+            "title": "Pearl Watch",
+            "sku": "PW1",
+            "qty": 1,
+            "total": 5000
+          }
+        ],
+        "gid": "gid://shopify/Order/5001",
+        "numericId": "5001",
+        "tags": [
+          "address-ok",
+          "advance-paid"
+        ],
+        "note": "",
+        "noteTracking": [],
+        "cancelReason": null,
+        "outstanding": 4400,
+        "taggedAdvance": 0,
+        "shopifyAdvance": 100,
+        "discounts": [
+          {
+            "kind": "code",
+            "name": "ADVANCE10",
+            "target": "LINE_ITEM",
+            "percent": 10,
+            "amount": null,
+            "took": 500,
+            "removed": false
+          }
+        ],
+        "weightKg": 0.5,
+        "address": {
+          "name": "Ayesha Khan",
+          "address1": "House 12, Street 4",
+          "address2": "Model Town",
+          "city": "Lahore",
+          "province": "Punjab",
+          "phone": "03990000001",
+          "provinceCode": "PB",
+          "zip": "",
+          "country": "PK",
+          "email": "",
+          "firstName": "Ayesha",
+          "lastName": "Khan",
+          "company": "",
+          "shipPhone": "03990000001"
+        },
+        "currency": "PKR",
+        "customerOrders": 1,
+        "lines": [
+          {
+            "title": "Pearl Watch",
+            "qty": 1,
+            "sku": "PW1",
+            "variant": "Gold",
+            "image": null,
+            "price": 5000
           }
         ],
         "openFulfillmentOrders": [
@@ -2754,18 +3076,18 @@
           }
         ],
         "check": {
-          "finished": 2175,
+          "finished": 2163,
           "high": {
             "n": 138,
             "returned": 43
           },
           "medium": {
-            "n": 545,
+            "n": 542,
             "returned": 174
           },
           "low": {
-            "n": 1492,
-            "returned": 340
+            "n": 1483,
+            "returned": 338
           }
         }
       },
@@ -2874,13 +3196,25 @@
       "trackUrl": null,
       "activity": [
         {
-          "at": "2026-12-23T17:55:06.844Z",
+          "at": "2026-12-24T07:34:57.862Z",
           "type": "payment",
           "message": "#1042: advance of Rs 100 recorded (JazzCash) in Shopify. Still to collect on delivery: Rs 4,400",
           "order": "#1042"
         },
         {
-          "at": "2026-12-23T17:55:06.818Z",
+          "at": "2026-12-24T07:34:57.833Z",
+          "type": "review",
+          "message": "#1042: coupon \"ADVANCE10\" put back. Total Rs 4,500, to collect Rs 4,500.",
+          "order": "#1042"
+        },
+        {
+          "at": "2026-12-24T07:34:57.779Z",
+          "type": "review",
+          "message": "#1042: coupon \"ADVANCE10\" removed in MarginKite (Rs 500). Real price Rs 5,000, to collect Rs 5,000. Shopify still shows Rs 4,500.",
+          "order": "#1042"
+        },
+        {
+          "at": "2026-12-24T07:34:57.763Z",
           "type": "review",
           "message": "#1042: delivery address updated from the customer's reply",
           "order": "#1042"
@@ -2895,11 +3229,11 @@
         "id": "gid://shopify/Order/5001",
         "name": "#1042",
         "num": "1042",
-        "createdAt": "2026-12-23T17:55:04.972Z",
-        "date": "2026-12-23",
+        "createdAt": "2026-12-24T07:34:55.740Z",
+        "date": "2026-12-24",
         "cancelled": false,
         "total": 4500,
-        "discount": 0,
+        "discount": 500,
         "financialStatus": "PENDING",
         "fulfillmentStatus": "UNFULFILLED",
         "gateway": "Cash on Delivery (COD)",
@@ -2916,7 +3250,7 @@
             "title": "Pearl Watch",
             "sku": "PW1",
             "qty": 1,
-            "total": 4500
+            "total": 5000
           }
         ],
         "gid": "gid://shopify/Order/5001",
@@ -2931,7 +3265,17 @@
         "outstanding": 4400,
         "taggedAdvance": 0,
         "shopifyAdvance": 100,
-        "discounts": [],
+        "discounts": [
+          {
+            "kind": "code",
+            "name": "ADVANCE10",
+            "target": "LINE_ITEM",
+            "percent": 10,
+            "amount": null,
+            "took": 500,
+            "removed": false
+          }
+        ],
         "weightKg": 0.5,
         "address": {
           "name": "Ayesha Khan",
@@ -2958,7 +3302,7 @@
             "sku": "PW1",
             "variant": "Gold",
             "image": null,
-            "price": 4500
+            "price": 5000
           }
         ],
         "openFulfillmentOrders": [
@@ -2999,18 +3343,18 @@
           }
         ],
         "check": {
-          "finished": 2175,
+          "finished": 2163,
           "high": {
             "n": 138,
             "returned": 43
           },
           "medium": {
-            "n": 545,
+            "n": 542,
             "returned": 174
           },
           "low": {
-            "n": 1492,
-            "returned": 340
+            "n": 1483,
+            "returned": 338
           }
         }
       },
@@ -3116,13 +3460,25 @@
       "trackUrl": null,
       "activity": [
         {
-          "at": "2026-12-23T17:55:06.844Z",
+          "at": "2026-12-24T07:34:57.862Z",
           "type": "payment",
           "message": "#1042: advance of Rs 100 recorded (JazzCash) in Shopify. Still to collect on delivery: Rs 4,400",
           "order": "#1042"
         },
         {
-          "at": "2026-12-23T17:55:06.818Z",
+          "at": "2026-12-24T07:34:57.833Z",
+          "type": "review",
+          "message": "#1042: coupon \"ADVANCE10\" put back. Total Rs 4,500, to collect Rs 4,500.",
+          "order": "#1042"
+        },
+        {
+          "at": "2026-12-24T07:34:57.779Z",
+          "type": "review",
+          "message": "#1042: coupon \"ADVANCE10\" removed in MarginKite (Rs 500). Real price Rs 5,000, to collect Rs 5,000. Shopify still shows Rs 4,500.",
+          "order": "#1042"
+        },
+        {
+          "at": "2026-12-24T07:34:57.763Z",
           "type": "review",
           "message": "#1042: delivery address updated from the customer's reply",
           "order": "#1042"
@@ -3137,11 +3493,11 @@
         "id": "gid://shopify/Order/5001",
         "name": "#1042",
         "num": "1042",
-        "createdAt": "2026-12-23T17:55:04.972Z",
-        "date": "2026-12-23",
+        "createdAt": "2026-12-24T07:34:55.740Z",
+        "date": "2026-12-24",
         "cancelled": false,
         "total": 4500,
-        "discount": 0,
+        "discount": 500,
         "financialStatus": "PENDING",
         "fulfillmentStatus": "UNFULFILLED",
         "gateway": "Cash on Delivery (COD)",
@@ -3158,7 +3514,7 @@
             "title": "Pearl Watch",
             "sku": "PW1",
             "qty": 1,
-            "total": 4500
+            "total": 5000
           }
         ],
         "gid": "gid://shopify/Order/5001",
@@ -3173,7 +3529,17 @@
         "outstanding": 4400,
         "taggedAdvance": 0,
         "shopifyAdvance": 100,
-        "discounts": [],
+        "discounts": [
+          {
+            "kind": "code",
+            "name": "ADVANCE10",
+            "target": "LINE_ITEM",
+            "percent": 10,
+            "amount": null,
+            "took": 500,
+            "removed": false
+          }
+        ],
         "weightKg": 0.5,
         "address": {
           "name": "Ayesha Khan",
@@ -3200,7 +3566,7 @@
             "sku": "PW1",
             "variant": "Gold",
             "image": null,
-            "price": 4500
+            "price": 5000
           }
         ],
         "openFulfillmentOrders": [
@@ -3246,18 +3612,18 @@
           }
         ],
         "check": {
-          "finished": 2175,
+          "finished": 2163,
           "high": {
             "n": 138,
             "returned": 43
           },
           "medium": {
-            "n": 545,
+            "n": 542,
             "returned": 174
           },
           "low": {
-            "n": 1492,
-            "returned": 340
+            "n": 1483,
+            "returned": 338
           }
         }
       },
@@ -3314,7 +3680,7 @@
       },
       "unclearBooking": {
         "courier": "postex",
-        "at": "2026-12-23T17:55:06.932Z",
+        "at": "2026-12-24T07:34:57.957Z",
         "reason": "api.postex.pk did not answer",
         "replaces": null,
         "courierName": "PostEx"
@@ -3369,13 +3735,25 @@
       "trackUrl": null,
       "activity": [
         {
-          "at": "2026-12-23T17:55:06.844Z",
+          "at": "2026-12-24T07:34:57.862Z",
           "type": "payment",
           "message": "#1042: advance of Rs 100 recorded (JazzCash) in Shopify. Still to collect on delivery: Rs 4,400",
           "order": "#1042"
         },
         {
-          "at": "2026-12-23T17:55:06.818Z",
+          "at": "2026-12-24T07:34:57.833Z",
+          "type": "review",
+          "message": "#1042: coupon \"ADVANCE10\" put back. Total Rs 4,500, to collect Rs 4,500.",
+          "order": "#1042"
+        },
+        {
+          "at": "2026-12-24T07:34:57.779Z",
+          "type": "review",
+          "message": "#1042: coupon \"ADVANCE10\" removed in MarginKite (Rs 500). Real price Rs 5,000, to collect Rs 5,000. Shopify still shows Rs 4,500.",
+          "order": "#1042"
+        },
+        {
+          "at": "2026-12-24T07:34:57.763Z",
           "type": "review",
           "message": "#1042: delivery address updated from the customer's reply",
           "order": "#1042"
@@ -3403,11 +3781,11 @@
         "id": "gid://shopify/Order/5001",
         "name": "#1042",
         "num": "1042",
-        "createdAt": "2026-12-23T17:55:04.972Z",
-        "date": "2026-12-23",
+        "createdAt": "2026-12-24T07:34:55.740Z",
+        "date": "2026-12-24",
         "cancelled": false,
         "total": 4500,
-        "discount": 0,
+        "discount": 500,
         "financialStatus": "PENDING",
         "fulfillmentStatus": "UNFULFILLED",
         "gateway": "Cash on Delivery (COD)",
@@ -3424,7 +3802,7 @@
             "title": "Pearl Watch",
             "sku": "PW1",
             "qty": 1,
-            "total": 4500
+            "total": 5000
           }
         ],
         "gid": "gid://shopify/Order/5001",
@@ -3441,7 +3819,17 @@
         "outstanding": 4400,
         "taggedAdvance": 0,
         "shopifyAdvance": 100,
-        "discounts": [],
+        "discounts": [
+          {
+            "kind": "code",
+            "name": "ADVANCE10",
+            "target": "LINE_ITEM",
+            "percent": 10,
+            "amount": null,
+            "took": 500,
+            "removed": false
+          }
+        ],
         "weightKg": 0.5,
         "address": {
           "name": "Ayesha Khan",
@@ -3468,7 +3856,7 @@
             "sku": "PW1",
             "variant": "Gold",
             "image": null,
-            "price": 4500
+            "price": 5000
           }
         ],
         "openFulfillmentOrders": [
@@ -3574,7 +3962,7 @@
       "trackUrl": "https://postex.pk/tracking?cn=PX-1",
       "activity": [
         {
-          "at": "2026-12-23T17:55:07.036Z",
+          "at": "2026-12-24T07:34:58.064Z",
           "type": "error",
           "message": "#1042: booked but Shopify fulfilment failed: Fulfilment: The fulfillment order is on hold",
           "order": "#1042",
@@ -3582,7 +3970,7 @@
           "tracking": "PX-1"
         },
         {
-          "at": "2026-12-23T17:55:07.035Z",
+          "at": "2026-12-24T07:34:58.063Z",
           "type": "booked",
           "message": "#1042 booked with PostEx (PX-1) → Lahore, COD Rs 4,100",
           "order": "#1042",
@@ -3591,13 +3979,25 @@
           "tracking": "PX-1"
         },
         {
-          "at": "2026-12-23T17:55:06.844Z",
+          "at": "2026-12-24T07:34:57.862Z",
           "type": "payment",
           "message": "#1042: advance of Rs 100 recorded (JazzCash) in Shopify. Still to collect on delivery: Rs 4,400",
           "order": "#1042"
         },
         {
-          "at": "2026-12-23T17:55:06.818Z",
+          "at": "2026-12-24T07:34:57.833Z",
+          "type": "review",
+          "message": "#1042: coupon \"ADVANCE10\" put back. Total Rs 4,500, to collect Rs 4,500.",
+          "order": "#1042"
+        },
+        {
+          "at": "2026-12-24T07:34:57.779Z",
+          "type": "review",
+          "message": "#1042: coupon \"ADVANCE10\" removed in MarginKite (Rs 500). Real price Rs 5,000, to collect Rs 5,000. Shopify still shows Rs 4,500.",
+          "order": "#1042"
+        },
+        {
+          "at": "2026-12-24T07:34:57.763Z",
           "type": "review",
           "message": "#1042: delivery address updated from the customer's reply",
           "order": "#1042"
@@ -3612,11 +4012,11 @@
         "id": "gid://shopify/Order/5001",
         "name": "#1042",
         "num": "1042",
-        "createdAt": "2026-12-23T17:55:04.972Z",
-        "date": "2026-12-23",
+        "createdAt": "2026-12-24T07:34:55.740Z",
+        "date": "2026-12-24",
         "cancelled": false,
         "total": 4500,
-        "discount": 0,
+        "discount": 500,
         "financialStatus": "PENDING",
         "fulfillmentStatus": "UNFULFILLED",
         "gateway": "Cash on Delivery (COD)",
@@ -3633,7 +4033,7 @@
             "title": "Pearl Watch",
             "sku": "PW1",
             "qty": 1,
-            "total": 4500
+            "total": 5000
           }
         ],
         "gid": "gid://shopify/Order/5001",
@@ -3650,7 +4050,17 @@
         "outstanding": 4400,
         "taggedAdvance": 0,
         "shopifyAdvance": 100,
-        "discounts": [],
+        "discounts": [
+          {
+            "kind": "code",
+            "name": "ADVANCE10",
+            "target": "LINE_ITEM",
+            "percent": 10,
+            "amount": null,
+            "took": 500,
+            "removed": false
+          }
+        ],
         "weightKg": 0.5,
         "address": {
           "name": "Ayesha Khan",
@@ -3677,7 +4087,7 @@
             "sku": "PW1",
             "variant": "Gold",
             "image": null,
-            "price": 4500
+            "price": 5000
           }
         ],
         "openFulfillmentOrders": [
@@ -3710,7 +4120,7 @@
           "tracking": "PX-1",
           "status": "Unbooked",
           "group": "unbooked",
-          "date": "2026-12-23",
+          "date": "2026-12-24",
           "courier": "postex"
         }
       ],
@@ -3752,7 +4162,7 @@
           {
             "code": "0001",
             "message": "Unbooked",
-            "at": "2026-12-23T17:55:07.021Z"
+            "at": "2026-12-24T07:34:58.045Z"
           }
         ]
       },
@@ -3804,7 +4214,7 @@
       "trackUrl": "https://postex.pk/tracking?cn=PX-1",
       "activity": [
         {
-          "at": "2026-12-23T17:55:07.036Z",
+          "at": "2026-12-24T07:34:58.064Z",
           "type": "error",
           "message": "#1042: booked but Shopify fulfilment failed: Fulfilment: The fulfillment order is on hold",
           "order": "#1042",
@@ -3812,7 +4222,7 @@
           "tracking": "PX-1"
         },
         {
-          "at": "2026-12-23T17:55:07.035Z",
+          "at": "2026-12-24T07:34:58.063Z",
           "type": "booked",
           "message": "#1042 booked with PostEx (PX-1) → Lahore, COD Rs 4,100",
           "order": "#1042",
@@ -3821,13 +4231,25 @@
           "tracking": "PX-1"
         },
         {
-          "at": "2026-12-23T17:55:06.844Z",
+          "at": "2026-12-24T07:34:57.862Z",
           "type": "payment",
           "message": "#1042: advance of Rs 100 recorded (JazzCash) in Shopify. Still to collect on delivery: Rs 4,400",
           "order": "#1042"
         },
         {
-          "at": "2026-12-23T17:55:06.818Z",
+          "at": "2026-12-24T07:34:57.833Z",
+          "type": "review",
+          "message": "#1042: coupon \"ADVANCE10\" put back. Total Rs 4,500, to collect Rs 4,500.",
+          "order": "#1042"
+        },
+        {
+          "at": "2026-12-24T07:34:57.779Z",
+          "type": "review",
+          "message": "#1042: coupon \"ADVANCE10\" removed in MarginKite (Rs 500). Real price Rs 5,000, to collect Rs 5,000. Shopify still shows Rs 4,500.",
+          "order": "#1042"
+        },
+        {
+          "at": "2026-12-24T07:34:57.763Z",
           "type": "review",
           "message": "#1042: delivery address updated from the customer's reply",
           "order": "#1042"
@@ -3869,11 +4291,11 @@
         "id": "gid://shopify/Order/5001",
         "name": "#1042",
         "num": "1042",
-        "createdAt": "2026-12-23T17:55:04.972Z",
-        "date": "2026-12-23",
+        "createdAt": "2026-12-24T07:34:55.740Z",
+        "date": "2026-12-24",
         "cancelled": false,
         "total": 4500,
-        "discount": 0,
+        "discount": 500,
         "financialStatus": "PENDING",
         "fulfillmentStatus": "FULFILLED",
         "gateway": "Cash on Delivery (COD)",
@@ -3890,7 +4312,7 @@
             "title": "Pearl Watch",
             "sku": "PW1",
             "qty": 1,
-            "total": 4500
+            "total": 5000
           }
         ],
         "gid": "gid://shopify/Order/5001",
@@ -3907,7 +4329,17 @@
         "outstanding": 4000,
         "taggedAdvance": 0,
         "shopifyAdvance": 500,
-        "discounts": [],
+        "discounts": [
+          {
+            "kind": "code",
+            "name": "ADVANCE10",
+            "target": "LINE_ITEM",
+            "percent": 10,
+            "amount": null,
+            "took": 500,
+            "removed": false
+          }
+        ],
         "weightKg": 0.5,
         "address": {
           "name": "Ayesha Khan",
@@ -3934,7 +4366,7 @@
             "sku": "PW1",
             "variant": "Gold",
             "image": null,
-            "price": 4500
+            "price": 5000
           }
         ],
         "openFulfillmentOrders": [],
@@ -3942,7 +4374,7 @@
           {
             "id": "gid://shopify/Fulfillment/1",
             "status": "SUCCESS",
-            "createdAt": "2026-12-23T17:55:07.141Z",
+            "createdAt": "2026-12-24T07:34:58.182Z",
             "tracking": [
               {
                 "number": "PX-1",
@@ -3978,7 +4410,7 @@
           "tracking": "PX-1",
           "status": "Unbooked",
           "group": "unbooked",
-          "date": "2026-12-23",
+          "date": "2026-12-24",
           "courier": "postex"
         }
       ],
@@ -4019,7 +4451,7 @@
           {
             "code": "0001",
             "message": "Unbooked",
-            "at": "2026-12-23T17:55:07.021Z"
+            "at": "2026-12-24T07:34:58.045Z"
           }
         ]
       },
@@ -4071,13 +4503,13 @@
       "trackUrl": "https://postex.pk/tracking?cn=PX-1",
       "activity": [
         {
-          "at": "2026-12-23T17:55:07.169Z",
+          "at": "2026-12-24T07:34:58.209Z",
           "type": "payment",
           "message": "#1042: advance of Rs 400 recorded (JazzCash) in Shopify. Still to collect on delivery: Rs 4,000",
           "order": "#1042"
         },
         {
-          "at": "2026-12-23T17:55:07.141Z",
+          "at": "2026-12-24T07:34:58.182Z",
           "type": "fulfilled",
           "message": "#1042 fulfilled with tracking PX-1",
           "order": "#1042",
@@ -4085,7 +4517,7 @@
           "tracking": "PX-1"
         },
         {
-          "at": "2026-12-23T17:55:07.036Z",
+          "at": "2026-12-24T07:34:58.064Z",
           "type": "error",
           "message": "#1042: booked but Shopify fulfilment failed: Fulfilment: The fulfillment order is on hold",
           "order": "#1042",
@@ -4093,7 +4525,7 @@
           "tracking": "PX-1"
         },
         {
-          "at": "2026-12-23T17:55:07.035Z",
+          "at": "2026-12-24T07:34:58.063Z",
           "type": "booked",
           "message": "#1042 booked with PostEx (PX-1) → Lahore, COD Rs 4,100",
           "order": "#1042",
@@ -4102,13 +4534,25 @@
           "tracking": "PX-1"
         },
         {
-          "at": "2026-12-23T17:55:06.844Z",
+          "at": "2026-12-24T07:34:57.862Z",
           "type": "payment",
           "message": "#1042: advance of Rs 100 recorded (JazzCash) in Shopify. Still to collect on delivery: Rs 4,400",
           "order": "#1042"
         },
         {
-          "at": "2026-12-23T17:55:06.818Z",
+          "at": "2026-12-24T07:34:57.833Z",
+          "type": "review",
+          "message": "#1042: coupon \"ADVANCE10\" put back. Total Rs 4,500, to collect Rs 4,500.",
+          "order": "#1042"
+        },
+        {
+          "at": "2026-12-24T07:34:57.779Z",
+          "type": "review",
+          "message": "#1042: coupon \"ADVANCE10\" removed in MarginKite (Rs 500). Real price Rs 5,000, to collect Rs 5,000. Shopify still shows Rs 4,500.",
+          "order": "#1042"
+        },
+        {
+          "at": "2026-12-24T07:34:57.763Z",
           "type": "review",
           "message": "#1042: delivery address updated from the customer's reply",
           "order": "#1042"
@@ -4138,11 +4582,11 @@
         "id": "gid://shopify/Order/5001",
         "name": "#1042",
         "num": "1042",
-        "createdAt": "2026-12-23T17:55:04.972Z",
-        "date": "2026-12-23",
+        "createdAt": "2026-12-24T07:34:55.740Z",
+        "date": "2026-12-24",
         "cancelled": false,
         "total": 4500,
-        "discount": 0,
+        "discount": 500,
         "financialStatus": "PENDING",
         "fulfillmentStatus": "FULFILLED",
         "gateway": "Cash on Delivery (COD)",
@@ -4159,7 +4603,7 @@
             "title": "Pearl Watch",
             "sku": "PW1",
             "qty": 1,
-            "total": 4500
+            "total": 5000
           }
         ],
         "gid": "gid://shopify/Order/5001",
@@ -4176,7 +4620,17 @@
         "outstanding": 4000,
         "taggedAdvance": 0,
         "shopifyAdvance": 500,
-        "discounts": [],
+        "discounts": [
+          {
+            "kind": "code",
+            "name": "ADVANCE10",
+            "target": "LINE_ITEM",
+            "percent": 10,
+            "amount": null,
+            "took": 500,
+            "removed": false
+          }
+        ],
         "weightKg": 0.5,
         "address": {
           "name": "Ayesha Khan",
@@ -4203,7 +4657,7 @@
             "sku": "PW1",
             "variant": "Gold",
             "image": null,
-            "price": 4500
+            "price": 5000
           }
         ],
         "openFulfillmentOrders": [],
@@ -4211,7 +4665,7 @@
           {
             "id": "gid://shopify/Fulfillment/1",
             "status": "SUCCESS",
-            "createdAt": "2026-12-23T17:55:07.141Z",
+            "createdAt": "2026-12-24T07:34:58.182Z",
             "tracking": [
               {
                 "number": "PX-2",
@@ -4247,14 +4701,14 @@
           "tracking": "PX-1",
           "status": "Cancelled",
           "group": "cancelled",
-          "date": "2026-12-23",
+          "date": "2026-12-24",
           "courier": "postex"
         },
         {
           "tracking": "PX-2",
           "status": "Delivery Under Review",
           "group": "transit",
-          "date": "2026-12-23",
+          "date": "2026-12-24",
           "courier": "postex"
         }
       ],
@@ -4288,17 +4742,17 @@
           {
             "code": "0001",
             "message": "Unbooked",
-            "at": "2026-12-23T17:55:07.289Z"
+            "at": "2026-12-24T07:34:58.325Z"
           },
           {
             "code": "0001",
             "message": "Attempt Made: CNA (Consignee Not Available)",
-            "at": "2026-12-23T17:55:07.314Z"
+            "at": "2026-12-24T07:34:58.349Z"
           },
           {
             "code": "0001",
             "message": "Delivery Under Review",
-            "at": "2026-12-23T17:55:07.314Z"
+            "at": "2026-12-24T07:34:58.349Z"
           }
         ]
       },
@@ -4307,14 +4761,14 @@
         "reason": "Consignee Not Available",
         "kind": "unavailable",
         "label": "Customer not available",
-        "at": "2026-12-23T17:55:07.314Z",
+        "at": "2026-12-24T07:34:58.349Z",
         "open": true,
         "latest": "Delivery Under Review",
         "count": 1,
         "canAdvise": true,
         "courier": "postex",
-        "reviewSince": "2026-12-23T17:55:07.314Z",
-        "returnBy": "2026-12-25T17:55:07.314Z"
+        "reviewSince": "2026-12-24T07:34:58.349Z",
+        "returnBy": "2026-12-26T07:34:58.349Z"
       },
       "followup": null,
       "remarks": [],
@@ -4363,7 +4817,7 @@
       "trackUrl": "https://postex.pk/tracking?cn=PX-2",
       "activity": [
         {
-          "at": "2026-12-23T17:55:07.304Z",
+          "at": "2026-12-24T07:34:58.340Z",
           "type": "fulfilled",
           "message": "#1042: Shopify tracking changed to PX-2",
           "order": "#1042",
@@ -4371,7 +4825,7 @@
           "tracking": "PX-2"
         },
         {
-          "at": "2026-12-23T17:55:07.303Z",
+          "at": "2026-12-24T07:34:58.338Z",
           "type": "booked",
           "message": "#1042 booked with PostEx (PX-2) → Lahore, COD Rs 4,000",
           "order": "#1042",
@@ -4380,20 +4834,20 @@
           "tracking": "PX-2"
         },
         {
-          "at": "2026-12-23T17:55:07.250Z",
+          "at": "2026-12-24T07:34:58.290Z",
           "type": "cancelled",
           "message": "#1042: PostEx booking PX-1 cancelled to fix its COD (Rs 4,100 → Rs 4,000)",
           "order": "#1042",
           "tracking": "PX-1"
         },
         {
-          "at": "2026-12-23T17:55:07.169Z",
+          "at": "2026-12-24T07:34:58.209Z",
           "type": "payment",
           "message": "#1042: advance of Rs 400 recorded (JazzCash) in Shopify. Still to collect on delivery: Rs 4,000",
           "order": "#1042"
         },
         {
-          "at": "2026-12-23T17:55:07.141Z",
+          "at": "2026-12-24T07:34:58.182Z",
           "type": "fulfilled",
           "message": "#1042 fulfilled with tracking PX-1",
           "order": "#1042",
@@ -4401,7 +4855,7 @@
           "tracking": "PX-1"
         },
         {
-          "at": "2026-12-23T17:55:07.036Z",
+          "at": "2026-12-24T07:34:58.064Z",
           "type": "error",
           "message": "#1042: booked but Shopify fulfilment failed: Fulfilment: The fulfillment order is on hold",
           "order": "#1042",
@@ -4409,7 +4863,7 @@
           "tracking": "PX-1"
         },
         {
-          "at": "2026-12-23T17:55:07.035Z",
+          "at": "2026-12-24T07:34:58.063Z",
           "type": "booked",
           "message": "#1042 booked with PostEx (PX-1) → Lahore, COD Rs 4,100",
           "order": "#1042",
@@ -4418,13 +4872,25 @@
           "tracking": "PX-1"
         },
         {
-          "at": "2026-12-23T17:55:06.844Z",
+          "at": "2026-12-24T07:34:57.862Z",
           "type": "payment",
           "message": "#1042: advance of Rs 100 recorded (JazzCash) in Shopify. Still to collect on delivery: Rs 4,400",
           "order": "#1042"
         },
         {
-          "at": "2026-12-23T17:55:06.818Z",
+          "at": "2026-12-24T07:34:57.833Z",
+          "type": "review",
+          "message": "#1042: coupon \"ADVANCE10\" put back. Total Rs 4,500, to collect Rs 4,500.",
+          "order": "#1042"
+        },
+        {
+          "at": "2026-12-24T07:34:57.779Z",
+          "type": "review",
+          "message": "#1042: coupon \"ADVANCE10\" removed in MarginKite (Rs 500). Real price Rs 5,000, to collect Rs 5,000. Shopify still shows Rs 4,500.",
+          "order": "#1042"
+        },
+        {
+          "at": "2026-12-24T07:34:57.763Z",
           "type": "review",
           "message": "#1042: delivery address updated from the customer's reply",
           "order": "#1042"
@@ -4440,7 +4906,7 @@
           "gid": "gid://shopify/Order/5001",
           "id": "5001",
           "name": "#1042",
-          "createdAt": "2026-12-23T17:55:04.972Z",
+          "createdAt": "2026-12-24T07:34:55.740Z",
           "customer": "Ayesha Khan",
           "city": "Lahore",
           "phone": "03990000001",
@@ -4448,8 +4914,10 @@
           "outstanding": 4000,
           "advance": 500,
           "payment": "Part paid",
-          "discount": 0,
-          "coupons": [],
+          "discount": 500,
+          "coupons": [
+            "ADVANCE10"
+          ],
           "couponRemoved": 0,
           "address": null,
           "gateway": "Cash on Delivery (COD)",
@@ -4487,14 +4955,14 @@
               "tracking": "PX-1",
               "status": "Cancelled",
               "group": "cancelled",
-              "date": "2026-12-23",
+              "date": "2026-12-24",
               "courier": "postex"
             },
             {
               "tracking": "PX-2",
               "status": "Delivery Under Review",
               "group": "transit",
-              "date": "2026-12-23",
+              "date": "2026-12-24",
               "courier": "postex"
             }
           ],
@@ -4550,14 +5018,14 @@
             "reason": "Consignee Not Available",
             "kind": "unavailable",
             "label": "Customer not available",
-            "at": "2026-12-23T17:55:07.314Z",
+            "at": "2026-12-24T07:34:58.349Z",
             "open": true,
             "latest": "Delivery Under Review",
             "count": 1,
             "canAdvise": true,
             "courier": "postex",
-            "reviewSince": "2026-12-23T17:55:07.314Z",
-            "returnBy": "2026-12-25T17:55:07.314Z"
+            "reviewSince": "2026-12-24T07:34:58.349Z",
+            "returnBy": "2026-12-26T07:34:58.349Z"
           }
         }
       ],
@@ -4575,8 +5043,8 @@
         "followup_due": 0
       },
       "lookbackDays": 21,
-      "generatedAt": "2026-12-23T17:55:07.361Z",
-      "storeId": "d70758d7-ac50-4e6b-9d1c-228f91ca2f9c",
+      "generatedAt": "2026-12-24T07:34:58.396Z",
+      "storeId": "7660c006-e2de-4868-b657-feb7eb0b60af",
       "sample": false
     }
   },
@@ -4597,11 +5065,11 @@
         "id": "gid://shopify/Order/5001",
         "name": "#1042",
         "num": "1042",
-        "createdAt": "2026-12-23T17:55:04.972Z",
-        "date": "2026-12-23",
+        "createdAt": "2026-12-24T07:34:55.740Z",
+        "date": "2026-12-24",
         "cancelled": false,
         "total": 4500,
-        "discount": 0,
+        "discount": 500,
         "financialStatus": "PENDING",
         "fulfillmentStatus": "FULFILLED",
         "gateway": "Cash on Delivery (COD)",
@@ -4618,7 +5086,7 @@
             "title": "Pearl Watch",
             "sku": "PW1",
             "qty": 1,
-            "total": 4500
+            "total": 5000
           }
         ],
         "gid": "gid://shopify/Order/5001",
@@ -4635,7 +5103,17 @@
         "outstanding": 4000,
         "taggedAdvance": 0,
         "shopifyAdvance": 500,
-        "discounts": [],
+        "discounts": [
+          {
+            "kind": "code",
+            "name": "ADVANCE10",
+            "target": "LINE_ITEM",
+            "percent": 10,
+            "amount": null,
+            "took": 500,
+            "removed": false
+          }
+        ],
         "weightKg": 0.5,
         "address": {
           "name": "Ayesha Khan",
@@ -4662,7 +5140,7 @@
             "sku": "PW1",
             "variant": "Gold",
             "image": null,
-            "price": 4500
+            "price": 5000
           }
         ],
         "openFulfillmentOrders": [],
@@ -4670,7 +5148,7 @@
           {
             "id": "gid://shopify/Fulfillment/1",
             "status": "SUCCESS",
-            "createdAt": "2026-12-23T17:55:07.141Z",
+            "createdAt": "2026-12-24T07:34:58.182Z",
             "tracking": [
               {
                 "number": "PX-2",
@@ -4706,14 +5184,14 @@
           "tracking": "PX-1",
           "status": "Cancelled",
           "group": "cancelled",
-          "date": "2026-12-23",
+          "date": "2026-12-24",
           "courier": "postex"
         },
         {
           "tracking": "PX-2",
           "status": "Delivery Under Review",
           "group": "transit",
-          "date": "2026-12-23",
+          "date": "2026-12-24",
           "courier": "postex"
         }
       ],
@@ -4742,17 +5220,17 @@
           {
             "code": "0001",
             "message": "Unbooked",
-            "at": "2026-12-23T17:55:07.289Z"
+            "at": "2026-12-24T07:34:58.325Z"
           },
           {
             "code": "0001",
             "message": "Attempt Made: CNA (Consignee Not Available)",
-            "at": "2026-12-23T17:55:07.314Z"
+            "at": "2026-12-24T07:34:58.349Z"
           },
           {
             "code": "0001",
             "message": "Delivery Under Review",
-            "at": "2026-12-23T17:55:07.314Z"
+            "at": "2026-12-24T07:34:58.349Z"
           }
         ]
       },
@@ -4761,18 +5239,18 @@
         "reason": "Consignee Not Available",
         "kind": "unavailable",
         "label": "Customer not available",
-        "at": "2026-12-23T17:55:07.314Z",
+        "at": "2026-12-24T07:34:58.349Z",
         "open": false,
         "latest": "Delivery Under Review",
         "count": 1,
         "canAdvise": true,
         "courier": "postex",
-        "reviewSince": "2026-12-23T17:55:07.314Z",
-        "returnBy": "2026-12-25T17:55:07.314Z",
+        "reviewSince": "2026-12-24T07:34:58.349Z",
+        "returnBy": "2026-12-26T07:34:58.349Z",
         "advice": {
           "action": "reattempt",
           "remarks": "Call first",
-          "at": "2026-12-23T17:55:07.387Z"
+          "at": "2026-12-24T07:34:58.422Z"
         }
       },
       "followup": null,
@@ -4792,7 +5270,7 @@
         {
           "action": "reattempt",
           "remarks": "Call first",
-          "at": "2026-12-23T17:55:07.387Z"
+          "at": "2026-12-24T07:34:58.422Z"
         }
       ],
       "economics": {
@@ -4828,14 +5306,14 @@
       "trackUrl": "https://postex.pk/tracking?cn=PX-2",
       "activity": [
         {
-          "at": "2026-12-23T17:55:07.392Z",
+          "at": "2026-12-24T07:34:58.426Z",
           "type": "reattempt",
           "message": "#1042: re-attempt requested on PostEx (PX-2). Note: Call first",
           "order": "#1042",
           "tracking": "PX-2"
         },
         {
-          "at": "2026-12-23T17:55:07.304Z",
+          "at": "2026-12-24T07:34:58.340Z",
           "type": "fulfilled",
           "message": "#1042: Shopify tracking changed to PX-2",
           "order": "#1042",
@@ -4843,7 +5321,7 @@
           "tracking": "PX-2"
         },
         {
-          "at": "2026-12-23T17:55:07.303Z",
+          "at": "2026-12-24T07:34:58.338Z",
           "type": "booked",
           "message": "#1042 booked with PostEx (PX-2) → Lahore, COD Rs 4,000",
           "order": "#1042",
@@ -4852,20 +5330,20 @@
           "tracking": "PX-2"
         },
         {
-          "at": "2026-12-23T17:55:07.250Z",
+          "at": "2026-12-24T07:34:58.290Z",
           "type": "cancelled",
           "message": "#1042: PostEx booking PX-1 cancelled to fix its COD (Rs 4,100 → Rs 4,000)",
           "order": "#1042",
           "tracking": "PX-1"
         },
         {
-          "at": "2026-12-23T17:55:07.169Z",
+          "at": "2026-12-24T07:34:58.209Z",
           "type": "payment",
           "message": "#1042: advance of Rs 400 recorded (JazzCash) in Shopify. Still to collect on delivery: Rs 4,000",
           "order": "#1042"
         },
         {
-          "at": "2026-12-23T17:55:07.141Z",
+          "at": "2026-12-24T07:34:58.182Z",
           "type": "fulfilled",
           "message": "#1042 fulfilled with tracking PX-1",
           "order": "#1042",
@@ -4873,7 +5351,7 @@
           "tracking": "PX-1"
         },
         {
-          "at": "2026-12-23T17:55:07.036Z",
+          "at": "2026-12-24T07:34:58.064Z",
           "type": "error",
           "message": "#1042: booked but Shopify fulfilment failed: Fulfilment: The fulfillment order is on hold",
           "order": "#1042",
@@ -4881,7 +5359,7 @@
           "tracking": "PX-1"
         },
         {
-          "at": "2026-12-23T17:55:07.035Z",
+          "at": "2026-12-24T07:34:58.063Z",
           "type": "booked",
           "message": "#1042 booked with PostEx (PX-1) → Lahore, COD Rs 4,100",
           "order": "#1042",
@@ -4890,13 +5368,25 @@
           "tracking": "PX-1"
         },
         {
-          "at": "2026-12-23T17:55:06.844Z",
+          "at": "2026-12-24T07:34:57.862Z",
           "type": "payment",
           "message": "#1042: advance of Rs 100 recorded (JazzCash) in Shopify. Still to collect on delivery: Rs 4,400",
           "order": "#1042"
         },
         {
-          "at": "2026-12-23T17:55:06.818Z",
+          "at": "2026-12-24T07:34:57.833Z",
+          "type": "review",
+          "message": "#1042: coupon \"ADVANCE10\" put back. Total Rs 4,500, to collect Rs 4,500.",
+          "order": "#1042"
+        },
+        {
+          "at": "2026-12-24T07:34:57.779Z",
+          "type": "review",
+          "message": "#1042: coupon \"ADVANCE10\" removed in MarginKite (Rs 500). Real price Rs 5,000, to collect Rs 5,000. Shopify still shows Rs 4,500.",
+          "order": "#1042"
+        },
+        {
+          "at": "2026-12-24T07:34:57.763Z",
           "type": "review",
           "message": "#1042: delivery address updated from the customer's reply",
           "order": "#1042"
@@ -4921,11 +5411,11 @@
         "id": "gid://shopify/Order/5001",
         "name": "#1042",
         "num": "1042",
-        "createdAt": "2026-12-23T17:55:04.972Z",
-        "date": "2026-12-23",
+        "createdAt": "2026-12-24T07:34:55.740Z",
+        "date": "2026-12-24",
         "cancelled": true,
         "total": 4500,
-        "discount": 0,
+        "discount": 500,
         "financialStatus": "PENDING",
         "fulfillmentStatus": "FULFILLED",
         "gateway": "Cash on Delivery (COD)",
@@ -4942,7 +5432,7 @@
             "title": "Pearl Watch",
             "sku": "PW1",
             "qty": 1,
-            "total": 4500
+            "total": 5000
           }
         ],
         "gid": "gid://shopify/Order/5001",
@@ -4959,7 +5449,17 @@
         "outstanding": 4000,
         "taggedAdvance": 0,
         "shopifyAdvance": 500,
-        "discounts": [],
+        "discounts": [
+          {
+            "kind": "code",
+            "name": "ADVANCE10",
+            "target": "LINE_ITEM",
+            "percent": 10,
+            "amount": null,
+            "took": 500,
+            "removed": false
+          }
+        ],
         "weightKg": 0.5,
         "address": {
           "name": "Ayesha Khan",
@@ -4986,7 +5486,7 @@
             "sku": "PW1",
             "variant": "Gold",
             "image": null,
-            "price": 4500
+            "price": 5000
           }
         ],
         "openFulfillmentOrders": [],
@@ -4994,7 +5494,7 @@
           {
             "id": "gid://shopify/Fulfillment/1",
             "status": "SUCCESS",
-            "createdAt": "2026-12-23T17:55:07.141Z",
+            "createdAt": "2026-12-24T07:34:58.182Z",
             "tracking": [
               {
                 "number": "PX-2",
@@ -5022,14 +5522,14 @@
           "tracking": "PX-1",
           "status": "Cancelled",
           "group": "cancelled",
-          "date": "2026-12-23",
+          "date": "2026-12-24",
           "courier": "postex"
         },
         {
           "tracking": "PX-2",
           "status": "Cancelled",
           "group": "cancelled",
-          "date": "2026-12-23",
+          "date": "2026-12-24",
           "courier": "postex"
         }
       ],
@@ -5076,27 +5576,27 @@
       "trackUrl": null,
       "activity": [
         {
-          "at": "2026-12-23T17:55:07.447Z",
+          "at": "2026-12-24T07:34:58.651Z",
           "type": "cancelled",
           "message": "#1042 cancelled in Shopify (customer, restocked)",
           "order": "#1042"
         },
         {
-          "at": "2026-12-23T17:55:07.446Z",
+          "at": "2026-12-24T07:34:58.649Z",
           "type": "cancelled",
           "message": "#1042: PostEx booking PX-2 cancelled",
           "order": "#1042",
           "tracking": "PX-2"
         },
         {
-          "at": "2026-12-23T17:55:07.392Z",
+          "at": "2026-12-24T07:34:58.426Z",
           "type": "reattempt",
           "message": "#1042: re-attempt requested on PostEx (PX-2). Note: Call first",
           "order": "#1042",
           "tracking": "PX-2"
         },
         {
-          "at": "2026-12-23T17:55:07.304Z",
+          "at": "2026-12-24T07:34:58.340Z",
           "type": "fulfilled",
           "message": "#1042: Shopify tracking changed to PX-2",
           "order": "#1042",
@@ -5104,7 +5604,7 @@
           "tracking": "PX-2"
         },
         {
-          "at": "2026-12-23T17:55:07.303Z",
+          "at": "2026-12-24T07:34:58.338Z",
           "type": "booked",
           "message": "#1042 booked with PostEx (PX-2) → Lahore, COD Rs 4,000",
           "order": "#1042",
@@ -5113,20 +5613,20 @@
           "tracking": "PX-2"
         },
         {
-          "at": "2026-12-23T17:55:07.250Z",
+          "at": "2026-12-24T07:34:58.290Z",
           "type": "cancelled",
           "message": "#1042: PostEx booking PX-1 cancelled to fix its COD (Rs 4,100 → Rs 4,000)",
           "order": "#1042",
           "tracking": "PX-1"
         },
         {
-          "at": "2026-12-23T17:55:07.169Z",
+          "at": "2026-12-24T07:34:58.209Z",
           "type": "payment",
           "message": "#1042: advance of Rs 400 recorded (JazzCash) in Shopify. Still to collect on delivery: Rs 4,000",
           "order": "#1042"
         },
         {
-          "at": "2026-12-23T17:55:07.141Z",
+          "at": "2026-12-24T07:34:58.182Z",
           "type": "fulfilled",
           "message": "#1042 fulfilled with tracking PX-1",
           "order": "#1042",
@@ -5134,7 +5634,7 @@
           "tracking": "PX-1"
         },
         {
-          "at": "2026-12-23T17:55:07.036Z",
+          "at": "2026-12-24T07:34:58.064Z",
           "type": "error",
           "message": "#1042: booked but Shopify fulfilment failed: Fulfilment: The fulfillment order is on hold",
           "order": "#1042",
@@ -5142,7 +5642,7 @@
           "tracking": "PX-1"
         },
         {
-          "at": "2026-12-23T17:55:07.035Z",
+          "at": "2026-12-24T07:34:58.063Z",
           "type": "booked",
           "message": "#1042 booked with PostEx (PX-1) → Lahore, COD Rs 4,100",
           "order": "#1042",
@@ -5151,13 +5651,25 @@
           "tracking": "PX-1"
         },
         {
-          "at": "2026-12-23T17:55:06.844Z",
+          "at": "2026-12-24T07:34:57.862Z",
           "type": "payment",
           "message": "#1042: advance of Rs 100 recorded (JazzCash) in Shopify. Still to collect on delivery: Rs 4,400",
           "order": "#1042"
         },
         {
-          "at": "2026-12-23T17:55:06.818Z",
+          "at": "2026-12-24T07:34:57.833Z",
+          "type": "review",
+          "message": "#1042: coupon \"ADVANCE10\" put back. Total Rs 4,500, to collect Rs 4,500.",
+          "order": "#1042"
+        },
+        {
+          "at": "2026-12-24T07:34:57.779Z",
+          "type": "review",
+          "message": "#1042: coupon \"ADVANCE10\" removed in MarginKite (Rs 500). Real price Rs 5,000, to collect Rs 5,000. Shopify still shows Rs 4,500.",
+          "order": "#1042"
+        },
+        {
+          "at": "2026-12-24T07:34:57.763Z",
           "type": "review",
           "message": "#1042: delivery address updated from the customer's reply",
           "order": "#1042"
@@ -5168,8 +5680,8 @@
   "dashboard": {
     "status": 200,
     "body": {
-      "storeId": "d70758d7-ac50-4e6b-9d1c-228f91ca2f9c",
-      "generatedAt": "2026-12-23T17:55:07.479Z",
+      "storeId": "7660c006-e2de-4868-b657-feb7eb0b60af",
+      "generatedAt": "2026-12-24T07:34:58.707Z",
       "connections": {
         "shopify": {
           "status": "live",
@@ -5207,7 +5719,7 @@
         "orders": 0,
         "aov": null,
         "cancelled": 1,
-        "spend": 13169,
+        "spend": 7570,
         "cpo": null,
         "metaOrders": 0,
         "metaRevenue": 0,
@@ -5229,7 +5741,7 @@
         "paidOut": 0,
         "payoutDue": 0,
         "cogs": 0,
-        "net": -13517,
+        "net": -7918,
         "cogsPct": 0,
         "cogsCoverage": null,
         "orderProfit": {
@@ -5253,13 +5765,13 @@
           "estimatedOrders": 1,
           "perDelivered": null,
           "perReturn": null,
-          "adsTotal": 13169,
-          "adsUnallocated": 13169,
-          "spend": 13169,
+          "adsTotal": 7570,
+          "adsUnallocated": 7570,
+          "spend": 7570,
           "expectRate": 0.75,
           "pendingExpected": 0,
-          "profitSoFar": -13343,
-          "expectedProfit": -13343
+          "profitSoFar": -7744,
+          "expectedProfit": -7744
         },
         "codShare": null,
         "returningShare": null
