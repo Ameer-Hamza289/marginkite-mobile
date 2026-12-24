@@ -12,10 +12,12 @@ type Props = {
   title: string;
   /** Shows a way back, for a screen opened over another. */
   onBack?: () => void;
+  /** Something to do from here, at the end of the title's line. */
+  action?: ReactNode;
   children?: ReactNode;
 };
 
-export function Screen({ title, onBack, children }: Props) {
+export function Screen({ title, onBack, action, children }: Props) {
   const colors = useColors();
 
   return (
@@ -31,6 +33,7 @@ export function Screen({ title, onBack, children }: Props) {
           >
             {title}
           </Text>
+          {action ? <View style={styles.action}>{action}</View> : null}
         </View>
         <View style={styles.fill}>{children}</View>
       </SafeAreaView>
@@ -49,4 +52,5 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.lg,
     paddingVertical: spacing.md,
   },
+  action: { marginLeft: 'auto' },
 });

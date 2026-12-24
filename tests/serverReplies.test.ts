@@ -2,6 +2,7 @@ import { z } from 'zod';
 
 import { loginReply, meReply, okReply } from '@/features/auth/schemas';
 import { dashboardReply, taskCountsReply } from '@/features/home/schemas';
+import { createdReply, setupReply } from '@/features/orders/create/schemas';
 import * as actions from '@/features/orders/detail/actions/api';
 import { citiesReply } from '@/features/orders/detail/booking/schemas';
 import { followUpReply } from '@/features/orders/detail/followup/useMarkFollowedUp';
@@ -29,6 +30,8 @@ const readers: Record<string, Reader> = {
   order: { reads: /\border\b/, schema: detailReply },
   service: { reads: /^service$/, schema: actions.serviceReply },
   pickup: { reads: /^pickup$/, schema: pickupReply },
+  setup: { reads: /^products to sell$/, schema: setupReply },
+  created: { reads: /^created/, schema: createdReply },
   followUp: { reads: /^follow up$/, schema: followUpReply },
   contacts: { reads: /^service$/, schema: contactsReply },
   cities: { reads: /^cities$/, schema: citiesReply },

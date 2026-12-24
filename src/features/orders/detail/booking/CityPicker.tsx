@@ -4,7 +4,7 @@ import { Button, ErrorText, FigureRow, TextField, useAnnounce } from '@/shared/u
 
 import { Line, Section } from '../Section';
 import type { Courier } from './schemas';
-import { useCitySearch } from './useCitySearch';
+import { SHOWN_CITIES, useCitySearch } from './useCitySearch';
 
 type Props = {
   courier: Courier;
@@ -17,7 +17,8 @@ type Props = {
 /** Couriers only take cities from their own list, so a city is picked and never typed. */
 export function CityPicker({ courier, chosen, suggested, problem, onChoose }: Props) {
   const [typed, setTyped] = useState('');
-  const { cities, error } = useCitySearch(courier.id, typed);
+  const { cities: found, error } = useCitySearch(courier.id, typed);
+  const cities = found?.slice(0, SHOWN_CITIES);
   const offered = (cities ?? suggested).filter((city) => city !== chosen);
 
   const noMatch = `No ${courier.name} city matches`;

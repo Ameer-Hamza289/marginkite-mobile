@@ -1,5 +1,5 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { useCallback, useDeferredValue, useState } from 'react';
+import { type ReactNode, useCallback, useDeferredValue, useState } from 'react';
 import { FlatList, RefreshControl, StyleSheet, View } from 'react-native';
 
 import { spacing, useColors } from '@/shared/theme';
@@ -14,6 +14,8 @@ import { StageTabs } from './StageTabs';
 
 type Props = {
   storeId: string;
+  /** Shown above the orders. */
+  notices: ReactNode;
   rows: OrderRow[];
   currency: string;
   timezone: string;
@@ -45,7 +47,8 @@ function useOrderRow(currency: string, timezone: string) {
   );
 }
 
-export function OrderList({ storeId, rows, currency, timezone, refreshing, onRefresh }: Props) {
+export function OrderList(props: Props) {
+  const { storeId, notices, rows, currency, timezone, refreshing, onRefresh } = props;
   const colors = useColors();
   const router = useRouter();
   const params = useLocalSearchParams<{ stage?: string; task?: string }>();
@@ -82,7 +85,10 @@ export function OrderList({ storeId, rows, currency, timezone, refreshing, onRef
         contentContainerStyle={styles.list}
         keyboardShouldPersistTaps="handled"
         ListHeaderComponent={
-          <ChooseSeveral storeId={storeId} stage={stage} search={searched} count={shown.length} />
+          <View style={styles.header}>
+            {notices}
+            <ChooseSeveral storeId={storeId} stage={stage} search={searched} count={shown.length} />
+          </View>
         }
         ListEmptyComponent={
           <NoOrders term={term} onSearchAll={stage === 'all' ? undefined : () => select('all')} />
@@ -98,5 +104,6 @@ export function OrderList({ storeId, rows, currency, timezone, refreshing, onRef
 const styles = StyleSheet.create({
   fill: { flex: 1 },
   search: { paddingHorizontal: spacing.lg, paddingBottom: spacing.md },
+  header: { gap: spacing.md },
   list: { padding: spacing.lg, gap: spacing.md },
 });
