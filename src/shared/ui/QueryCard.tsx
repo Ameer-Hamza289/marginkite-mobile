@@ -58,7 +58,7 @@ export function QueryCard<T>(props: Props<T>) {
           accessibilityLabel={`Loading ${title}`}
           style={{ minHeight: loadingHeight }}
         >
-          <PlaceholderLines figure />
+          <PlaceholderLines figure lines={3} />
         </View>
       ) : null}
       {data === undefined ? null : children(data)}

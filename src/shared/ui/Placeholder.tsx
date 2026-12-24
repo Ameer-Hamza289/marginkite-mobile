@@ -1,10 +1,6 @@
-import { Animated, type DimensionValue, StyleSheet, View } from 'react-native';
+import { type DimensionValue, StyleSheet, View } from 'react-native';
 
 import { radius, spacing, useColors } from '@/shared/theme';
-
-import { usePulse } from './usePulse';
-
-type Opacity = Animated.Value;
 
 /** How much of the row each line takes, so that the lines look like words and not a grid. */
 const lineWidths: DimensionValue[] = ['70%', '45%', '85%', '55%'];
@@ -23,36 +19,26 @@ function Block({ width, height, round }: BlockProps) {
   );
 }
 
-/** Grey lines where text will be, pulsing slowly. Screen readers hear the label of what holds them. */
-type LinesProps = { lines?: number; figure?: boolean };
-
-export function PlaceholderLines({ lines = 3, figure }: LinesProps) {
-  const opacity = usePulse();
-  return <PulsingLines lines={lines} figure={figure} opacity={opacity} />;
-}
-
-/** For a screen of several outlines, which share one pulse. */
-export function PulsingLines({ lines = 3, figure, opacity }: LinesProps & { opacity: Opacity }) {
+/**
+ * Grey lines where text will be. They keep still: a list is opened many times a day, and the review-ui skill
+ * keeps motion for feedback. Screen readers hear the label of what holds them.
+ */
+export function PlaceholderLines({ lines, figure }: { lines: number; figure?: boolean }) {
   return (
-    <Animated.View style={[styles.lines, { opacity }]}>
+    <View style={styles.lines}>
       {figure ? <Block width="40%" height={32} /> : null}
       {lineWidths.slice(0, lines).map((width, index) => (
         <Block key={index} width={width} height={14} />
       ))}
-    </Animated.View>
+    </View>
   );
 }
 
 /** The outline of one card of a list: a picture, two lines beside it and one below. */
-export function PlaceholderCard({ opacity }: { opacity: Opacity }) {
+export function PlaceholderCard() {
   const colors = useColors();
   return (
-    <Animated.View
-      style={[
-        styles.card,
-        { opacity, backgroundColor: colors.surface, borderColor: colors.border },
-      ]}
-    >
+    <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }]}>
       <View style={styles.top}>
         <Block width={44} height={44} round />
         <View style={styles.words}>
@@ -63,7 +49,7 @@ export function PlaceholderCard({ opacity }: { opacity: Opacity }) {
       </View>
       <Block width="80%" height={12} />
       <Block width={88} height={22} round />
-    </Animated.View>
+    </View>
   );
 }
 
