@@ -12,6 +12,7 @@ import {
 
 import { Icon, type IconName } from './Icon';
 import { Text } from './Text';
+import { usePressFeedback } from './usePressFeedback';
 
 /** `quiet` is for what is seldom needed: words without a box, so the main action stands out. */
 type Variant = 'primary' | 'secondary' | 'quiet' | 'danger' | 'quietDanger';
@@ -51,6 +52,7 @@ export function Button(props: Props) {
   const { fill, border, text } = appearance(useColors())[variant];
   const isQuiet = variant === 'quiet' || variant === 'quietDanger';
   const inactive = Boolean(disabled || loading);
+  const { android_ripple, pressedStyle } = usePressFeedback(0.8, text);
 
   return (
     <Pressable
@@ -59,12 +61,14 @@ export function Button(props: Props) {
       accessibilityState={{ disabled: inactive, busy: Boolean(loading) }}
       disabled={inactive}
       onPress={withoutKeyboard(onPress)}
+      android_ripple={android_ripple}
       testID={testID}
       style={({ pressed }) => [
         styles.button,
         isQuiet && styles.quiet,
         { backgroundColor: fill, borderColor: border },
         pressed && styles.pressed,
+        pressedStyle(pressed),
         inactive && styles.inactive,
       ]}
     >
@@ -93,10 +97,11 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     alignItems: 'center',
     justifyContent: 'center',
+    overflow: 'hidden',
   },
   // Words without a box need only the room of a finger.
   quiet: { minHeight: touchTarget },
   label: { flexShrink: 1, textAlign: 'center' },
-  pressed: { opacity: 0.8, transform: [{ scale: 0.98 }] },
+  pressed: { transform: [{ scale: 0.98 }] },
   inactive: { opacity: 0.5 },
 });

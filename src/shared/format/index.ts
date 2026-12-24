@@ -2,6 +2,7 @@ export { amountIn } from './amount';
 export {
   dayIn,
   fullDay,
+  fullDayIn,
   isKnownTimezone,
   minutesIntoDay,
   momentIn,

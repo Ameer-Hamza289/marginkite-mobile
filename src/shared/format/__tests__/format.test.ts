@@ -1,5 +1,5 @@
 import { amountIn } from '../amount';
-import { dayIn, isKnownTimezone, momentIn, money, timeIn } from '@/shared/format';
+import { dayIn, fullDayIn, isKnownTimezone, momentIn, money, timeIn } from '@/shared/format';
 
 describe('money', () => {
   it.each([
@@ -23,6 +23,13 @@ describe("the store's clock", () => {
     ['America/New_York', '2026-03-31'],
   ])('takes the day from %s, not from the phone', (timezone, day) => {
     expect(dayIn(timezone, instant)).toBe(day);
+  });
+
+  it.each([
+    ['Asia/Karachi', 'Wednesday, April 1'],
+    ['America/New_York', 'Tuesday, March 31'],
+  ])('names the day in full as it is in %s', (timezone, day) => {
+    expect(fullDayIn(timezone, instant)).toBe(day);
   });
 
   it("gives the time of day in the store's zone", () => {
