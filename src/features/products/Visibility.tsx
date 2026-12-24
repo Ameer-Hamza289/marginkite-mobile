@@ -2,19 +2,10 @@ import { StyleSheet, View } from 'react-native';
 
 import type { Page } from '@/features/business';
 import { spacing } from '@/shared/theme';
-import {
-  Button,
-  Card,
-  ErrorText,
-  Pill,
-  ProductPicture,
-  questions,
-  Text,
-  useAnnounce,
-} from '@/shared/ui';
+import { Button, Card, ErrorText, Pill, ProductPicture, questions, Text } from '@/shared/ui';
 
 import type { Product } from './api';
-import { useProductChanges } from './useProductChanges';
+import type { useProductChanges } from './useProductChanges';
 import { statusOf } from './words';
 
 const hide = {
@@ -32,13 +23,14 @@ const publish = {
   yes: 'Publish',
 } as const;
 
+type Props = { page: Page<Product>; saving: ReturnType<typeof useProductChanges> };
+
 /** What the product is, and whether customers see it. */
-export function Visibility(page: Page<Product>) {
+export function Visibility({ page, saving }: Props) {
   const { title, status, media } = page.data;
-  const { run, isPending, problem } = useProductChanges(page);
+  const { run, isPending, problem } = saving;
   const { text, tone } = statusOf(status);
   const next = status === 'ACTIVE' ? hide : publish;
-  useAnnounce(problem);
 
   const change = async () => {
     const isSure = await questions.ask({
@@ -62,7 +54,7 @@ export function Visibility(page: Page<Product>) {
         label={next.label}
         variant="secondary"
         loading={isPending}
-        disabled={page.isOffline}
+        disabled={page.isOutdated}
         onPress={() => void change()}
       />
     </Card>

@@ -21,6 +21,8 @@ type Props = Omit<
 > & {
   label: string;
   error?: string;
+  /** What screen readers say instead of the label, when that alone would not be clear. */
+  spokenLabel?: string;
   /** The placeholder says enough. Screen readers still hear the label. */
   hidesLabel?: boolean;
   icon?: IconName;
@@ -37,7 +39,8 @@ function useBorder(error: string | undefined) {
   return { ...focus, color: focused ? colors.brand : colors.inputBorder };
 }
 
-export function TextField({ label, error, hidesLabel, icon, after, ...input }: Props) {
+export function TextField({ label, error, spokenLabel, ...rest }: Props) {
+  const { hidesLabel, icon, after, ...input } = rest;
   const colors = useColors();
   const { color: borderColor, ...focus } = useBorder(error);
 
@@ -60,7 +63,7 @@ export function TextField({ label, error, hidesLabel, icon, after, ...input }: P
           scrollEnabled={false}
           {...input}
           {...focus}
-          accessibilityLabel={label}
+          accessibilityLabel={spokenLabel ?? label}
           accessibilityHint={error}
           placeholderTextColor={colors.textMuted}
           style={[

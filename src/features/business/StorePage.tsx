@@ -4,7 +4,6 @@ import { RefreshControl, ScrollView, StyleSheet } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { type Me, StoreGate } from '@/features/auth';
-import { ApiError } from '@/shared/api';
 import { spacing, useColors } from '@/shared/theme';
 import { EmptyState, ErrorState, LoadingState, Outdated, Screen } from '@/shared/ui';
 
@@ -17,8 +16,10 @@ export type Page<T> = {
   store: Store;
   /** Staff can look, but the server lets only these two change the store's money and settings. */
   canChange: boolean;
-  /** The last read did not reach the server, so what is shown may be old and nothing can be saved. */
-  isOffline: boolean;
+  /** The last read failed. What is shown may be old, so nothing can be saved until a read succeeds. */
+  isOutdated: boolean;
+  /** It is being read again right now. */
+  isReading: boolean;
   /** Shows a change that was just saved, before it is read again. */
   update: (change: (data: T) => T) => void;
   /** Reads this page again, without the rest of the store that pulling down also renews. */
@@ -63,7 +64,8 @@ function Loaded<T>({ store, reloadStore, title, read, children }: LoadedProps<T>
     data,
     store,
     canChange: store.role !== 'staff',
-    isOffline: error instanceof ApiError && error.kind === 'network',
+    isOutdated: Boolean(error),
+    isReading: isRefetching,
     update: query.update,
     readAgain: query.refetch,
     refreshControl: (
