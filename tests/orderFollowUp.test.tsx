@@ -1,6 +1,8 @@
 import { Linking, Share } from 'react-native';
 import { HttpResponse, type JsonBodyType } from 'msw';
 
+import { questions } from '@/shared/ui';
+
 import { fireEvent, screen, waitFor } from './support/app';
 import { answerQuestions, button, newOrder, open, press, store } from './support/orderActions';
 import { get, post, reply } from './support/server';
@@ -56,6 +58,9 @@ beforeEach(() => {
 });
 
 const message = () => screen.findByLabelText('Message');
+/** The button can be pressed again. */
+const finished = (name: string) =>
+  waitFor(() => expect(screen.getByRole('button', { name })).toBeEnabled());
 const text = (url: string | undefined) => decodeURIComponent(url ?? '');
 
 describe('a parcel the courier does nothing with', () => {
@@ -143,26 +148,32 @@ describe('writing to the courier', () => {
     expect(screen.queryByText(/Save the WhatsApp/)).not.toBeOnTheScreen();
   });
 
-  it.each([
-    ['the person says it was not sent', () => void answerQuestions(false)],
-    [
-      'the menu is closed',
-      () => share.mockResolvedValue({ action: Share.dismissedAction, activityType: undefined }),
-    ],
-  ])('remembers nothing when %s', async (_, prepare) => {
-    prepare();
+  it('remembers nothing when the person says it was not sent', async () => {
+    answerQuestions(false);
     const { sent, handler } = followUps();
     await open(page, waiting, handler, contacts());
     await fireEvent.changeText(await message(), 'My words');
 
     await press('Share message');
-    await waitFor(() => expect(share).toHaveBeenCalled());
-    await waitFor(() =>
-      expect(screen.getByRole('button', { name: 'Share message' })).toBeEnabled(),
-    );
+    await waitFor(() => expect(questions.ask).toHaveBeenCalled());
+    await finished('Share message');
 
     expect(sent).toEqual([]);
     expect(await message()).toHaveDisplayValue('My words');
+  });
+
+  it('asks nothing when the menu is closed without sharing', async () => {
+    const question = answerQuestions(true);
+    share.mockResolvedValue({ action: Share.dismissedAction, activityType: undefined });
+    const { sent, handler } = followUps();
+    await open(page, waiting, handler, contacts());
+
+    await press('Share message');
+    await waitFor(() => expect(share).toHaveBeenCalled());
+    await finished('Share message');
+
+    expect(question).toEqual([]);
+    expect(sent).toEqual([]);
   });
 
   it('does not ask whether it was sent when no app could open it', async () => {
@@ -172,9 +183,7 @@ describe('writing to the courier', () => {
     await open(page, waiting, handler, contacts({ postexWhatsapp: '0300 7654321' }));
 
     await press('WhatsApp PostEx');
-    await waitFor(() =>
-      expect(screen.getByRole('button', { name: 'WhatsApp PostEx' })).toBeEnabled(),
-    );
+    await finished('WhatsApp PostEx');
 
     expect(question).toEqual([]);
     expect(sent).toEqual([]);
