@@ -40,7 +40,7 @@ function Loaded({ store, id, children }: { store: Store; id: string; children: R
   }
   if (!data) {
     if (error) return <ErrorState message={error.message} onRetry={onRefresh} />;
-    return <LoadingState label="Loading the order" />;
+    return <LoadingState label="Loading the order" shape="page" />;
   }
 
   const { currency, timezone } = store;
