@@ -5,6 +5,7 @@ import {
   confirmed,
   type FakeOrder,
   followedUp,
+  newOrder,
   freshOrders,
   shippedAnotherWay,
   switchCoupon,
@@ -125,6 +126,32 @@ const dashboard = (query: URLSearchParams) => ({
   },
 });
 
+const ring = {
+  title: 'Pearl Ring',
+  image: null,
+  variants: [
+    { id: 'ring-gold', title: 'Gold', price: 2500, sku: 'RING-G', stock: 9 },
+    { id: 'ring-silver', title: 'Silver', price: 2200, sku: 'RING-S', stock: 4 },
+  ],
+};
+const newOrderSetup = {
+  products: [ring],
+  discounts: {
+    available: true,
+    codes: [{ code: 'EID10', kind: 'percent', value: 10, summary: '10% off', allItems: true }],
+  },
+  methods: ['Bank transfer', 'Easypaisa', 'JazzCash', 'Raast', 'Cash', 'Other'],
+  couriers: [{ id: 'postex', name: 'PostEx' }],
+};
+
+type OrderSent = {
+  customer: { name: string; phone: string };
+  address: { address1: string; city: string };
+  lines: { variantId: string; quantity: number }[];
+  cityName?: string;
+  discount: { value: number } | null;
+};
+
 /** What an action answers, and the order as it is afterwards. */
 type Done = { answer: Answer; becomes?: FakeOrder };
 type Action = (order: FakeOrder, body: Record<string, unknown>) => Done;
@@ -231,6 +258,31 @@ export function createFakeServer() {
     return ok({ ok: true, count: items.length });
   }
 
+  /** Knows only what the phone test orders: gold rings, with or without a percentage off, booked right away. */
+  function takeOrder(body: Call['body']): Answer {
+    const { customer, address, lines, cityName, discount } = body as unknown as OrderSent;
+    if (lines[0]?.variantId !== 'ring-gold' || !cities.includes(String(cityName))) {
+      return refused(400, 'The app sent a wrong order.');
+    }
+    const total = 2500 * lines[0].quantity * (1 - (discount?.value ?? 0) / 100);
+    const id = '1043';
+    const order = booked(
+      newOrder(id, { ...customer, ...address }, 'Pearl Ring', total),
+      `PX-${id}`,
+    );
+    orders = [order, ...orders];
+    return ok({
+      order: { numericId: id, name: `#${id}`, total, outstanding: total },
+      booking: {
+        tracking: `PX-${id}`,
+        courierName: 'PostEx',
+        fulfilled: true,
+        fulfillError: null,
+      },
+      bookError: null,
+    });
+  }
+
   function read(path: string, query: URLSearchParams): Answer {
     const search = (query.get('q') ?? '').toLowerCase();
     if (path === '/api/me') return ok(me);
@@ -242,6 +294,7 @@ export function createFakeServer() {
         settings: { notifyCustomer: false, postexWhatsapp: '0300 7654321' },
         contactDefaults: { name: 'Pearl House', email: 'care@example.com', phone: '0300 1112223' },
       });
+    if (path === '/api/ops/new-order') return ok(newOrderSetup);
     if (path === '/api/ops/pickup') return ok(waitingForRider(orders));
     if (path === '/api/couriers/postex/label')
       return ok(printedPage(`Label ${query.get('tracking')}`));
@@ -259,6 +312,7 @@ export function createFakeServer() {
     if (path === '/auth/logout') return ok({ ok: true });
     const [, id, name] = path.match(/^\/api\/ops\/orders\/(\d+)\/([a-z-]+)$/) ?? [];
     if (method === 'POST' && id && name) return change(id, name, body);
+    if (method === 'POST' && path === '/api/ops/new-order') return takeOrder(body);
     if (method === 'POST' && path === '/api/ops/followups') return followUp(body);
     if (method === 'POST' && path === '/api/couriers/postex/load-sheet')
       return Array.isArray(body?.tracking) && body.tracking.length

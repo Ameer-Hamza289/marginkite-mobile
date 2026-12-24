@@ -22,7 +22,7 @@ export const notDone = (text: string): Outcome => ({ result: 'not-done', text })
 const nothingHappened = new Set(['refused', 'forbidden', 'rate-limited']);
 
 /** The server's messages often come without a full stop. */
-const asSentence = (text: string) => (/[.!?]$/.test(text) ? text : `${text}.`);
+export const asSentence = (text: string) => (/[.!?]$/.test(text) ? text : `${text}.`);
 
 const checkTheOrder = 'It may still have gone through, so check the order before you try again.';
 

@@ -32,7 +32,7 @@ function draftFor({ name, phone, address1, city }: Person, total: number) {
 }
 
 /** An order that waits for the customer's word. */
-function newOrder(id: string, person: Person, title: string, total: number): FakeOrder {
+export function newOrder(id: string, person: Person, title: string, total: number): FakeOrder {
   return {
     id,
     order: {

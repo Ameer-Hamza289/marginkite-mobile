@@ -71,6 +71,62 @@ const order = {
   fulfillments: [],
 };
 
+const product = {
+  id: 'gid://shopify/Product/10',
+  title: 'Pearl Ring',
+  status: 'ACTIVE',
+  totalInventory: 9,
+  tracksInventory: true,
+  featuredMedia: { preview: { image: { url: 'https://cdn.shopify.com/ring.jpg' } } },
+  variants: {
+    nodes: [
+      {
+        id: 'gid://shopify/ProductVariant/1',
+        title: 'Gold',
+        price: '2500.00',
+        sku: 'RING-G',
+        inventoryQuantity: 9,
+        inventoryItem: { id: 'gid://shopify/InventoryItem/1', tracked: true, unitCost: null },
+      },
+    ],
+  },
+};
+
+const discountCode = {
+  id: 'gid://shopify/DiscountCodeNode/1',
+  codeDiscount: {
+    __typename: 'DiscountCodeBasic',
+    title: 'Eid',
+    summary: '10% off entire order',
+    codes: { nodes: [{ code: 'EID10' }] },
+    customerGets: {
+      value: { __typename: 'DiscountPercentage', percentage: 0.1 },
+      items: { __typename: 'AllDiscountItems', allItems: true },
+    },
+  },
+};
+
+/** The one order becomes the new one: the recorder is done with it by then. */
+function createOrder({ order: sent }) {
+  const total = sent.lineItems.reduce(
+    (sum, { priceSet, quantity }) => sum + amountOf(priceSet) * quantity,
+    0,
+  );
+  Object.assign(order, {
+    name: `#${Number(order.name.slice(1)) + 1}`,
+    cancelledAt: null,
+    tags: sent.tags,
+    totalOutstandingSet: money(total),
+    currentTotalPriceSet: money(total),
+    totalPriceSet: money(total),
+    transactions: [],
+    fulfillments: [],
+    fulfillmentOrders: { nodes: [{ id: 'gid://shopify/FulfillmentOrder/2', status: 'OPEN' }] },
+    displayFulfillmentStatus: 'UNFULFILLED',
+  });
+  return { orderCreate: { order, userErrors: [] } };
+}
+
 let failsToFulfill = false;
 
 /** Each makes one change. What it returns is the reason Shopify gives for refusing. */
@@ -127,6 +183,7 @@ const shop = { name: 'Phone Shop', currencyCode: 'PKR', ianaTimezone: 'Asia/Kara
 
 /** Answers one GraphQL request. What is not listed here gets an error, as a wrong query would. */
 module.exports.answer = function answerShopify({ query, variables }) {
+  if (query.includes('orderCreate(')) return { data: createOrder(variables) };
   const change = Object.keys(changes).find((name) => query.includes(`${name}(`));
   if (change) {
     const refusal = changes[change](variables);
@@ -136,7 +193,14 @@ module.exports.answer = function answerShopify({ query, variables }) {
   }
   if (query.includes('order(id:')) return { data: { order } };
   if (query.includes('orders(')) return { data: { orders: lastPage([order]) } };
-  if (query.includes('products(')) return { data: { products: lastPage([]) } };
+  if (query.includes('products(')) return { data: { products: lastPage([product]) } };
+  if (query.includes('currentAppInstallation')) {
+    const accessScopes = [{ handle: 'read_discounts' }];
+    return { data: { currentAppInstallation: { accessScopes } } };
+  }
+  if (query.includes('codeDiscountNodes')) {
+    return { data: { codeDiscountNodes: { nodes: [discountCode] } } };
+  }
   if (query.includes('shop {')) return { data: { shop } };
   return { errors: [{ message: 'The recorder does not answer this query' }] };
 };

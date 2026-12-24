@@ -18,7 +18,7 @@ function useSettled(value: string): string {
   return settled;
 }
 
-/** The courier's cities that contain the text; nothing until two letters are typed. */
+/** The courier's cities that contain the text; nothing without a courier or until two letters are typed. */
 export function useCitySearch(courier: string, typed: string) {
   const token = useToken();
   const text = useSettled(typed.trim());
@@ -29,7 +29,7 @@ export function useCitySearch(courier: string, typed: string) {
         schema: citiesReply,
         token,
       }),
-    enabled: text.length >= 2,
+    enabled: courier !== '' && text.length >= 2,
   });
 
   return { cities: data?.slice(0, SHOWN), error };
