@@ -14,3 +14,4 @@ export {
 export { exactMoney, money, signedMoney } from './money';
 export { percent } from './percent';
 export { quantity } from './quantity';
+export { useStoreDay } from './useStoreDay';

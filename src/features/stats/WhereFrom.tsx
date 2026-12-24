@@ -4,12 +4,19 @@ import { Card, DetailRow, ShortList } from '@/shared/ui';
 import type { Channel, PeriodStats } from './api';
 import { changeOf, knowsReturns } from './compare';
 
-type Props = { now: PeriodStats; before?: PeriodStats; beforeName: string; currency: string };
+type Props = {
+  now: PeriodStats;
+  before?: PeriodStats;
+  beforeName: string;
+  /** Both periods are over and counted in full. */
+  isComparable: boolean;
+  currency: string;
+};
 
 const SHOWN_AT_FIRST = 5;
 
 /** The server names only the best of each period, so one it leaves out before may still have sold. */
-function BestProducts({ now, before, beforeName, currency }: Props) {
+function BestProducts({ now, before, beforeName, isComparable, currency }: Props) {
   if (!now.products.length) return null;
   return (
     <Card title="Best products" icon="bag-handle-outline">
@@ -23,7 +30,7 @@ function BestProducts({ now, before, beforeName, currency }: Props) {
               title={title}
               details={[`${qty} sold`, then].filter(Boolean).join(' · ')}
               value={money(revenue, currency)}
-              {...(other && changeOf(revenue, other.revenue))}
+              {...(other && isComparable && changeOf(revenue, other.revenue))}
             />
           );
         }}
@@ -34,7 +41,7 @@ function BestProducts({ now, before, beforeName, currency }: Props) {
 
 const ordersText = (orders: number) => `${orders} ${orders === 1 ? 'order' : 'orders'}`;
 
-function BestCities({ now, before, beforeName }: Props) {
+function BestCities({ now, before, beforeName, isComparable }: Props) {
   if (!now.cities.length) return null;
   return (
     <Card title="Cities" icon="location-outline">
@@ -50,7 +57,7 @@ function BestCities({ now, before, beforeName }: Props) {
               title={name}
               details={[returned, then].filter(Boolean).join(' · ')}
               value={ordersText(orders)}
-              {...(other && changeOf(orders, other.orders))}
+              {...(other && isComparable && changeOf(orders, other.orders))}
             />
           );
         }}

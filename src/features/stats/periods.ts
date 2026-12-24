@@ -84,6 +84,10 @@ function month(of: string, day: string, against: 'month' | 'year'): Comparison {
 
 /** Longer ones are refused by the server. */
 const LONGEST = 400;
+/** The 31st of February has the right digits, but is no day. */
+const isDay = (text: string) =>
+  Number.isFinite(atMidnight(text)) && toDay(atMidnight(text)) === text;
+
 /** What is wrong with a period someone picked. */
 export function problemWith(period: Period, day: string): string | undefined {
   if (!period.from || !period.to) return 'Pick the first and the last day';
@@ -100,6 +104,7 @@ function picked(path: string, day: string): Comparison | undefined {
   const [from = '', to = '', otherFrom = '', otherTo = ''] = path.split('_');
   const now = { from, to };
   const before = { from: otherFrom, to: otherTo };
+  if (![from, to, otherFrom, otherTo].every(isDay)) return undefined;
   if (problemWith(now, day) || problemWith(before, day)) return undefined;
   return {
     title: 'Two periods',

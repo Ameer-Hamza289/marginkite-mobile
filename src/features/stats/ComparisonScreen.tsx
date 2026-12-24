@@ -1,14 +1,14 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
+import { useMe } from '@/features/auth';
 import { type Page, StorePage } from '@/features/business';
-import { dayIn } from '@/shared/format';
+import { isKnownTimezone, useStoreDay } from '@/shared/format';
 import { spacing } from '@/shared/theme';
 import { Card, Chip, DetailRow, EmptyState, Text } from '@/shared/ui';
 
 import { type Compared, readCompared } from './api';
-import { mainRows, otherRows, type Row, shownOf } from './compare';
+import { areWhole, mainRows, otherRows, type Row, shownOf } from './compare';
 import { notesOn, onlyLast60Days } from './notes';
 import { type Comparison, comparisonFor, daysOf } from './periods';
 import { SalesBars } from './SalesBars';
@@ -67,7 +67,13 @@ function ComparisonCards({ page, comparison }: CardsProps) {
       <Card title="More figures" icon="wallet-outline">
         <Rows rows={otherRows(input, comparison)} />
       </Card>
-      <WhereFrom now={now} before={before} beforeName={name} currency={currency} />
+      <WhereFrom
+        now={now}
+        before={before}
+        beforeName={comparison.isToday ? 'All of yesterday' : name}
+        isComparable={!comparison.isToday && Boolean(before && areWhole(now, before))}
+        currency={currency}
+      />
       <Card title="Good to know" icon="information-circle-outline">
         {notesOn(data, now, comparison).map((note) => (
           <Text key={note} size="label" color="textMuted">
@@ -79,30 +85,32 @@ function ComparisonCards({ page, comparison }: CardsProps) {
   );
 }
 
-/** Reads the clock once: a page left open over midnight stays about the day it was opened for. */
+/** The day it is at the store. It is needed for the title too, which shows before the store is read. */
+function useToday() {
+  const zone = useMe().data?.store?.timezone ?? 'UTC';
+  return useStoreDay(isKnownTimezone(zone) ? zone : 'UTC');
+}
+
+/** At midnight, a page about today goes on with the new day. */
 export function ComparisonScreen() {
   const { period, against } = useLocalSearchParams<{ period: string; against?: string }>();
-  const [opened] = useState(() => new Date());
-  const comparisonIn = (timezone: string) =>
-    comparisonFor(period, dayIn(timezone, opened), against);
-  // The title is needed before the store is read. The day hardly matters for it.
-  const title = comparisonIn('UTC')?.title ?? 'Stats';
+  const today = useToday();
+  const comparison = comparisonFor(period, today, against);
+  const { now, before } = comparison ?? comparisonFor('today', today)!;
 
   return (
     <StorePage
-      title={title}
+      title={comparison?.title ?? 'Stats'}
       parent="/stats"
-      read={({ timezone }) => {
-        const { now, before } =
-          comparisonIn(timezone) ?? comparisonFor('today', dayIn(timezone, opened))!;
-        return readCompared(now, before);
-      }}
+      read={readCompared(now, before)}
     >
-      {(page) => {
-        const comparison = comparisonIn(page.store.timezone);
-        if (comparison) return <ComparisonCards page={page} comparison={comparison} />;
-        return <EmptyState title="Nothing to compare" message="Go back and pick other days." />;
-      }}
+      {(page) =>
+        comparison ? (
+          <ComparisonCards page={page} comparison={comparison} />
+        ) : (
+          <EmptyState title="Nothing to compare" message="Go back and pick other days." />
+        )
+      }
     </StorePage>
   );
 }

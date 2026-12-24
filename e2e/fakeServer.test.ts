@@ -141,13 +141,15 @@ describe('the fake server of the device tests', () => {
     const { call } = loggedIn();
     const { months } = monthsReply.parse(call('GET', '/api/monthly?months=3').body);
     const last = months[1] as Figures & { month: string };
-    const days = `from=${last.month}-01&to=${last.month}-28`;
+    const [year = 0, month = 0] = last.month.split('-').map(Number);
+    const length = new Date(Date.UTC(year, month, 0)).getUTCDate();
+    const days = `from=${last.month}-01&to=${last.month}-${length}`;
     const period = periodReply.parse(call('GET', `/api/stats/period?${days}`).body);
 
     expect(months).toHaveLength(3);
-    expect(period.series).toHaveLength(28);
+    expect(period.series).toHaveLength(length);
     expect(period.series.reduce((total, { revenue }) => total + revenue, 0)).toBe(period.revenue);
-    expect(last.revenue).toBeGreaterThanOrEqual(period.revenue);
+    expect(last).toMatchObject({ revenue: period.revenue, orders: period.orders });
   });
 
   it('keeps the expenses', () => {

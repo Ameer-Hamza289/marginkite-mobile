@@ -1,10 +1,11 @@
 import { useRouter } from 'expo-router';
 
 import { money, monthName, percent, signedMoney } from '@/shared/format';
-import { BarChart, Card, DetailRow, FigureRow, Stat, Text } from '@/shared/ui';
+import { BarChart, Card, DetailRow, ErrorText, FigureRow, Stat, Text } from '@/shared/ui';
 
 import type { Figures, Month } from './api';
 import { knowsReturns, profitName, profitOf } from './compare';
+import { aboutSources } from './notes';
 
 type CountedMonth = Extract<Month, Figures>;
 const isCounted = (month: Month): month is CountedMonth => 'revenue' in month;
@@ -60,6 +61,7 @@ export function MonthBars({ months, currency }: Props) {
   const [first, last] = [counted[0], counted.at(-1)];
   if (!first || !last || counted.length < 2) return null;
   const best = counted.reduce((top, month) => (month.revenue > top.revenue ? month : top));
+  if (!best.revenue) return null;
   return (
     <Card title="Sales by month" icon="bar-chart-outline">
       <BarChart
@@ -71,6 +73,22 @@ export function MonthBars({ months, currency }: Props) {
       />
     </Card>
   );
+}
+
+/** Which sources did not answer, and for which months when it is not all of them. */
+export function SourceNotes({ months }: { months: Month[] }) {
+  const counted = months.filter(isCounted);
+  const notes = [...new Set(counted.flatMap(aboutSources))];
+  return notes.map((note) => {
+    const about = counted.filter((month) => aboutSources(month).includes(note));
+    const names = about.map(({ month }) => monthName(month)).join(', ');
+    return (
+      <ErrorText
+        key={note}
+        message={about.length === counted.length ? note : `${names}: ${note}`}
+      />
+    );
+  });
 }
 
 function earned(month: CountedMonth, currency: string) {

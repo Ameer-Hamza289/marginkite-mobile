@@ -8,7 +8,7 @@ import { iconSize, spacing, useColors } from '@/shared/theme';
 import { Card, Chip, ErrorText, Icon, ListRow } from '@/shared/ui';
 
 import { readMonths } from './api';
-import { AllMonths, MonthBars, ThisMonth } from './MonthCards';
+import { AllMonths, MonthBars, SourceNotes, ThisMonth } from './MonthCards';
 import { onlyLast60Days } from './notes';
 
 const comparisons: { label: string; href: Href }[] = [
@@ -53,6 +53,7 @@ export function StatsScreen() {
             {isCut && orderHistoryFrom ? (
               <ErrorText message={onlyLast60Days(orderHistoryFrom)} />
             ) : null}
+            <SourceNotes months={months} />
             <Compare />
             <View style={styles.chips}>
               {COUNTS.map((one) => (

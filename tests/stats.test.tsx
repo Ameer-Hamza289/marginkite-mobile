@@ -157,6 +157,16 @@ describe('the months', () => {
     expect(asked).toEqual(['6', '12']);
   });
 
+  it('say for which of them a courier did not answer', async () => {
+    answerMonths([
+      month('2025-12', { couriersLive: false }),
+      month('2026-01', { partial: true, adsLive: false }),
+    ]);
+    await open('/stats');
+    expect(await screen.findByText(/^December 2025: No courier answered/)).toBeOnTheScreen();
+    expect(screen.getByText(/^January 2026: Meta Ads is not connected/)).toBeOnTheScreen();
+  });
+
   it('does not take off ad spend that nobody knows', async () => {
     answerMonths([month('2026-01', { partial: true, adsLive: false })]);
     await open('/stats');
@@ -283,6 +293,58 @@ describe('two periods', () => {
       expect(screen.queryByLabelText(/^Ad spend/)).not.toBeOnTheScreen();
       expect(screen.getByLabelText(/^Meta Ads, .* Before ads Rs 3,800$/)).toBeOnTheScreen();
     }
+  });
+
+  it('are not held against each other by a source that answered only once', async () => {
+    answer({}, { adsLive: false, couriersSilent: ['TCS'] });
+    await open('/stats/week');
+    // What the ads and TCS would change is not known for last week.
+    expect(await screen.findByLabelText('Profit, Rs 8,000')).toBeOnTheScreen();
+    expect(screen.getByLabelText('Ad spend, Rs 5,000')).toBeOnTheScreen();
+    expect(screen.getByLabelText('Delivered, 6')).toBeOnTheScreen();
+    expect(screen.getByLabelText(/^Sales, Last week: .* −20%$/)).toBeOnTheScreen();
+    expect(screen.getByText(/^Last week: Meta Ads is not connected/)).toBeOnTheScreen();
+    expect(screen.getByText(/^Last week: TCS did not answer/)).toBeOnTheScreen();
+  });
+
+  it('go on with the new day at midnight', async () => {
+    // Just before midnight in Karachi.
+    jest.setSystemTime(new Date('2026-01-15T18:58:30Z'));
+    const asked = answer();
+    await open('/stats/today');
+    expect(await screen.findByText('Jan 15, 2026')).toBeOnTheScreen();
+    await act(() => jest.advanceTimersByTimeAsync(3 * 60_000));
+    expect(await screen.findByText('Jan 16, 2026')).toBeOnTheScreen();
+    expect(asked.slice(-2)).toEqual(['2026-01-16 2026-01-16', '2026-01-15 2026-01-15']);
+  });
+
+  it('do not draw an hour over a day', async () => {
+    const hours = ['00:00', '01:00'].map((label) => ({ label, revenue: 500, orders: 1 }));
+    answer({ series: hours });
+    await open('/stats/2026-01-15_2026-01-15_2026-01-13_2026-01-14');
+    expect(await screen.findByLabelText('Sales by hour. Best hour: Rs 500')).toBeOnTheScreen();
+    expect(screen.queryByTestId('before-0', { includeHiddenElements: true })).toBeNull();
+  });
+
+  it('number the days when one of them is longer', async () => {
+    const day = (label: string) => ({ label, revenue: 100, orders: 1 });
+    answer({}, { series: ['2026-01-05', '2026-01-06', '2026-01-07'].map(day) });
+    await open('/stats/week');
+    expect(await screen.findByText('Day 3', { includeHiddenElements: true })).toBeOnTheScreen();
+  });
+
+  it('draw nothing when nothing was sold', async () => {
+    const empty = { series: period.series.map((day) => ({ ...day, revenue: 0 })), revenue: 0 };
+    answer(empty, empty);
+    await open('/stats/week');
+    expect(await screen.findByText('More figures')).toBeOnTheScreen();
+    expect(screen.queryByText('Sales by day')).not.toBeOnTheScreen();
+  });
+
+  it('do not say how many times over a tiny figure grew', async () => {
+    answer({}, { revenue: 100 });
+    await open('/stats/week');
+    expect(await screen.findByLabelText(/^Sales, .* Over \+999%$/)).toBeOnTheScreen();
   });
 
   it('can be read again after a failure', async () => {
