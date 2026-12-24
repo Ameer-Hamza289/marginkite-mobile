@@ -4,6 +4,7 @@ import { iconSize, radius, spacing, useColors } from '@/shared/theme';
 
 import { Icon } from './Icon';
 import { Text } from './Text';
+import { usePressFeedback } from './usePressFeedback';
 
 type Props = {
   title: string;
@@ -28,6 +29,7 @@ export function TickRow({ title, details, warning, value, ticked, onToggle }: Pr
       {value}
     </Text>
   );
+  const { android_ripple, pressedStyle } = usePressFeedback(0.6);
 
   return (
     <Pressable
@@ -35,10 +37,11 @@ export function TickRow({ title, details, warning, value, ticked, onToggle }: Pr
       accessibilityLabel={[title, details, warning, value].filter(Boolean).join(', ')}
       accessibilityState={{ checked: ticked }}
       onPress={onToggle}
+      android_ripple={android_ripple}
       style={({ pressed }) => [
         styles.row,
         { backgroundColor: colors.surface, borderColor: colors.border },
-        pressed && styles.pressed,
+        pressedStyle(pressed),
       ]}
     >
       <Icon
@@ -73,8 +76,8 @@ const styles = StyleSheet.create({
     padding: spacing.md,
     borderRadius: radius.md,
     borderWidth: 1,
+    overflow: 'hidden',
   },
   words: { flex: 1 },
   value: { fontVariant: ['tabular-nums'] },
-  pressed: { opacity: 0.6 },
 });

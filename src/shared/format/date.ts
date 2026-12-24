@@ -39,6 +39,13 @@ export function monthName(month: string): string {
   );
 }
 
+/** The day it is in the store's time zone, in full words, such as "Thursday, December 24". */
+export function fullDayIn(timezone: string, instant: Date): string {
+  return formatter({ timeZone: timezone, weekday: 'long', month: 'long', day: 'numeric' }).format(
+    instant,
+  );
+}
+
 /** The time of day in the store's time zone. */
 export function timeIn(timezone: string, instant: Date): string {
   return formatter({
