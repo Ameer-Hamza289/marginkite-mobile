@@ -24,7 +24,7 @@ describe('SalesChart', () => {
 
     const heights = [24, 2, 96, 2];
     for (const [index, height] of heights.entries()) {
-      expect(screen.getByTestId(`sales-day-${days[index]!.label}`)).toHaveStyle({ height });
+      expect(screen.getByTestId(`bar-${days[index]!.label}`)).toHaveStyle({ height });
     }
   });
 

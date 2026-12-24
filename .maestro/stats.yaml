@@ -1,0 +1,51 @@
+# The store month by month, and one month held against another.
+appId: com.marginkite.app
+---
+- runFlow: shared/log-in.yaml
+- runFlow:
+    file: shared/open-tab.yaml
+    env:
+      TAB: business
+- tapOn: Stats
+- extendedWaitUntil:
+    visible: .* so far
+    timeout: 180000
+- takeScreenshot: ${SCHEME}-stats
+- scrollUntilVisible:
+    element: Month by month
+    centerElement: true
+    timeout: 180000
+- takeScreenshot: ${SCHEME}-stats-months
+- scrollUntilVisible:
+    element: This week and last week
+    direction: UP
+    centerElement: true
+    timeout: 180000
+- tapOn: This week and last week
+- extendedWaitUntil:
+    visible: Compared with .*
+    timeout: 180000
+- takeScreenshot: ${SCHEME}-stats-week
+- scrollUntilVisible:
+    element: Where orders came from
+    centerElement: true
+    timeout: 180000
+- takeScreenshot: ${SCHEME}-stats-channels
+- scrollUntilVisible:
+    element: Good to know
+    centerElement: true
+    timeout: 180000
+- tapOn:
+    id: back
+- scrollUntilVisible:
+    element: Pick two periods
+    centerElement: true
+    timeout: 180000
+- tapOn: Pick two periods
+- scrollUntilVisible:
+    element: Compare
+    timeout: 180000
+- tapOn: Compare
+- extendedWaitUntil:
+    visible: Compared with .*
+    timeout: 180000

@@ -2,4 +2,5 @@ export { BusinessScreen } from './BusinessScreen';
 export { useSendOnce } from './useSendOnce';
 export { useStoreChange } from './useStoreChange';
 export { savingProblem } from './savingProblem';
+export type { StoreRead } from './useStoreRead';
 export { type Page, StoreFrame, StorePage } from './StorePage';

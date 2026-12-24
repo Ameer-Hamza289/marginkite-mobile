@@ -238,6 +238,13 @@ async function changeProduct() {
   if (status !== 'DRAFT' || after[0].stock !== 25) throw new Error('The product did not change');
 }
 
+async function readStats() {
+  await record('months', '/api/monthly?months=3');
+  const day = new Date().toISOString().slice(0, 10);
+  const from = new Date(Date.now() - 6 * 86_400_000).toISOString().slice(0, 10);
+  await record('period', `/api/stats/period?from=${from}&to=${day}`);
+}
+
 async function noteExpenses() {
   const today = new Date();
   // Far enough back for the change to leave earlier months as they were.
@@ -311,6 +318,7 @@ try {
   await changeProduct();
   await countSupplies();
   await noteExpenses();
+  await readStats();
   const today = new Date().toISOString().slice(0, 10);
   await recordDashboard('dashboard', `?from=${today}&to=${today}&refresh=1`);
   await record('log out', '/auth/logout', {});

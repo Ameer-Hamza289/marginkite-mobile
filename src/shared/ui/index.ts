@@ -1,5 +1,6 @@
 export { Avatar } from './Avatar';
 export { BottomBar } from './BottomBar';
+export { type Bar, BarChart } from './BarChart';
 export { Button } from './Button';
 export { ButtonRow } from './ButtonRow';
 export { Card, type CardTone } from './Card';

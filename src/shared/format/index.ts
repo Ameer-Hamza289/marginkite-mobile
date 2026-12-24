@@ -3,11 +3,13 @@ export {
   dayIn,
   fullDay,
   isKnownTimezone,
+  minutesIntoDay,
   momentIn,
   monthName,
   shortDay,
   timeIn,
   whenText,
 } from './date';
-export { exactMoney, money } from './money';
+export { exactMoney, money, signedMoney } from './money';
+export { percent } from './percent';
 export { quantity } from './quantity';

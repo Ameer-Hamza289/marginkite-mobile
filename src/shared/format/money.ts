@@ -20,3 +20,7 @@ export function exactMoney(amount: number, currency: string): string {
   if (currency !== 'PKR' || Number.isInteger(amount)) return money(amount, currency);
   return `Rs ${new Intl.NumberFormat('en-PK', { maximumFractionDigits: 2 }).format(amount)}`;
 }
+
+/** For an amount that can be below zero, such as a profit. */
+export const signedMoney = (amount: number, currency: string): string =>
+  `${amount < 0 ? '−' : ''}${money(Math.abs(amount), currency)}`;

@@ -1,4 +1,4 @@
-import { money, monthName } from '@/shared/format';
+import { money, monthName, signedMoney } from '@/shared/format';
 import { Card, ErrorText, FigureRow, Stat, Text } from '@/shared/ui';
 
 import type { Expenses } from './api';
@@ -14,10 +14,7 @@ function Sales({ spent, sales, currency }: SalesProps) {
   return (
     <>
       <FigureRow label={`Sales, ${orders}`} value={money(sales.amount, currency)} />
-      <FigureRow
-        label="Sales less expenses"
-        value={`${left < 0 ? '−' : ''}${money(Math.abs(left), currency)}`}
-      />
+      <FigureRow label="Sales less expenses" value={signedMoney(left, currency)} />
     </>
   );
 }

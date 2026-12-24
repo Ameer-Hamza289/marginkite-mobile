@@ -4,6 +4,7 @@ import { loginReply, meReply, okReply } from '@/features/auth/schemas';
 import { moneyReply, savedReply } from '@/features/courier-money/api';
 import { changedReply, productReply, productsReply } from '@/features/products/api';
 import { doneReply, expenseSavedReply, expensesReply } from '@/features/expenses/api';
+import { monthsReply, periodReply } from '@/features/stats/api';
 import {
   movesReply,
   suppliesReply,
@@ -51,6 +52,8 @@ const readers: Record<string, Reader> = {
   },
   address: { reads: /^address$/, schema: actions.addressReply },
   amounts: { reads: /^(advance|remove coupon|put coupon back)/, schema: actions.amountsReply },
+  months: { reads: /^months$/, schema: monthsReply },
+  period: { reads: /^period$/, schema: periodReply },
   expenses: { reads: /^expenses$/, schema: expensesReply },
   expenseSaved: { reads: /^(repeating )?expense (added|saved)$/, schema: expenseSavedReply },
   expenseDone: { reads: /^expense (stopped|deleted)$/, schema: doneReply },
@@ -77,6 +80,13 @@ const readers: Record<string, Reader> = {
 
 /** Fields that no recorded reply has yet, each with the reason. */
 const notRecorded = [
+  // Waits for aboubakarch/tehreer-dashboard#28.
+  'months: months[].couriersLive',
+  'months: months[].couriersSilent',
+  'period: couriersLive',
+  'period: couriersSilent',
+  // Only when Shopify does not share older orders.
+  'period: countedFrom',
   // Only a store with Meta Ads gets these.
   'expenses: items[].auto',
   'expenses: items[].superseded',
@@ -94,6 +104,13 @@ function missingFields(schema: z.ZodType, values: unknown[], path = ''): string[
   }
   if (schema instanceof z.ZodArray) {
     return missingFields(schema.element as z.ZodType, values.flat(), `${path}[]`);
+  }
+  if (schema instanceof z.ZodUnion) {
+    // Each reply is one of the options, and only that one says which fields it has.
+    return (schema.options as z.ZodType[]).flatMap((option) => {
+      const fitting = values.filter((value) => option.safeParse(value).success);
+      return fitting.length ? missingFields(option, fitting, path) : [];
+    });
   }
   if (!(schema instanceof z.ZodObject)) return [];
   const objects = values.filter((value) => value !== null && typeof value === 'object');

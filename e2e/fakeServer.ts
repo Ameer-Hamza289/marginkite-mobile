@@ -1,4 +1,5 @@
 import { createFakeBusiness } from './business.ts';
+import { fakeStats } from './stats.ts';
 import { printedPage } from './printedPage.ts';
 import {
   booked,
@@ -363,6 +364,8 @@ export function createFakeServer() {
         : refused(400, 'The app named no parcels.');
     const aboutBusiness = business(method, path, body ?? {});
     if (aboutBusiness) return aboutBusiness;
+    const stats = fakeStats(method, path, query);
+    if (stats) return stats;
     return method === 'GET' ? read(path, query) : refused(404, `The fake server has no ${path}.`);
   };
 }

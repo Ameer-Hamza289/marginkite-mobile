@@ -34,13 +34,14 @@ type Props<T> = {
   title: string;
   /** Where the way back leads when the page was opened by itself. */
   parent: Href;
-  read: StoreRead<T>;
+  /** What to read, which can depend on the store, such as on the day it is there. */
+  read: StoreRead<T> | ((store: Store) => StoreRead<T>);
   children: (page: Page<T>) => ReactNode;
 };
 
 function Loaded<T>({ store, reloadStore, title, read, children }: LoadedProps<T>) {
   const colors = useColors();
-  const query = useStoreRead(store.id, read);
+  const query = useStoreRead(store.id, typeof read === 'function' ? read(store) : read);
   const { data, error, isRefetching, dataUpdatedAt, reload } = query;
 
   if (data === null) {

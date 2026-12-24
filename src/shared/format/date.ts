@@ -48,6 +48,18 @@ export function timeIn(timezone: string, instant: Date): string {
   }).format(instant);
 }
 
+/** How far into its day the store is, in minutes. */
+export function minutesIntoDay(timezone: string, instant: Date): number {
+  const parts = formatter({
+    timeZone: timezone,
+    hour: '2-digit',
+    minute: '2-digit',
+    hourCycle: 'h23',
+  }).formatToParts(instant);
+  const part = (type: string) => Number(parts.find((found) => found.type === type)?.value);
+  return part('hour') * 60 + part('minute');
+}
+
 /** The date and the time of day in the store's time zone. */
 function dateTimeIn(timezone: string, instant: Date): string {
   return formatter({

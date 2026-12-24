@@ -1,6 +1,7 @@
 import { loginReply, meReply, okReply } from '@/features/auth/schemas';
 import { dashboardReply, taskCountsReply } from '@/features/home/schemas';
 import { expenseSavedReply, expensesReply } from '@/features/expenses/api';
+import { type Figures, monthsReply, periodReply } from '@/features/stats/api';
 import { movesReply, suppliesReply } from '@/features/supplies/api';
 import { productReply, productsReply } from '@/features/products/api';
 import { moneyReply } from '@/features/courier-money/api';
@@ -33,8 +34,10 @@ function loggedIn() {
     body: { password },
   });
   const { token } = loginReply.parse(login.body);
-  const call = (method: string, path: string, body?: Call['body']) =>
-    answer({ method, path, query, token, marked: true, body });
+  const call = (method: string, pathAndQuery: string, body?: Call['body']) => {
+    const [path = '', asked] = pathAndQuery.split('?');
+    return answer({ method, path, query: new URLSearchParams(asked), token, marked: true, body });
+  };
   const order = (id: string) => detailReply.parse(call('GET', `/api/ops/orders/${id}`).body);
   return { call, order };
 }
@@ -132,6 +135,19 @@ describe('the fake server of the device tests', () => {
     expect(product()).toMatchObject({ status: 'DRAFT', variants: [{ price: 1100, stock: 6 }] });
     const all = productsReply.parse(call('GET', '/api/products').body);
     expect(all.find(({ numericId }) => numericId === '7002')).toMatchObject({ totalInventory: 6 });
+  });
+
+  it('sold the same in a month as on all of its days', () => {
+    const { call } = loggedIn();
+    const { months } = monthsReply.parse(call('GET', '/api/monthly?months=3').body);
+    const last = months[1] as Figures & { month: string };
+    const days = `from=${last.month}-01&to=${last.month}-28`;
+    const period = periodReply.parse(call('GET', `/api/stats/period?${days}`).body);
+
+    expect(months).toHaveLength(3);
+    expect(period.series).toHaveLength(28);
+    expect(period.series.reduce((total, { revenue }) => total + revenue, 0)).toBe(period.revenue);
+    expect(last.revenue).toBeGreaterThanOrEqual(period.revenue);
   });
 
   it('keeps the expenses', () => {
