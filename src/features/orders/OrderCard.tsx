@@ -46,7 +46,7 @@ function Heading({ order, total }: { order: OrderRow; total: string }) {
   return (
     <View style={styles.top}>
       <ProductPicture url={order.image} />
-      <View style={[styles.who, { flexBasis: 90 * fontScale }]}>
+      <View style={[styles.who, { flexBasis: 100 * fontScale }]}>
         <Text strong>{order.customer || 'No name'}</Text>
         <Text size="label" color="textMuted">
           {[order.name, order.city].filter(Boolean).join(' · ')}

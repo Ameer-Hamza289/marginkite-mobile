@@ -27,7 +27,7 @@ export const fontSize = {
  * cuts them off.
  */
 export const lineHeight: Partial<Record<keyof typeof fontSize, number>> = {
-  caption: 16,
+  caption: 18,
   label: 20,
   body: 24,
 };
