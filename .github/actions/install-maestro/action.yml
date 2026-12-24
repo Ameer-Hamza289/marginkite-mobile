@@ -1,9 +1,22 @@
 name: Install Maestro
-description: Java 17 and a pinned Maestro, used to drive the built app.
+description: Java and a pinned Maestro, used to drive the built app.
 runs:
   using: composite
   steps:
-    - uses: actions/setup-java@v6
+    # Every machine comes with a Java that Maestro can use. Downloading another one is refused at times.
+    - id: java
+      shell: bash
+      run: |
+        for home in "$JAVA_HOME_17_X64" "$JAVA_HOME_17_arm64" "$JAVA_HOME_21_arm64"; do
+          if [ -x "$home/bin/java" ]; then
+            echo "JAVA_HOME=$home" >> "$GITHUB_ENV"
+            echo "$home/bin" >> "$GITHUB_PATH"
+            echo "found=yes" >> "$GITHUB_OUTPUT"
+            break
+          fi
+        done
+    - if: steps.java.outputs.found != 'yes'
+      uses: actions/setup-java@v6
       with:
         distribution: temurin
         java-version: 17
@@ -11,5 +24,6 @@ runs:
       env:
         MAESTRO_VERSION: 2.14.0
       run: |
+        java -version
         curl -fsSL https://get.maestro.mobile.dev | bash
         echo "$HOME/.maestro/bin" >> "$GITHUB_PATH"
