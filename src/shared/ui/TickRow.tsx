@@ -16,10 +16,18 @@ type Props = {
   onToggle: () => void;
 };
 
+/** From this size on, the value beside the words would leave them too little room. */
+const LARGE_TEXT = 1.3;
+
 /** One of a list to tick. */
 export function TickRow({ title, details, warning, value, ticked, onToggle }: Props) {
   const colors = useColors();
-  const { fontScale } = useWindowDimensions();
+  const isBelow = useWindowDimensions().fontScale >= LARGE_TEXT;
+  const shownValue = (
+    <Text strong style={styles.value}>
+      {value}
+    </Text>
+  );
 
   return (
     <Pressable
@@ -38,7 +46,7 @@ export function TickRow({ title, details, warning, value, ticked, onToggle }: Pr
         size={iconSize.md}
         color={ticked ? colors.brand : colors.inputBorder}
       />
-      <View style={[styles.words, { flexBasis: 140 * fontScale }]}>
+      <View style={styles.words} testID="tick-row-words">
         <Text strong>{title}</Text>
         {details ? (
           <Text size="label" color="textMuted">
@@ -50,10 +58,9 @@ export function TickRow({ title, details, warning, value, ticked, onToggle }: Pr
             {warning}
           </Text>
         ) : null}
+        {isBelow ? shownValue : null}
       </View>
-      <Text strong style={styles.value}>
-        {value}
-      </Text>
+      {isBelow ? null : shownValue}
     </Pressable>
   );
 }
@@ -61,15 +68,13 @@ export function TickRow({ title, details, warning, value, ticked, onToggle }: Pr
 const styles = StyleSheet.create({
   row: {
     flexDirection: 'row',
-    // At a large font size the value moves below the words, instead of squeezing them.
-    flexWrap: 'wrap',
     alignItems: 'center',
     gap: spacing.md,
     padding: spacing.md,
     borderRadius: radius.md,
     borderWidth: 1,
   },
-  words: { flexGrow: 1, flexShrink: 1 },
+  words: { flex: 1 },
   value: { fontVariant: ['tabular-nums'] },
   pressed: { opacity: 0.6 },
 });
