@@ -1,5 +1,5 @@
 import { useRouter } from 'expo-router';
-import type { ReactNode } from 'react';
+import type { ComponentProps, ReactElement, ReactNode } from 'react';
 import { RefreshControl, ScrollView, StyleSheet } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -17,19 +17,22 @@ export type Page<T> = {
   /** Staff can look, but the server lets only these two change the store's money and settings. */
   canChange: boolean;
   reload: () => Promise<unknown>;
+  /** For a page that scrolls by itself, such as a long list. */
+  refreshControl: ReactElement<ComponentProps<typeof RefreshControl>>;
+  /** Said above the rest when the newest read failed. */
+  outdated: ReactNode;
 };
 
 type Props<T> = {
   title: string;
   /** Where the way back leads when the page was opened by itself. */
-  parent: '/business' | '/courier-money';
+  parent: '/business' | '/courier-money' | '/products';
   read: StoreRead<T>;
   children: (page: Page<T>) => ReactNode;
 };
 
 function Loaded<T>({ store, reloadStore, title, read, children }: LoadedProps<T>) {
   const colors = useColors();
-  const { bottom } = useSafeAreaInsets();
   const { data, error, isRefetching, reload } = useStoreRead(store.id, read);
 
   if (data === null) {
@@ -49,25 +52,22 @@ function Loaded<T>({ store, reloadStore, title, read, children }: LoadedProps<T>
     void reloadStore();
     void reload();
   };
-  return (
-    <ScrollView
-      contentContainerStyle={[styles.content, { paddingBottom: spacing.lg + bottom }]}
-      keyboardShouldPersistTaps="handled"
-      automaticallyAdjustKeyboardInsets
-      refreshControl={
-        <RefreshControl refreshing={isRefetching} onRefresh={refresh} tintColor={colors.brand} />
-      }
-    >
-      <Outdated error={error} timezone={store.timezone} />
-      {children({ data, store, canChange: store.role !== 'staff', reload })}
-    </ScrollView>
-  );
+  return children({
+    data,
+    store,
+    canChange: store.role !== 'staff',
+    reload,
+    refreshControl: (
+      <RefreshControl refreshing={isRefetching} onRefresh={refresh} tintColor={colors.brand} />
+    ),
+    outdated: <Outdated error={error} timezone={store.timezone} />,
+  });
 }
 
 type LoadedProps<T> = Props<T> & { store: Store; reloadStore: () => unknown };
 
-/** The frame the pages about the business share: way back, the read and its states. */
-export function StorePage<T>(props: Props<T>) {
+/** What the pages about the business share: way back, the read and its states. The page scrolls by itself. */
+export function StoreFrame<T>(props: Props<T>) {
   const router = useRouter();
   const back = () => (router.canGoBack() ? router.back() : router.replace(props.parent));
 
@@ -77,6 +77,30 @@ export function StorePage<T>(props: Props<T>) {
         {(store, reloadStore) => <Loaded store={store} reloadStore={reloadStore} {...props} />}
       </StoreGate>
     </Screen>
+  );
+}
+
+function Scrolling<T>({ page, children }: { page: Page<T>; children: ReactNode }) {
+  const { bottom } = useSafeAreaInsets();
+  return (
+    <ScrollView
+      contentContainerStyle={[styles.content, { paddingBottom: spacing.lg + bottom }]}
+      keyboardShouldPersistTaps="handled"
+      automaticallyAdjustKeyboardInsets
+      refreshControl={page.refreshControl}
+    >
+      {page.outdated}
+      {children}
+    </ScrollView>
+  );
+}
+
+/** The usual page about the business: cards below each other. */
+export function StorePage<T>({ children, ...props }: Props<T>) {
+  return (
+    <StoreFrame {...props}>
+      {(page) => <Scrolling page={page}>{children(page)}</Scrolling>}
+    </StoreFrame>
   );
 }
 

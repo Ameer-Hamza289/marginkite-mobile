@@ -21,5 +21,7 @@ export function useOneAtATime<Input, Result>(task: (input: Input) => Promise<Res
   const forgetError = () => {
     if (!isRunning.current) reset();
   };
-  return { run, forgetError, isPending, error, data };
+  /** As it is right now, for code that waited since the last render. */
+  const isBusy = () => isRunning.current;
+  return { run, forgetError, isBusy, isPending, error, data };
 }

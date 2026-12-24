@@ -3,7 +3,7 @@ import { useMemo, useState } from 'react';
 import { Keyboard } from 'react-native';
 
 import { amountIn, money } from '@/shared/format';
-import { Button, ErrorText } from '@/shared/ui';
+import { Button, ErrorText, useLeaveGuard } from '@/shared/ui';
 
 import { sellsLabels } from '../detail/booking/couriers';
 import { CustomerCard } from './CustomerCard';
@@ -20,7 +20,7 @@ import { TotalCard } from './TotalCard';
 import { totalsOf } from './totals';
 import { useCourierCity } from './useCourierCity';
 import { useCreateOrder } from './useCreateOrder';
-import { useLeaveGuard } from './useLeaveGuard';
+import { leaving } from './leaving';
 import { linesNow } from './whatMoved';
 
 type Props = { store: Store; setup: Setup };
@@ -54,7 +54,7 @@ function useSubmit({ store, setup }: Props, filledIn: boolean) {
   const navigation = useNavigation();
   const inWords = (amount: number) => money(amount, store.currency);
   const { create, isBusy, busy } = useCreateOrder(store, inWords);
-  const leave = useLeaveGuard({ filledIn, busy, isBusy });
+  const leave = useLeaveGuard({ filledIn, busy, isBusy }, leaving);
 
   const submit = async (ready: Parameters<typeof create>[0]['ready']) => {
     const id = await create({ ready, setup });

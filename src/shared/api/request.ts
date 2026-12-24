@@ -10,7 +10,7 @@ type Options<T> = {
   /** Given a body, the request is a change (POST); without one it is a read (GET). */
   body?: unknown;
   /** For a change that is not a POST. The server only takes one with a body. */
-  method?: 'PUT' | 'DELETE';
+  method?: 'PUT' | 'PATCH' | 'DELETE';
   token?: string;
   headers?: Record<string, string>;
   timeoutMs?: number;

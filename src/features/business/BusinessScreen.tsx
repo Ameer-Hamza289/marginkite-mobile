@@ -9,6 +9,10 @@ type Entry = { label: string; icon: IconName; href: Href };
 /** Everything about the store besides its daily orders. */
 const groups: { title: string; entries: Entry[] }[] = [
   {
+    title: 'Stock',
+    entries: [{ label: 'Products', icon: 'bag-handle-outline', href: '/products' }],
+  },
+  {
     title: 'Money',
     entries: [{ label: 'Courier money', icon: 'cash-outline', href: '/courier-money' }],
   },
