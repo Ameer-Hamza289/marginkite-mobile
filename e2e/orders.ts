@@ -93,6 +93,11 @@ export function booked(order: FakeOrder, tracking: string): FakeOrder {
   };
 }
 
+/** Sent with a courier MarginKite does not book. */
+export function shippedAnotherWay(order: FakeOrder): FakeOrder {
+  return { ...order, stage: 'fulfilled', fulfilled: true, address: null, draft: null };
+}
+
 /** Booked a second time by mistake. */
 function bookedTwice(order: FakeOrder): FakeOrder {
   const extra = { tracking: `${order.tracking}-B`, group: 'unbooked', courier: 'postex' };

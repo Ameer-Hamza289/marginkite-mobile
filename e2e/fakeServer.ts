@@ -4,6 +4,7 @@ import {
   confirmed,
   type FakeOrder,
   freshOrders,
+  shippedAnotherWay,
   withoutParcel,
 } from './orders.ts';
 
@@ -130,6 +131,10 @@ const actions: Record<string, Action> = {
       becomes: booked(order, tracking),
     };
   },
+  fulfill: (order, { tracking }) =>
+    tracking && !order.fulfilled
+      ? { answer: ok({ tracking }), becomes: shippedAnotherWay(order) }
+      : { answer: refused(400, 'The app sent no tracking number.') },
   cancel: (order, { parcels }) => {
     const expected = (order.toCancel ?? []).map(({ tracking }) => tracking);
     if (String(parcels) !== String(expected)) {

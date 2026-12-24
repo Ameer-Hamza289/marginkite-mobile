@@ -4,5 +4,6 @@ export { AdvanceScreen } from './detail/actions/AdvanceScreen';
 export { BookScreen } from './detail/booking/BookScreen';
 export { CancelScreen } from './detail/cancel/CancelScreen';
 export { OrderScreen } from './detail/OrderScreen';
+export { TrackingNumberScreen } from './detail/fulfil/TrackingNumberScreen';
 export { TrackingScreen } from './detail/TrackingScreen';
 export { OrdersScreen } from './OrdersScreen';

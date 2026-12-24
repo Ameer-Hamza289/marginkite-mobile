@@ -50,7 +50,7 @@ export const bookingFacts: Facts = {
 };
 
 /** The server remembers this, so it is known on every phone and after the app was closed. */
-function aboutTheLastTry({ order, unclearBooking }: OrderDetail) {
+export function aboutTheLastTry({ order, unclearBooking }: OrderDetail) {
   if (!unclearBooking) return null;
   const { courierName, reason } = unclearBooking;
   const why = reason ? ` (${reason})` : '';
@@ -115,17 +115,3 @@ export function bookParcel(detail: OrderDetail, booking: Booking, currency: stri
     },
   };
 }
-
-export const markFulfilled = ({ order, tracking }: OrderDetail): Change => ({
-  question: {
-    title: `Mark ${order.name} fulfilled?`,
-    text: `Shopify gets the tracking number ${tracking ?? ''}.`,
-    yes: 'Mark fulfilled',
-  },
-  alwaysAsk: true,
-  warning: fulfilmentWarning,
-  send: async (api) => {
-    const reply = await api.fulfill();
-    return done(`${order.name} is marked fulfilled in Shopify with ${reply.tracking}.`);
-  },
-});

@@ -498,34 +498,15 @@ describe('booked, but not fulfilled in Shopify', () => {
     expect(screen.queryByText(/Use "Mark fulfilled"/)).not.toBeOnTheScreen();
   });
 
-  it('is left to the web when there is no tracking number', async () => {
-    await open('/order/1042', { ...notFulfilled, tracking: null });
-    expect(await screen.findByText(/Add its tracking number on the web/)).toBeOnTheScreen();
-    expect(screen.queryByRole('button', { name: 'Mark fulfilled' })).not.toBeOnTheScreen();
-  });
-
-  it.each([
-    [
-      'waits until the extra parcel is cancelled',
-      [
-        { tracking: 'PX-1', group: 'unbooked' },
-        { tracking: 'PX-2', group: 'transit' },
-        { tracking: 'PX-3', group: 'cancelled' },
-      ],
-      /2 parcels. Cancel the extra one first/,
-    ],
-    [
-      'is left to the web when the other parcel came back',
-      [
-        { tracking: 'PX-1', group: 'unbooked' },
-        { tracking: 'PX-2', group: 'returned' },
-      ],
-      /2 parcels. Mark it fulfilled on the web/,
-    ],
-  ])('%s', async (_, pxAll, says) => {
+  it('waits until the extra parcel is cancelled', async () => {
+    const pxAll = [
+      { tracking: 'PX-1', group: 'unbooked' },
+      { tracking: 'PX-2', group: 'transit' },
+      { tracking: 'PX-3', group: 'cancelled' },
+    ];
     await open('/order/1042', { ...notFulfilled, pxAll });
 
-    expect(await screen.findByText(says)).toBeOnTheScreen();
+    expect(await screen.findByText(/2 parcels. Cancel the extra one first/)).toBeOnTheScreen();
     expect(screen.queryByRole('button', { name: 'Mark fulfilled' })).not.toBeOnTheScreen();
   });
 });

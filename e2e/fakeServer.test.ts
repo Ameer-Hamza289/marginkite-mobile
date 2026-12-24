@@ -105,6 +105,17 @@ describe('the fake server of the device tests', () => {
     });
   });
 
+  it('marks an order fulfilled with the number of its own courier', () => {
+    const { call, order } = loggedIn();
+    const fulfil = (body: Call['body']) =>
+      call('POST', '/api/ops/orders/1039/fulfill', body).status;
+
+    expect(fulfil({})).toBe(400);
+    expect(fulfil({ tracking: 'LE-1039' })).toBe(200);
+
+    expect(order('1039')).toMatchObject({ stage: 'fulfilled', booked: false });
+  });
+
   it('starts again with the same orders at every login', () => {
     const { call } = loggedIn();
     call('POST', '/api/ops/orders/1042/confirm', { on: true });

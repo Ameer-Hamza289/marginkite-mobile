@@ -23,14 +23,16 @@ export function parcelsToCancel(detail: OrderDetail): Parcel[] {
   );
 }
 
-/** How many parcels the order has or had, without the cancelled ones. */
-export function countParcels({ pxAll, toCancel }: OrderDetail): number {
+/** The parcels the order has or had, without the cancelled ones. */
+export function parcelsThatCount({ pxAll, toCancel }: OrderDetail) {
   const listed = pxAll ?? [];
-  const unlisted = (toCancel ?? []).filter(
-    (parcel) => !listed.some(({ tracking }) => tracking === parcel.tracking),
-  );
-  return listed.filter(({ group }) => group !== 'cancelled').length + unlisted.length;
+  const unlisted = (toCancel ?? [])
+    .filter((parcel) => !listed.some(({ tracking }) => tracking === parcel.tracking))
+    .map(({ tracking }) => ({ tracking, status: null }));
+  return [...listed.filter(({ group }) => group !== 'cancelled'), ...unlisted];
 }
+
+export const countParcels = (detail: OrderDetail) => parcelsThatCount(detail).length;
 
 /**
  * The parcels that should not all be on their way: every one of an order that has several, as only the
