@@ -191,6 +191,28 @@ async function finishOrder(order: string, tell: (event: Event) => Promise<void>)
   await record('cancelled order', order);
 }
 
+/** Takes two orders from a customer; PostEx does not answer the booking of the second. */
+async function takeOrders(tell: (event: Event) => Promise<void>) {
+  const { products } = await record('products to sell', '/api/ops/new-order');
+  const order = {
+    customer: { name: 'Sana Iqbal', phone: '0399 0000002', email: '' },
+    address: { address1: 'House 12, Street 4, Model Town', city: 'Lahore' },
+    lines: [{ variantId: products[0].variants[0].id, quantity: 1 }],
+    shipping: 0,
+    discount: null,
+    payment: { type: 'cod', method: 'Bank transfer' },
+    note: '',
+    notify: false,
+    book: true,
+    courier: 'postex',
+    cityName: 'Lahore',
+  };
+  await recordOnce('created', '/api/ops/new-order', order);
+  await tell('postexDown');
+  await recordOnce('created without a parcel', '/api/ops/new-order', order);
+  await tell('postexUp');
+}
+
 const { stop, tell } = await startServer(resolve(process.argv[2] ?? ''));
 try {
   await logIn();
@@ -201,6 +223,7 @@ try {
   await prepareOrder(order, tell);
   await bookOrder(order, tell);
   await finishOrder(order, tell);
+  await takeOrders(tell);
   const today = new Date().toISOString().slice(0, 10);
   await recordDashboard('dashboard', `?from=${today}&to=${today}&refresh=1`);
   await record('log out', '/auth/logout', {});

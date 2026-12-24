@@ -78,7 +78,11 @@ function describe(detail: OrderDetail, booking: Booking, due: string) {
 type BookReply = { fulfilled: boolean; fulfillError?: string | null };
 
 /** A parcel is booked; whether Shopify knows about it is another matter. */
-export function afterBooking({ fulfilled }: OrderDetail, reply: BookReply, text: string): Outcome {
+export function afterBooking(
+  { fulfilled }: Pick<OrderDetail, 'fulfilled'>,
+  reply: BookReply,
+  text: string,
+): Outcome {
   if (reply.fulfilled) return done(text);
   const why = reply.fulfillError ? `: ${reply.fulfillError}` : '';
   const unfinished = fulfilled

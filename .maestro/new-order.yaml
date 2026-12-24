@@ -1,0 +1,104 @@
+# Taking an order from a customer on the phone, and booking it right away.
+appId: com.marginkite.app
+---
+- runFlow: shared/log-in.yaml
+- runFlow:
+    file: shared/open-tab.yaml
+    env:
+      TAB: orders
+- extendedWaitUntil:
+    visible: New order
+    timeout: 180000
+- tapOn: New order
+- extendedWaitUntil:
+    visible: Add a product
+    timeout: 180000
+- takeScreenshot: ${SCHEME}-new-order-empty
+- tapOn:
+    id: new-order-product
+- inputText: gold
+- scrollUntilVisible:
+    element: Add Pearl Ring \(Gold\)
+    centerElement: true
+    timeout: 180000
+- tapOn: Add Pearl Ring \(Gold\)
+- scrollUntilVisible:
+    element: One more of Pearl Ring \(Gold\)
+    timeout: 180000
+- takeScreenshot: ${SCHEME}-new-order-product
+- scrollUntilVisible:
+    element:
+      id: new-order-name
+    centerElement: true
+    timeout: 180000
+- tapOn:
+    id: new-order-name
+- inputText: Sana Iqbal
+- scrollUntilVisible:
+    element:
+      id: new-order-address
+    centerElement: true
+    timeout: 180000
+- tapOn:
+    id: new-order-address
+- inputText: House 12 Street 4
+- scrollUntilVisible:
+    element:
+      id: new-order-city
+    centerElement: true
+    timeout: 180000
+- tapOn:
+    id: new-order-city
+- inputText: lahore
+# The server is asked first. Scrolling before it answers goes past the place where the answer shows.
+- extendedWaitUntil:
+    visible: PostEx delivers to Lahore
+    timeout: 20000
+    optional: true
+- scrollUntilVisible:
+    element: PostEx delivers to Lahore
+    timeout: 180000
+- takeScreenshot: ${SCHEME}-new-order-customer
+# Without a phone number it is refused, and the page stays where it says so.
+- scrollUntilVisible:
+    element: Create and book
+    centerElement: true
+    timeout: 180000
+- tapOn: Create and book
+- extendedWaitUntil:
+    visible: Not created yet.*
+    timeout: 180000
+- takeScreenshot: ${SCHEME}-new-order-refused
+- scrollUntilVisible:
+    element:
+      id: new-order-phone
+    direction: UP
+    centerElement: true
+    timeout: 180000
+- tapOn:
+    id: new-order-phone
+# In quotes: as a number it would lose its first zero.
+- inputText: '03001234567'
+- scrollUntilVisible:
+    element: EID10 · 10% off
+    centerElement: true
+    timeout: 180000
+- tapOn: EID10 · 10% off
+- scrollUntilVisible:
+    element: Create and book
+    centerElement: true
+    timeout: 180000
+- takeScreenshot: ${SCHEME}-new-order-total
+- tapOn: Create and book
+- extendedWaitUntil:
+    visible: "Create this order\\?"
+    timeout: 180000
+- takeScreenshot: ${SCHEME}-new-order-question
+- tapOn:
+    id: question-yes
+    # A press right after the question opens is ignored on purpose.
+    retryTapIfNoChange: true
+- extendedWaitUntil:
+    visible: Created and booked with PostEx.*collected on delivery\.
+    timeout: 180000
+- takeScreenshot: ${SCHEME}-new-order-created

@@ -1,5 +1,6 @@
 import { loginReply, meReply, okReply } from '@/features/auth/schemas';
 import { dashboardReply, taskCountsReply } from '@/features/home/schemas';
+import { createdReply, setupReply } from '@/features/orders/create/schemas';
 import { followUpReply } from '@/features/orders/detail/followup/useMarkFollowedUp';
 import { detailReply } from '@/features/orders/detail/schemas';
 import { pickupReply } from '@/features/pickup/schemas';
@@ -171,6 +172,24 @@ describe('the fake server of the device tests', () => {
     expect(change({ code: 'ADVANCE10' })).toBe(400);
     expect(change({ code: 'ADVANCE10', undo: true })).toBe(200);
     expect(order('1039').order).toMatchObject({ total: 2700, outstanding: 2700 });
+  });
+
+  it('takes a new order at the price it offered, and lists it', () => {
+    const { call, order } = loggedIn();
+    const { products } = setupReply.parse(call('GET', '/api/ops/new-order').body);
+    const variantId = products[0]?.variants[0]?.id;
+    const sent = {
+      customer: { name: 'Sana', phone: '03001234567' },
+      address: { address1: 'House 12', city: 'Lahore' },
+      lines: [{ variantId, quantity: 2 }],
+      discount: { value: 10 },
+    };
+
+    expect(call('POST', '/api/ops/new-order', sent).status).toBe(400);
+    const reply = call('POST', '/api/ops/new-order', { ...sent, cityName: 'Lahore' });
+
+    expect(createdReply.parse(reply.body).order).toMatchObject({ name: '#1043', total: 4500 });
+    expect(order('1043')).toMatchObject({ stage: 'in_transit', booked: true });
   });
 
   it('starts again with the same orders at every login', () => {
