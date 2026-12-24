@@ -24,6 +24,10 @@ async function respond(request: IncomingMessage, response: ServerResponse) {
   });
   // What the app asked is the first thing to look at when a device test fails.
   console.log(new Date().toISOString(), request.method, request.url, status);
+  if (body instanceof Uint8Array) {
+    response.writeHead(status, { 'Content-Type': 'application/pdf' }).end(body);
+    return;
+  }
   response.writeHead(status, { 'Content-Type': 'application/json' }).end(JSON.stringify(body));
 }
 

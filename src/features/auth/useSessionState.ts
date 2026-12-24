@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 
+import { forgetSharedFiles } from '@/shared/files';
 import { tokenStore } from '@/shared/session';
 
 export type SessionState =
@@ -13,6 +14,7 @@ export function useSessionState() {
   const current = useRef<string | null>(null);
 
   useEffect(() => {
+    forgetSharedFiles();
     void tokenStore.read().then((token) => {
       current.current = token;
       setState(token ? { status: 'signedIn', token } : { status: 'signedOut' });
@@ -32,6 +34,7 @@ export function useSessionState() {
     // The screen changes first, so a phone that cannot write its storage can still log out.
     setState({ status: 'signedOut', notice });
     void tokenStore.clear().catch(() => {});
+    forgetSharedFiles();
     return true;
   }, []);
 

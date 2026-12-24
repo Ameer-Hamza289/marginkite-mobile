@@ -1,0 +1,23 @@
+# The list a rider signs when collecting parcels.
+appId: com.marginkite.app
+---
+- runFlow: shared/log-in.yaml
+- scrollUntilVisible:
+    element: Load sheet for the rider
+    centerElement: true
+    timeout: 180000
+- tapOn: Load sheet for the rider
+- extendedWaitUntil:
+    visible: Make load sheet for .*
+    timeout: 180000
+- takeScreenshot: ${SCHEME}-load-sheet
+- tapOn: Make load sheet for .*
+- runFlow:
+    file: shared/share-menu.yaml
+    env:
+      FILE: load-sheet-postex
+      PICTURE: load-sheet-menu
+- extendedWaitUntil:
+    visible: PostEx load sheet ready for .*
+    timeout: 180000
+- takeScreenshot: ${SCHEME}-load-sheet-ready

@@ -116,7 +116,10 @@ export const detailReply = z.object({
   advanceCoupon: z.object({ name: z.string() }).nullish(),
   flags: z.array(z.object({ tone: z.string(), text: z.string() })),
   tracking: text,
+  courier: text,
   courierName: text,
+  /** Where some couriers put the label. Others hand it out as a file. */
+  labelUrl: text,
   px: z.object({ status: text, group: text, amount }).nullish(),
   risk: z
     .object({ level: z.string(), reasons: z.array(z.object({ text: z.string(), points: amount })) })

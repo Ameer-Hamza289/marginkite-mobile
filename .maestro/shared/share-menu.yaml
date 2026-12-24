@@ -1,0 +1,22 @@
+# The phone's own menu for a file, which names it: waits for it, takes its picture and closes it.
+appId: com.marginkite.app
+---
+- extendedWaitUntil:
+    visible: '.*${FILE}.*'
+    timeout: 180000
+- takeScreenshot: ${SCHEME}-${PICTURE}
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - back
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      # Newer iPhones have no button for it: a tap above the menu closes it.
+      - tapOn:
+          point: 50%,20%
+- extendedWaitUntil:
+    notVisible: '.*${FILE}.*'
+    timeout: 180000

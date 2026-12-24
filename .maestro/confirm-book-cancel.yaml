@@ -54,6 +54,19 @@ appId: com.marginkite.app
 - takeScreenshot: ${SCHEME}-order-booked
 - scrollUntilVisible:
     element:
+      text: Print or share label
+      enabled: true
+    centerElement: true
+    timeout: 180000
+- takeScreenshot: ${SCHEME}-label
+- tapOn: Print or share label
+- runFlow:
+    file: shared/share-menu.yaml
+    env:
+      FILE: label-PX-1042
+      PICTURE: label-menu
+- scrollUntilVisible:
+    element:
       text: Cancel order
       enabled: true
     centerElement: true

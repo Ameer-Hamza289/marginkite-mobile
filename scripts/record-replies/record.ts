@@ -151,6 +151,8 @@ async function bookOrder(order: string, tell: (event: Event) => Promise<void>) {
   await tell('postexUp');
   await record('order whose parcel collects too little', order);
 
+  await record('pickup', '/api/ops/pickup?courier=postex');
+
   const again = await ask(`${order}/book`, booking);
   expectStatus('booking twice', again, [400]);
   replies.refusal = again;

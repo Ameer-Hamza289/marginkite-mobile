@@ -11,6 +11,7 @@ import { CustomerSection } from './CustomerSection';
 import { FulfilActions } from './fulfil/FulfilActions';
 import { HeaderSection } from './HeaderSection';
 import { ItemsSection, ProfitSection } from './MoneySections';
+import { LabelButton } from './label/LabelButton';
 import { NextStep } from './NextStep';
 import { OrderScroll } from './OrderScroll';
 import { type OrderContext, OrderView } from './OrderView';
@@ -39,6 +40,7 @@ function OrderBody(context: OrderContext) {
       <ProfitSection economics={order.economics} stage={order.stage} currency={currency} />
       <ParcelSection order={order} onScans={scans}>
         <FulfilActions context={context} />
+        <LabelButton order={order} />
       </ParcelSection>
       <ActivitySection activity={order.activity} timezone={timezone} />
       <UndoConfirmationButton context={context} />

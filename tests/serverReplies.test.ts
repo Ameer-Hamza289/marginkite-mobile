@@ -6,6 +6,7 @@ import * as actions from '@/features/orders/detail/actions/api';
 import { citiesReply } from '@/features/orders/detail/booking/schemas';
 import { detailReply } from '@/features/orders/detail/schemas';
 import { ordersReply, shopifyReply } from '@/features/orders/schemas';
+import { pickupReply } from '@/features/pickup/schemas';
 
 import recorded from './serverReplies.json';
 
@@ -25,6 +26,7 @@ const readers: Record<string, Reader> = {
   'order counts': { reads: /\borders\b/, schema: taskCountsReply },
   order: { reads: /\border\b/, schema: detailReply },
   service: { reads: /^service$/, schema: actions.serviceReply },
+  pickup: { reads: /^pickup$/, schema: pickupReply },
   cities: { reads: /^cities$/, schema: citiesReply },
   confirm: { reads: /^(confirm|unconfirm|address ok|cancel parcel)$/, schema: actions.done },
   address: { reads: /^address$/, schema: actions.addressReply },
@@ -44,7 +46,11 @@ const notRecorded = [
 
 /** Every field a schema knows, such as `order.lines[].title`, that is missing from all of `values`. */
 function missingFields(schema: z.ZodType, values: unknown[], path = ''): string[] {
-  if (schema instanceof z.ZodOptional || schema instanceof z.ZodNullable) {
+  if (
+    schema instanceof z.ZodOptional ||
+    schema instanceof z.ZodNullable ||
+    schema instanceof z.ZodCatch
+  ) {
     return missingFields(schema.unwrap() as z.ZodType, values, path);
   }
   if (schema instanceof z.ZodArray) {

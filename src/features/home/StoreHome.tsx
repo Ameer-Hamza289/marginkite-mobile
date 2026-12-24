@@ -1,5 +1,6 @@
 import { RefreshControl, ScrollView, StyleSheet } from 'react-native';
 
+import { PickupCard } from '@/features/pickup';
 import { spacing, useColors } from '@/shared/theme';
 import { OfflineBanner, QueryCard, Text } from '@/shared/ui';
 
@@ -45,6 +46,7 @@ export function StoreHome({ store, reloadStore }: { store: Store; reloadStore: (
         age={age(tasks.data?.generatedAt)}
         quiet={offline}
       />
+      <PickupCard />
       <QueryCard
         title="Last 30 days"
         query={month}
