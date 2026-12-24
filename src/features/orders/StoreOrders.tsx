@@ -18,13 +18,17 @@ export function StoreOrders({ store, reloadStore }: { store: Store; reloadStore:
     return (
       <EmptyState
         title="Shopify is not connected"
+        icon="link-outline"
         message="Connect Shopify on the web dashboard to see your orders."
         action={{ label: 'Check again', onPress: refresh }}
       />
     );
   }
   if (!rows) {
-    if (error) return <ErrorState message={error.message} onRetry={refresh} />;
+    if (error)
+      return (
+        <ErrorState title="Could not load your orders" message={error.message} onRetry={refresh} />
+      );
     return <LoadingState label="Loading your orders" shape="list" />;
   }
 

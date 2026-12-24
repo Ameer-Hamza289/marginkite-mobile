@@ -88,7 +88,14 @@ function WriteFollowUp(context: OrderContext) {
 
   if (!followup) return <NothingToAsk {...context} />;
   if (data) return <FollowUpForm context={context} followUp={followup} contacts={data} />;
-  if (error) return <ErrorState message={error.message} onRetry={() => void refetch()} />;
+  if (error)
+    return (
+      <ErrorState
+        title="Could not write the message"
+        message={error.message}
+        onRetry={() => void refetch()}
+      />
+    );
   return <LoadingState label="Writing the message" />;
 }
 

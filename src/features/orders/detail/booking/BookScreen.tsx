@@ -30,7 +30,7 @@ function CourierDraft({ context, courier, ...form }: DraftProps) {
   if (draft === null) return <Line>This order can no longer be booked.</Line>;
   if (!draft?.payload) {
     const problem = error?.message || draft?.error || 'Could not prepare the booking.';
-    return <ErrorState message={problem} onRetry={retry} />;
+    return <ErrorState title="Could not prepare the booking" message={problem} onRetry={retry} />;
   }
   const { payload } = draft;
   return (

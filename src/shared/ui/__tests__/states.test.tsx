@@ -26,6 +26,24 @@ describe('screen states', () => {
     expect(onRetry).toHaveBeenCalledTimes(1);
   });
 
+  it('names what could not be done', async () => {
+    await render(
+      <ErrorState
+        title="Could not load your orders"
+        message="Could not reach MarginKite. Check your connection."
+        onRetry={jest.fn()}
+      />,
+    );
+
+    expect(screen.getByRole('header', { name: 'Could not load your orders' })).toBeOnTheScreen();
+  });
+
+  it('falls back to a plain title when nothing more is known', async () => {
+    await render(<ErrorState message="MarginKite had a problem." onRetry={jest.fn()} />);
+
+    expect(screen.getByRole('header', { name: 'Something went wrong' })).toBeOnTheScreen();
+  });
+
   it('says how old the data is when offline', async () => {
     await render(<OfflineBanner lastUpdated="10:42" />);
 
