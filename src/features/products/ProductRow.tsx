@@ -1,8 +1,8 @@
 import { memo } from 'react';
 import { Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 
-import { spacing } from '@/shared/theme';
-import { Card, Pill, ProductPicture, Text } from '@/shared/ui';
+import { radius, spacing } from '@/shared/theme';
+import { Card, Pill, ProductPicture, Text, usePressFeedback } from '@/shared/ui';
 
 import type { ListedProduct } from './api';
 import { isLow, priceOf, statusOf, stockOf } from './words';
@@ -12,6 +12,7 @@ type Props = { product: ListedProduct; currency: string; onOpen: (id: string) =>
 /** One product of the list, which opens it. */
 export const ProductRow = memo(function ProductRow({ product, currency, onOpen }: Props) {
   const { fontScale } = useWindowDimensions();
+  const { android_ripple, pressedStyle } = usePressFeedback(0.6);
   const { title, image, status, numericId } = product;
   const price = priceOf(product, currency);
   const stock = stockOf(product);
@@ -22,7 +23,8 @@ export const ProductRow = memo(function ProductRow({ product, currency, onOpen }
       accessibilityRole="button"
       accessibilityLabel={[title, price, stock, text].join(', ')}
       onPress={() => onOpen(numericId)}
-      style={({ pressed }) => pressed && styles.pressed}
+      android_ripple={android_ripple}
+      style={({ pressed }) => [styles.card, pressedStyle(pressed)]}
     >
       <Card>
         <View style={styles.row}>
@@ -45,6 +47,8 @@ export const ProductRow = memo(function ProductRow({ product, currency, onOpen }
 });
 
 const styles = StyleSheet.create({
+  // The shape of the card, which the ripple keeps to.
+  card: { borderRadius: radius.lg, overflow: 'hidden' },
   row: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.md },
   words: { flexGrow: 1, flexShrink: 1, gap: spacing.xs },
   state: {
@@ -54,5 +58,4 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     gap: spacing.sm,
   },
-  pressed: { opacity: 0.6 },
 });

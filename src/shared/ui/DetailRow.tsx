@@ -4,6 +4,7 @@ import { iconSize, spacing, touchTarget, useColors } from '@/shared/theme';
 
 import { Icon } from './Icon';
 import { Text } from './Text';
+import { usePressFeedback } from './usePressFeedback';
 
 /** `danger` is for a value that needs a look, `good` for one that is in order. */
 type Tone = 'danger' | 'good';
@@ -57,6 +58,7 @@ function RowWords({ title, details, value, note, tone }: Words) {
 /** A line about one thing: what it is, and the figure that matters. It opens something when pressed. */
 export function DetailRow({ onPress, ...words }: Props) {
   const { textMuted } = useColors();
+  const { android_ripple, pressedStyle } = usePressFeedback(0.6);
   const { title, details, value, note } = words;
   return (
     <Pressable
@@ -65,7 +67,8 @@ export function DetailRow({ onPress, ...words }: Props) {
       accessibilityLabel={[title, details, value, note].filter(Boolean).join(', ')}
       disabled={!onPress}
       onPress={onPress}
-      style={({ pressed }) => [styles.row, pressed && styles.pressed]}
+      android_ripple={android_ripple}
+      style={({ pressed }) => [styles.row, pressedStyle(pressed)]}
     >
       <RowWords {...words} />
       {onPress ? <Icon name="chevron-forward" size={iconSize.sm} color={textMuted} /> : null}
@@ -80,5 +83,4 @@ const styles = StyleSheet.create({
   words: { flex: 1 },
   figure: { alignItems: 'flex-end', maxWidth: '50%' },
   value: { fontVariant: ['tabular-nums'] },
-  pressed: { opacity: 0.6 },
 });
