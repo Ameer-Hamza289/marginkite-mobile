@@ -64,7 +64,7 @@ function ComparisonCards({ page, comparison }: CardsProps) {
         <Rows rows={mainRows(input, comparison)} />
       </Card>
       <SalesBars now={now} before={before} comparison={comparison} currency={currency} />
-      <Card title="What was left of it" icon="wallet-outline">
+      <Card title="More figures" icon="wallet-outline">
         <Rows rows={otherRows(input, comparison)} />
       </Card>
       <WhereFrom now={now} before={before} beforeName={name} currency={currency} />

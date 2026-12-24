@@ -53,7 +53,7 @@ export function SalesBars({ now, before, comparison, currency }: Props) {
   if (!first || !last || bars.length < 2) return null;
   const best = Math.max(...bars.map(({ value }) => value));
   const summary = `Best ${unit}: ${money(best, currency)}`;
-  const legend = `In green ${comparison.now.name}, behind it in grey ${comparison.before.name}.`;
+  const legend = `Green: ${comparison.now.name}. Grey: ${comparison.before.name}.`;
 
   return (
     <Card title={`Sales by ${unit}`} icon="bar-chart-outline">

@@ -12,7 +12,10 @@ function daysOf(from: string, to: string) {
 }
 
 /** The same day always sold the same, so that every period adds up. */
-const ordersOn = (day: string) => 6 + ((Date.parse(day) / DAY_MS) % 5);
+function ordersOn(day: string) {
+  const number = Date.parse(day) / DAY_MS;
+  return 5 + (number % 5) + (number % 9 > 5 ? 3 : 0);
+}
 const PRICE = 2_500;
 
 const hoursOf = (day: string) =>
