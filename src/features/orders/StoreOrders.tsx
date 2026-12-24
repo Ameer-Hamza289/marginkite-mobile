@@ -1,5 +1,6 @@
 import { EmptyState, ErrorState, LoadingState } from '@/shared/ui';
 
+import { NewOrderNotices } from './create/NewOrderNotices';
 import { OrderList } from './OrderList';
 import { Outdated } from './Outdated';
 import { useOrders } from './useOrders';
@@ -32,6 +33,7 @@ export function StoreOrders({ store, reloadStore }: { store: Store; reloadStore:
       <Outdated error={error} generatedAt={generatedAt} timezone={store.timezone} />
       <OrderList
         storeId={store.id}
+        notices={<NewOrderNotices store={store} />}
         rows={rows}
         currency={store.currency}
         timezone={store.timezone}

@@ -25,6 +25,8 @@ export const setupReply = z.object({
     z.object({ title: z.string(), image: z.string().nullish(), variants: z.array(variant) }),
   ),
   discounts: z.object({
+    /** False when Shopify does not let the codes be read. */
+    available: z.boolean(),
     codes: z.array(discount.extend({ summary: z.string().nullish(), allItems: z.boolean() })),
   }),
   methods: z.array(z.string()),
@@ -38,6 +40,8 @@ export const createdReply = z.object({
     total: z.number(),
     outstanding: z.number(),
   }),
+  /** What was recorded as paid. */
+  advance: z.number(),
   booking: bookReply.nullable(),
   /** Why the order, which does exist, was not booked. */
   bookError: z.string().nullable(),

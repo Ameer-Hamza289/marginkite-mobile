@@ -1,4 +1,4 @@
-import { Card, Text, TextField } from '@/shared/ui';
+import { Button, Card, Text, TextField } from '@/shared/ui';
 
 import type { CardProps } from './newOrder';
 import { OfferRow } from './OfferRow';
@@ -18,10 +18,13 @@ function City({ fields, problems, onChange, city, onPickCity }: Props) {
         label="City"
         value={fields.city}
         onChangeText={(typed) => onChange({ city: typed })}
-        error={problems.city ?? city.error}
+        error={city.error ?? problems.city}
         maxLength={60}
         autoCorrect={false}
       />
+      {city.error ? (
+        <Button label="Look for the city again" variant="quiet" onPress={city.searchAgain} />
+      ) : null}
       {city.found ? (
         <Text size="label" color="textMuted">
           {city.found}

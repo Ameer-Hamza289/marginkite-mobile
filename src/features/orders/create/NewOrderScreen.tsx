@@ -5,28 +5,34 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { StoreGate } from '@/features/auth';
 import { spacing } from '@/shared/theme';
-import { ErrorState, LoadingState, Screen } from '@/shared/ui';
+import { EmptyState, ErrorState, LoadingState, Screen } from '@/shared/ui';
 
-import { OutcomeNotice } from '../detail/actions/OutcomeNotice';
 import { useLastOutcome } from '../detail/actions/useOutcome';
 import { CreateForm } from './CreateForm';
-import { REFUSED, UNCLEAR } from './useCreateOrder';
+import { NewOrderNotices } from './NewOrderNotices';
+import type { Store } from './store';
+import { useUnfinished } from './unfinished';
+import { REFUSED, useIsCreating } from './useCreateOrder';
 import { useSetup } from './useSetup';
 
-type Store = { id: string; currency: string };
+/** Changes when there is a new notice at the top of the page. */
+function useNews({ id }: Store) {
+  const refused = useLastOutcome(id, REFUSED).outcome?.at;
+  const unfinished = useUnfinished(id).at(-1);
+  const isCreating = useIsCreating(id);
+  return isCreating ? '' : [refused, unfinished?.id, unfinished?.reason].filter(Boolean).join();
+}
 
 function NewOrder({ store }: { store: Store }) {
   const { data: setup, error, refetch } = useSetup(store.id);
   const { bottom } = useSafeAreaInsets();
   const body = useRef<ComponentRef<typeof ScrollView>>(null);
-  const unclear = useLastOutcome(store.id, UNCLEAR);
-  const refused = useLastOutcome(store.id, REFUSED);
 
   // The button that led to the notice is at the end of the page.
-  const reportedAt = Math.max(unclear.outcome?.at ?? 0, refused.outcome?.at ?? 0);
+  const news = useNews(store);
   useEffect(() => {
-    if (reportedAt) body.current?.scrollTo({ y: 0, animated: false });
-  }, [reportedAt]);
+    if (news) body.current?.scrollTo({ y: 0, animated: false });
+  }, [news]);
 
   if (!setup) {
     if (error) return <ErrorState message={error.message} onRetry={() => void refetch()} />;
@@ -39,15 +45,20 @@ function NewOrder({ store }: { store: Store }) {
       keyboardShouldPersistTaps="handled"
       automaticallyAdjustKeyboardInsets
     >
-      {[refused, unclear].map(({ outcome, dismiss }) =>
-        outcome ? (
-          <OutcomeNotice key={outcome.result} outcome={outcome} onDismiss={dismiss} />
-        ) : null,
-      )}
+      <NewOrderNotices store={store} />
       <CreateForm store={store} setup={setup} />
     </ScrollView>
   );
 }
+
+// The server takes every address for one in Pakistan, and the form asks for no state or postal code.
+const TAKES_ORDERS_IN = 'PKR';
+const elsewhere = (
+  <EmptyState
+    title="Only for stores in Pakistan"
+    message="MarginKite cannot take an order for an address in another country yet. Create it in Shopify."
+  />
+);
 
 /** Takes an order from a customer who called or wrote. */
 export function NewOrderScreen() {
@@ -56,7 +67,11 @@ export function NewOrderScreen() {
 
   return (
     <Screen title="New order" onBack={back}>
-      <StoreGate>{(store) => <NewOrder key={store.id} store={store} />}</StoreGate>
+      <StoreGate>
+        {(store) =>
+          store.currency === TAKES_ORDERS_IN ? <NewOrder key={store.id} store={store} /> : elsewhere
+        }
+      </StoreGate>
     </Screen>
   );
 }

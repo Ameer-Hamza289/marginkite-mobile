@@ -273,6 +273,7 @@ export function createFakeServer() {
     orders = [order, ...orders];
     return ok({
       order: { numericId: id, name: `#${id}`, total, outstanding: total },
+      advance: 0,
       booking: {
         tracking: `PX-${id}`,
         courierName: 'PostEx',

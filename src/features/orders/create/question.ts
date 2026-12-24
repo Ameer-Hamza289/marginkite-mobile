@@ -1,26 +1,37 @@
 import { questions } from '@/shared/ui';
 
-import type { Outcome } from '../detail/actions/outcome';
 import { autoBookingWarning, fulfilmentWarning } from '../detail/actions/warnings';
 import type { NewOrder } from './newOrder';
 import { isShort, type Line } from './products';
+import type { Totals } from './totals';
 
 /** An order that is ready to be sent, with what the person needs to know about it. */
 export type Ready = {
   order: NewOrder;
   lines: Line[];
-  total: number;
+  totals: Totals;
   /** What the courier takes from the customer. */
   collects: number;
   courierName?: string;
 };
 type InWords = (amount: number) => string;
 
-function aboutPayment({ order, total, collects }: Ready, inWords: InWords) {
-  const price = `Total ${inWords(total)}.`;
+/** The total, and what in it is not the price of the products. */
+function aboutPrice({ order, totals }: Ready, inWords: InWords) {
+  const { discount, shipping, total } = totals;
+  const parts = [
+    order.discount ? `${inWords(discount)} off with the code ${order.discount.code}` : null,
+    shipping ? `${inWords(shipping)} for shipping` : null,
+  ].filter(Boolean);
+  return `Total ${inWords(total)}${parts.length ? `, with ${parts.join(' and ')}` : ''}.`;
+}
+
+function aboutPayment(ready: Ready, inWords: InWords) {
+  const { order, totals, collects } = ready;
+  const price = aboutPrice(ready, inWords);
   const { type, method } = order.payment;
   if (type === 'cod') return `${price} All of it is collected on delivery.`;
-  const paid = `${inWords(total - collects)} is recorded as paid by ${method}.`;
+  const paid = `${inWords(totals.total - collects)} is recorded as paid by ${method}.`;
   return `${price} ${paid} ${inWords(collects)} is collected on delivery.`;
 }
 
@@ -39,21 +50,17 @@ function aboutStock(lines: Line[]) {
 }
 
 /** Tells everything that is about to happen, and asks whether to go on. */
-export async function isAgreed(
-  ready: Ready,
-  unclear: Outcome | null,
-  token: string,
-  inWords: InWords,
-) {
+export async function isAgreed(ready: Ready, unclear: string[], token: string, inWords: InWords) {
   const { order, lines, courierName } = ready;
   const { name, phone } = order.customer;
   const text = [
-    unclear ? `First check the last try. ${unclear.text}` : null,
+    unclear.length ? `First check what was sent before. ${unclear.join(' ')}` : null,
     lines.map(({ product, quantity }) => `${quantity}× ${product.title}`).join(', '),
     `For ${name}, ${phone}, ${order.address.address1}, ${order.address.city}.`,
     aboutPayment(ready, inWords),
     aboutStock(lines),
     await aboutBooking(ready, token),
+    order.note ? `Note: ${order.note}` : null,
     order.notify ? `Shopify emails the confirmation to ${order.customer.email}.` : null,
   ];
   return questions.ask({

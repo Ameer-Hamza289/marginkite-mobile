@@ -6,7 +6,8 @@ import { request } from '@/shared/api';
 import { citiesReply } from './schemas';
 
 const TYPING_PAUSE_MS = 300;
-const SHOWN = 8;
+/** How many cities to offer at once. */
+export const SHOWN_CITIES = 8;
 
 /** The value once it has stopped changing, so a word typed is one search and not five. */
 function useSettled(value: string): string {
@@ -22,7 +23,7 @@ function useSettled(value: string): string {
 export function useCitySearch(courier: string, typed: string) {
   const token = useToken();
   const text = useSettled(typed.trim());
-  const { data, error } = useQuery({
+  const { data, error, refetch } = useQuery({
     queryKey: ['courier-cities', courier, text],
     queryFn: () =>
       request(`/api/couriers/${courier}/cities?q=${encodeURIComponent(text)}`, {
@@ -32,5 +33,5 @@ export function useCitySearch(courier: string, typed: string) {
     enabled: courier !== '' && text.length >= 2,
   });
 
-  return { cities: data?.slice(0, SHOWN), error };
+  return { cities: data, error, searchAgain: () => void refetch() };
 }

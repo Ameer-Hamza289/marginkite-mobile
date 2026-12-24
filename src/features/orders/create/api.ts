@@ -1,5 +1,3 @@
-import { randomUUID } from 'expo-crypto';
-
 import { request } from '@/shared/api';
 
 import type { NewOrder } from './newOrder';
@@ -11,13 +9,13 @@ const timeoutMs = 90_000;
 
 export const newOrderApi = {
   setup: (token: string) => request(PATH, { schema: setupReply, token, timeoutMs }),
-  /** The id keeps a request that Android's network code sends again from making a second order. */
-  create: (token: string, order: NewOrder) =>
+  /** The server creates one order for an id, also when Android's network code sends the request again. */
+  create: (token: string, order: NewOrder, id: string) =>
     request(PATH, {
       schema: createdReply,
       token,
       body: order,
-      headers: { 'Idempotency-Key': randomUUID() },
+      headers: { 'Idempotency-Key': id },
       timeoutMs,
     }),
 };

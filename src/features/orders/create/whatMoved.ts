@@ -1,10 +1,10 @@
 import type { Ready } from './question';
 import type { Discount, Setup } from './schemas';
 import { knownCode } from './fields';
-import { type Line, productsOf } from './products';
+import { type Line, type Product, productsOf } from './products';
 
-function movedProduct({ product }: Line, setup: Setup, inWords: (amount: number) => string) {
-  const now = productsOf(setup).find(({ variantId }) => variantId === product.variantId);
+function movedProduct({ product }: Line, products: Product[], inWords: (amount: number) => string) {
+  const now = products.find(({ variantId }) => variantId === product.variantId);
   if (!now) return `${product.title} is no longer for sale`;
   return now.price === product.price ? null : `${product.title} now costs ${inWords(now.price)}`;
 }
@@ -12,6 +12,7 @@ function movedProduct({ product }: Line, setup: Setup, inWords: (amount: number)
 function movedCode(discount: Discount | null, before: Setup, now: Setup) {
   const wasKnown = discount && knownCode(before.discounts.codes, discount.code);
   if (!wasKnown) return null;
+  if (!now.discounts.available) return `the code ${discount.code} could not be checked`;
   const known = knownCode(now.discounts.codes, discount.code);
   if (!known) return `the code ${discount.code} is no longer active`;
   const isSame = known.kind === discount.kind && known.value === discount.value;
@@ -25,16 +26,16 @@ export function whatMoved(
   now: Setup,
   inWords: (amount: number) => string,
 ): string[] {
+  const products = productsOf(now);
   const moved = [
-    ...lines.map((line) => movedProduct(line, now, inWords)),
+    ...lines.map((line) => movedProduct(line, products, inWords)),
     movedCode(discount, before, now),
   ];
   return moved.filter((one) => one !== null);
 }
 
 /** The lines at the prices of today, without what is no longer for sale. */
-export function linesNow(lines: Line[], setup: Setup): Line[] {
-  const products = productsOf(setup);
+export function linesNow(lines: Line[], products: Product[]): Line[] {
   return lines.flatMap(({ product, quantity }) => {
     const now = products.find(({ variantId }) => variantId === product.variantId);
     return now ? [{ product: now, quantity }] : [];

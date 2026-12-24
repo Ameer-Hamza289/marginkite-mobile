@@ -46,8 +46,11 @@ export const emptyFields: Fields = {
 };
 
 /** Whether leaving would lose something. */
-export const isFilledIn = ({ name, phone, address, lines, note }: Fields) =>
-  lines.length > 0 || [name, phone, address, note].some((text) => text.trim() !== '');
+export const isFilledIn = ({ lines, ...fields }: Fields) => {
+  const { name, phone, email, address, city, code, shipping, note } = fields;
+  const typed = [name, phone, email, address, city, code, shipping, note];
+  return lines.length > 0 || typed.some((text) => text.trim() !== '');
+};
 
 /** The store's own code that was typed, however it was capitalised. */
 export const knownCode = (codes: KnownDiscount[], typed: string) =>

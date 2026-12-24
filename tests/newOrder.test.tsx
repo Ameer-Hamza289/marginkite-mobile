@@ -4,8 +4,8 @@ import { type Question, questions } from '@/shared/ui';
 
 import { act, fireEvent, openApp, screen, waitFor } from './support/app';
 import { newOrder as detail } from './support/orderActions';
-import { savedItems } from './support/secureStore';
-import { get, post, reply, server } from './support/server';
+import { brokenOperations, savedItems } from './support/secureStore';
+import { get, me, post, reply, server } from './support/server';
 
 const gold = { id: 'v1', title: 'Gold', price: 1500, sku: 'RING-G', stock: 3 };
 const setup = {
@@ -39,7 +39,7 @@ const made = (total = 1500, outstanding = total) => ({
   outstanding,
 });
 const parcel = { tracking: 'PX-1', courierName: 'PostEx', fulfilled: true, fulfillError: null };
-const booked = { order: made(), booking: parcel, bookError: null };
+const booked = { order: made(), advance: 0, booking: parcel, bookError: null };
 const unbooked = { ...booked, booking: null };
 
 type Sent = { body: Record<string, unknown>; requestId: string | null };
@@ -79,6 +79,8 @@ function answerQuestions(...answers: boolean[]) {
   });
   return asked;
 }
+
+const mayExist = /The order for Sana Iqbal \(Rs 1,500, sent .*\) may exist all the same/;
 
 const type = (label: string, text: string) =>
   fireEvent.changeText(screen.getByLabelText(label), text);
@@ -200,6 +202,60 @@ describe('filling in a new order', () => {
     await type('City', 'Lahore');
 
     expect(await screen.findByText('PostEx is down')).toBeOnTheScreen();
+    await press('Create and book');
+    expect(screen.getByText('PostEx is down')).toBeOnTheScreen();
+
+    server.use(get('/api/couriers/postex/cities', reply(['Lahore'])));
+    await press('Look for the city again');
+
+    expect(await screen.findByText('PostEx delivers to Lahore')).toBeOnTheScreen();
+    expect(screen.queryByText(/^Pick a city/)).not.toBeOnTheScreen();
+  });
+
+  it('stops naming a problem once it is solved', async () => {
+    shop();
+    await open();
+    await press('Create and book');
+    expect(screen.getByText("Enter the customer's name")).toBeOnTheScreen();
+
+    await type('Name', 'Sana');
+
+    expect(screen.queryByText("Enter the customer's name")).not.toBeOnTheScreen();
+    expect(screen.getByText('Enter the full phone number')).toBeOnTheScreen();
+  });
+
+  it('finds a city that many others contain', async () => {
+    shop();
+    const others = Array.from({ length: 12 }, (_, at) => `Kot ${at}`);
+    server.use(get('/api/couriers/postex/cities', reply([...others, 'Kot'])));
+    await open();
+
+    await type('City', 'kot');
+
+    expect(await screen.findByText('PostEx delivers to Kot')).toBeOnTheScreen();
+  });
+
+  it('looks for the city again with another courier', async () => {
+    const tcs = { id: 'tcs', name: 'TCS' };
+    shop({ offers: [{ ...setup, couriers: [...setup.couriers, tcs] }] });
+    server.use(get('/api/couriers/tcs/cities', reply(['LAHORE'])));
+    await open();
+    await type('City', 'Lahore');
+    await screen.findByText('PostEx delivers to Lahore');
+
+    await press('TCS');
+
+    expect(await screen.findByText('TCS delivers to LAHORE')).toBeOnTheScreen();
+  });
+
+  it('takes no orders for a store abroad, whose addresses it cannot send', async () => {
+    shop();
+    const abroad = { ...me, store: { ...me.store, currency: 'USD' } };
+    server.use(get('/api/me', reply(abroad)));
+    savedItems.set('marginkite.session', 'tok-1');
+    await openApp('/new-order');
+
+    expect(await screen.findByText('Only for stores in Pakistan')).toBeOnTheScreen();
   });
 
   it('takes any city when nothing is booked yet', async () => {
@@ -290,6 +346,24 @@ describe('creating the order', () => {
     expect(asked[0]?.text).toContain('emails the confirmation to sana@example.com');
   });
 
+  it('says in the question what the code and shipping do to the price, and the note', async () => {
+    shop();
+    const asked = answerQuestions(false);
+    await open();
+    await fillIn();
+    await press('EID10 · 10% off');
+    await type('Shipping charge (optional)', '200');
+    await type('Note (optional)', 'Gift wrap');
+
+    await press('Create and book');
+
+    await waitFor(() => expect(asked).toHaveLength(1));
+    expect(asked[0]?.text).toContain(
+      'Total Rs 1,550, with Rs 150 off with the code EID10 and Rs 200 for shipping.',
+    );
+    expect(asked[0]?.text).toContain('Note: Gift wrap');
+  });
+
   it('sends nothing after a no, and keeps what was filled in', async () => {
     const sent = shop();
     answerQuestions(false);
@@ -335,7 +409,7 @@ describe('creating the order', () => {
   });
 
   it('sends nothing when a discount code ended meanwhile', async () => {
-    const sent = shop({ offers: [setup, { ...setup, discounts: { codes: [] } }] });
+    const sent = shop({ offers: [setup, { ...setup, discounts: { available: true, codes: [] } }] });
     answerQuestions(true);
     await open();
     await fillIn();
@@ -345,6 +419,108 @@ describe('creating the order', () => {
 
     expect(await screen.findByText(/the code EID10 is no longer active/)).toBeOnTheScreen();
     expect(sent).toEqual([]);
+  });
+
+  it('says so when the discount codes could not be read again', async () => {
+    const sent = shop({
+      offers: [setup, { ...setup, discounts: { available: false, codes: [] } }],
+    });
+    answerQuestions(true);
+    await open();
+    await fillIn();
+    await press('EID10 · 10% off');
+
+    await press('Create and book');
+
+    expect(await screen.findByText(/the code EID10 could not be checked/)).toBeOnTheScreen();
+    expect(sent).toEqual([]);
+  });
+});
+
+describe('an order that may exist', () => {
+  /** Leaves one order unclear: its answer never arrived, or the server failed. */
+  async function leaveUnclear(first: () => Response) {
+    let tries = 0;
+    const sent = shop({ answer: () => ((tries += 1) === 1 ? first() : reply(booked)()) });
+    const asked = answerQuestions(true);
+    await open();
+    await fillIn();
+    await press('Create and book');
+    await screen.findByText(mayExist);
+    return { sent, asked };
+  }
+
+  it('is sent again with the same id, so that the server makes no second one', async () => {
+    const { sent } = await leaveUnclear(() => HttpResponse.error());
+
+    await press('Create and book');
+
+    expect(await screen.findByText(/^Created and booked/)).toBeOnTheScreen();
+    expect(sent[1]?.requestId).toBe(sent[0]?.requestId);
+    expect(savedItems.get('marginkite.unfinished-orders.s1')).toBeUndefined();
+  });
+
+  it.each([
+    ['the server had answered', reply({ error: 'Shopify is down' }, 500), async () => {}],
+    ['the order changed', () => HttpResponse.error(), () => type('Name', 'Hina')],
+    ['the warning was dismissed', () => HttpResponse.error(), () => press('Dismiss')],
+  ])('gets a new id when %s', async (_, first, meanwhile) => {
+    const { sent } = await leaveUnclear(first);
+    await meanwhile();
+
+    await press('Create and book');
+
+    await waitFor(() => expect(sent).toHaveLength(2));
+    expect(sent[1]?.requestId).not.toBe(sent[0]?.requestId);
+  });
+
+  it('is still warned of after an order for someone else', async () => {
+    const { sent } = await leaveUnclear(() => HttpResponse.error());
+    await type('Name', 'Hina Aslam');
+    await press('Create and book');
+    await screen.findByText(/^Created and booked/);
+
+    expect(sent).toHaveLength(2);
+    expect(savedItems.get('marginkite.unfinished-orders.s1')).toContain('Sana Iqbal');
+    expect(savedItems.get('marginkite.unfinished-orders.s1')).not.toContain('Hina');
+  });
+
+  it('is noted before it is sent, for when the app is closed meanwhile', async () => {
+    let noted: string | undefined;
+    shop({
+      answer: () => {
+        noted = savedItems.get('marginkite.unfinished-orders.s1');
+        return reply(booked)();
+      },
+    });
+    answerQuestions(true);
+    await open();
+    await fillIn();
+
+    await press('Create and book');
+
+    await screen.findByText(/^Created and booked/);
+    expect(noted).toContain('Sana Iqbal');
+  });
+
+  it('is told on the Orders page after the app was closed, until dismissed', async () => {
+    const entry = { id: 'a', customer: 'Sana Iqbal', total: 'Rs 1,500', at: Date.now() };
+    savedItems.set('marginkite.unfinished-orders.s1', JSON.stringify([entry]));
+    shop();
+    await open('/orders');
+    expect(await screen.findByText(mayExist)).toBeOnTheScreen();
+
+    await press('Dismiss');
+
+    await waitFor(() => expect(screen.queryByText(mayExist)).not.toBeOnTheScreen());
+    await waitFor(() => expect(savedItems.get('marginkite.unfinished-orders.s1')).toBeUndefined());
+  });
+
+  it('is sent and warned of by a phone that cannot save', async () => {
+    brokenOperations.add('set');
+    await leaveUnclear(() => HttpResponse.error());
+
+    expect(screen.getByText(mayExist)).toBeOnTheScreen();
   });
 });
 
@@ -373,12 +549,12 @@ describe('when creating goes wrong', () => {
     await open();
     await fillIn();
     await press('Create and book');
-    expect(await screen.findByText(/The order may exist all the same/)).toBeOnTheScreen();
+    expect(await screen.findByText(mayExist)).toBeOnTheScreen();
 
     await press('Create and book');
 
     await waitFor(() => expect(asked).toHaveLength(2));
-    expect(asked[1]?.text).toMatch(/^First check the last try\..*may exist/);
+    expect(asked[1]?.text).toMatch(/^First check what was sent before\..*may exist/);
     expect(sent).toHaveLength(1);
   });
 
@@ -392,19 +568,19 @@ describe('when creating goes wrong', () => {
     await open();
     await fillIn();
     await press('Create and book');
-    await screen.findByText(/The order may exist all the same/);
+    await screen.findByText(mayExist);
 
     await press('Create and book');
 
     expect(await screen.findByText('Phone is invalid')).toBeOnTheScreen();
-    expect(screen.getByText(/The order may exist all the same/)).toBeOnTheScreen();
+    expect(screen.getByText(mayExist)).toBeOnTheScreen();
   });
 
   it.each([
     [
       'it could not be booked',
       { ...unbooked, bookError: 'PostEx did not answer' },
-      /Created, but booking it did not work\. PostEx did not answer\./,
+      /no parcel was confirmed\. PostEx did not answer\. Look in your PostEx account/,
     ],
     [
       'Shopify did not mark it fulfilled',
@@ -415,6 +591,11 @@ describe('when creating goes wrong', () => {
       'Shopify came to another total',
       { ...booked, order: made(1700) },
       /Shopify made the total Rs 1,700 instead of Rs 1,500/,
+    ],
+    [
+      'another amount was recorded as paid',
+      { ...booked, advance: 1500 },
+      /Rs 1,500 is recorded as paid instead of Rs 0/,
     ],
   ])('opens the order with what to check when %s', async (_, answer, words) => {
     shop({ answer: reply(answer) });
@@ -469,5 +650,51 @@ describe('leaving a new order', () => {
 
     expect(await screen.findByLabelText('Search orders')).toBeOnTheScreen();
     expect(asked[1]?.title).toBe('Discard this order?');
+  });
+
+  /** Opens the form from the Orders page and has it send an order that is answered on command. */
+  async function sendSlowly(answer: () => Response) {
+    let finish = () => {};
+    const waits = new Promise<void>((resolve) => {
+      finish = resolve;
+    });
+    const sent = shop({ answer: () => waits.then(answer) });
+    await open('/orders');
+    await press('New order');
+    await screen.findByLabelText('Add a product');
+    await fillIn();
+    return { sent, finish };
+  }
+
+  it('goes on creating it, and tells on the Orders page when that failed', async () => {
+    const { sent, finish } = await sendSlowly(reply({ error: 'Phone is invalid' }, 400));
+    const asked = answerQuestions(true);
+    await press('Create and book');
+    await waitFor(() => expect(sent).toHaveLength(1));
+
+    await press('Back');
+    expect(await screen.findByLabelText('Search orders')).toBeOnTheScreen();
+    expect(asked[1]?.title).toBe('Leave while it is being created?');
+    finish();
+
+    expect(await screen.findByText('Phone is invalid')).toBeOnTheScreen();
+  });
+
+  it('stays with the order when it was created while asked about leaving', async () => {
+    const { sent, finish } = await sendSlowly(reply(booked));
+    let leave = (_: boolean) => {};
+    jest
+      .spyOn(questions, 'ask')
+      .mockResolvedValueOnce(true)
+      .mockReturnValueOnce(new Promise((resolve) => (leave = resolve)));
+    await press('Create and book');
+    await waitFor(() => expect(sent).toHaveLength(1));
+    await press('Back');
+    finish();
+    await screen.findByText(/^Created and booked/);
+
+    await act(async () => leave(true));
+
+    expect(screen.getByText(/^Created and booked/)).toBeOnTheScreen();
   });
 });
