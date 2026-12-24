@@ -1,9 +1,10 @@
 import { Linking } from 'react-native';
+import { focusManager } from '@tanstack/react-query';
 import { HttpResponse } from 'msw';
 
 import { type Question, questions } from '@/shared/ui';
 
-import { fireEvent, openApp, screen, waitFor } from './support/app';
+import { act, fireEvent, openApp, screen, waitFor } from './support/app';
 import { button, press } from './support/orderActions';
 import { savedItems } from './support/secureStore';
 import { answerDashboard, get, patch, server } from './support/server';
@@ -118,15 +119,27 @@ async function openRing(answer: Send = saved, first: object = ring) {
   return held;
 }
 
-const field = (label: string, which = 0) => screen.getAllByLabelText(label)[which]!;
+const field = (label: string, kind = 'Gold') => screen.getByLabelText(`${label}, ${kind}`);
+
+/** Has the page read the product again, as when the person returns to the app. */
+async function comeBack() {
+  await act(() => focusManager.setFocused(false));
+  await act(() => focusManager.setFocused(true));
+  await act(() => jest.advanceTimersByTimeAsync(500));
+}
+afterEach(() => act(() => focusManager.setFocused(undefined)));
+const withStock = (stock: number) => ({
+  ...ring,
+  variants: [{ ...ring.variants[0], stock }, ring.variants[1]],
+});
 
 describe('one product', () => {
   it('sends only what was changed, and shows it as saved', async () => {
     const held = await openRing();
     expect(await button('Save')).toBeDisabled();
     await fireEvent.changeText(field('In stock'), '25');
-    await fireEvent.changeText(field('Price', 1), '2,100');
-    await fireEvent.changeText(field('Price before the sale (optional)', 1), '2200');
+    await fireEvent.changeText(field('Price', 'Silver'), '2,100');
+    await fireEvent.changeText(field('Price before the sale (optional)', 'Silver'), '2200');
     await press('Save');
 
     expect(await screen.findByText('Saved in Shopify.')).toBeOnTheScreen();
@@ -147,7 +160,87 @@ describe('one product', () => {
     await press('Save');
 
     await waitFor(() => expect(held.sent).toHaveLength(2));
-    expect(held.sent[1]).toEqual({ variantId: '1', price: 2600, compareAtPrice: null });
+    expect(held.sent[1]).toEqual({ variantId: '1', price: 2600 });
+  });
+
+  it('asks again when the stock moved while it was typed', async () => {
+    const held = await openRing();
+    await fireEvent.changeText(field('In stock'), '10');
+    held.now = withStock(6);
+    await comeBack();
+    await press('Save');
+
+    expect(
+      await screen.findByText('Shopify now has 6. Save again to replace that.'),
+    ).toBeOnTheScreen();
+    expect(screen.getByText('Not saved yet. Look at Gold.')).toBeOnTheScreen();
+    expect(held.sent).toEqual([]);
+    await press('Save');
+    await waitFor(() => expect(held.sent).toEqual([{ inventoryItemId: 'item-1', stock: 10 }]));
+  });
+
+  it('forgets a stock that was put back as it was', async () => {
+    const held = await openRing();
+    await fireEvent.changeText(field('In stock'), '1');
+    await fireEvent.changeText(field('In stock'), '9');
+    held.now = withStock(8);
+    await comeBack();
+
+    await waitFor(() => expect(field('In stock')).toHaveDisplayValue('8'));
+    expect(await button('Save')).toBeDisabled();
+  });
+
+  it.each([
+    ['the connection drops', () => HttpResponse.error()],
+    ['the server stops halfway', () => HttpResponse.json({ error: 'Broken' }, { status: 500 })],
+  ])('sees that it was saved all the same when %s', async (_, answer) => {
+    const held = await openRing(() => {
+      held.now = withStock(25);
+      return answer();
+    });
+    await fireEvent.changeText(field('In stock'), '25');
+    await press('Save');
+    await waitFor(() => expect(held.sent).toHaveLength(1));
+    await screen.findByText(/It may still have been saved/);
+    expect(await button('Save')).toBeDisabled();
+
+    // Never sent again, whatever is sold or changed later.
+    held.now = withStock(24);
+    await comeBack();
+    await waitFor(() => expect(field('In stock')).toHaveDisplayValue('24'));
+  });
+
+  it('keeps Save off after an unclear end until the product could be read again', async () => {
+    const held = await openRing(() => {
+      held.now = { broken: true };
+      return HttpResponse.json({ error: 'Broken' }, { status: 500 });
+    });
+    await fireEvent.changeText(field('In stock'), '25');
+    await press('Save');
+    await screen.findByText(/It may still have been saved/);
+    expect(await button('Save')).toBeDisabled();
+
+    held.now = ring;
+    await comeBack();
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Save' })).toBeEnabled());
+  });
+
+  it('leaves the price before the sale alone when only the price is typed', async () => {
+    const zero = { ...ring, variants: [{ ...ring.variants[0], compareAtPrice: 0 }] };
+    const held = await openRing(saved, zero);
+    await fireEvent.changeText(field('Price'), '2400');
+    await press('Save');
+    await waitFor(() => expect(held.sent).toEqual([{ variantId: '1', price: 2400 }]));
+  });
+
+  it('saves once when pressed twice', async () => {
+    const held = await openRing();
+    await fireEvent.changeText(field('In stock'), '25');
+    const save = await button('Save');
+    await fireEvent.press(save);
+    await fireEvent.press(save);
+    expect(await screen.findByText('Saved in Shopify.')).toBeOnTheScreen();
+    expect(held.sent).toHaveLength(1);
   });
 
   it('counts an amount written another way as no change', async () => {
@@ -179,11 +272,11 @@ describe('one product', () => {
         : HttpResponse.json({ ok: true }),
     );
     held.now = { ...ring, variants: [{ ...ring.variants[0], stock: 1 }, ring.variants[1]] };
-    await fireEvent.changeText(field('In stock', 0), '1');
-    await fireEvent.changeText(field('In stock', 1), '2');
+    await fireEvent.changeText(field('In stock'), '1');
+    await fireEvent.changeText(field('In stock', 'Silver'), '2');
     await press('Save');
     expect(await screen.findByText(/throttled.*It may still have been saved/)).toBeOnTheScreen();
-    expect(field('In stock', 1)).toHaveDisplayValue('2');
+    expect(field('In stock', 'Silver')).toHaveDisplayValue('2');
 
     isBroken = false;
     await press('Save');
@@ -238,8 +331,8 @@ describe('one product', () => {
     await openRing(saved, strange);
 
     expect(await screen.findByText('Price and stock')).toBeOnTheScreen();
-    expect(screen.queryByLabelText('In stock')).not.toBeOnTheScreen();
-    expect(screen.getByText('Shopify does not count this one.')).toBeOnTheScreen();
+    expect(screen.queryByLabelText(/^In stock/)).not.toBeOnTheScreen();
+    expect(screen.getByText("It is not kept at your store's main location.")).toBeOnTheScreen();
     expect(screen.getByText(/first 100 variants/)).toBeOnTheScreen();
     expect(screen.getByText(/still order this product when none is left/)).toBeOnTheScreen();
   });

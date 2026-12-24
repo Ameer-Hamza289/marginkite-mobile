@@ -1,22 +1,25 @@
 import { useLocalSearchParams } from 'expo-router';
-import { useState } from 'react';
+import { useCallback, useState } from 'react';
 import { Linking } from 'react-native';
 
 import { type Page, StorePage } from '@/features/business';
 import { Button, ErrorText, Text, useAnnounce, useLeaveGuard } from '@/shared/ui';
 
-import { type Product, readProduct } from './api';
+import { type Product, readProduct, type Variant } from './api';
 import {
-  editsOf,
-  type Fields,
-  fieldsOf,
+  changesOf,
+  type FieldName,
   isCounted,
   type Problems,
+  problemsOf,
+  stillTyped,
   type Typed,
-  withoutSaved,
+  withNews,
+  withoutMade,
+  withTyped,
 } from './edit';
 import { useProductChanges } from './useProductChanges';
-import { VariantCard } from './VariantCard';
+import { nameOf, VariantCard } from './VariantCard';
 import { Visibility } from './Visibility';
 
 const leaving = {
@@ -29,36 +32,58 @@ const leaving = {
   },
   leaveIt: {
     title: 'Leave while it is being saved?',
-    text: 'It goes on without this page.',
+    text: 'It goes on without this page. Look at the product afterwards: part of it may not be saved.',
     yes: 'Leave',
     no: 'Stay',
   },
 };
 
-/** What was typed, and saving it. */
-function useEdit(page: Page<Product>) {
+type Saving = ReturnType<typeof useProductChanges>;
+
+function useTyped(product: Product) {
   const [typed, setTyped] = useState<Typed>({});
-  const [problems, setProblems] = useState<Record<string, Problems>>({});
-  const saving = useProductChanges(page, (change) =>
-    setTyped((before) => withoutSaved(before, page.data, change)),
+  const open = stillTyped(typed, product);
+  if (open !== typed) setTyped(open);
+
+  const type = useCallback(
+    (variant: Variant, name: FieldName, text: string) =>
+      setTyped((before) => withTyped(before, variant, name, text)),
+    [],
   );
-  const edits = editsOf(page.data, typed);
+  return { typed: open, type, replace: setTyped, isChanged: Object.keys(open).length > 0 };
+}
+
+/** What was typed, what is wrong with it, and saving it. */
+function useEdit(page: Page<Product>, hiding: Saving) {
+  const { typed, type, replace, isChanged } = useTyped(page.data);
+  // What was wrong at the last try. It says nothing about what is typed after it.
+  const [tried, setTried] = useState<{ typed: Typed; problems: Record<string, Problems> }>();
+  const saving = useProductChanges(page, (change) =>
+    replace((before) => withoutMade(before, page.data, change)),
+  );
   useLeaveGuard(
-    { filledIn: edits.isChanged, busy: saving.isPending, isBusy: saving.isBusy },
+    {
+      filledIn: isChanged,
+      busy: saving.isPending || hiding.isPending,
+      isBusy: () => saving.isBusy() || hiding.isBusy(),
+    },
     leaving,
   );
 
-  const type = (id: string, fields: Partial<Fields>) => {
-    setTyped({ ...typed, [id]: { ...typed[id], ...fields } });
-    setProblems({});
-    saving.forget();
-  };
   const save = () => {
-    setProblems(edits.problems);
-    if (!Object.keys(edits.problems).length) saving.run(edits.changes);
+    const found = problemsOf(page.data, typed);
+    if (!Object.keys(found).length) {
+      setTried(undefined);
+      return saving.run(changesOf(page.data, typed));
+    }
+    const news = withNews(typed, page.data);
+    setTried({ typed: news, problems: found });
+    replace(news);
   };
-  return { typed, type, problems, save, saving, isChanged: edits.isChanged };
+  const problems = tried?.typed === typed ? tried.problems : noProblems;
+  return { typed, type, problems, save, saving, isChanged };
 }
+const noProblems: Record<string, Problems> = {};
 
 function Notes({ product }: { product: Product }) {
   const hasStock = product.variants.some((variant) => isCounted(product, variant));
@@ -76,35 +101,43 @@ function Notes({ product }: { product: Product }) {
   );
 }
 
+/** What became of saving, beside the button: the field it is about can be far up the page. */
+function Outcome({ product, edit }: { product: Product; edit: ReturnType<typeof useEdit> }) {
+  const { saving, problems, isChanged } = edit;
+  const isSaved = saving.isSaved && !isChanged;
+  useAnnounce(isSaved ? 'Saved' : undefined);
+  const wrong = product.variants.filter(({ id }) => problems[id]).map(nameOf);
+
+  if (wrong.length) return <ErrorText message={`Not saved yet. Look at ${wrong.join(', ')}.`} />;
+  if (saving.problem) return <ErrorText message={saving.problem} />;
+  return isSaved ? <Text color="brand">Saved in Shopify.</Text> : null;
+}
+
 function OneProduct(page: Page<Product>) {
   const product = page.data;
-  const { typed, type, problems, save, saving, isChanged } = useEdit(page);
-  const isSaved = saving.isSaved && !isChanged;
-  useAnnounce(saving.problem ?? (isSaved ? 'Saved' : undefined));
+  const hiding = useProductChanges(page);
+  const edit = useEdit(page, hiding);
+  const { typed, type, problems, save, saving, isChanged } = edit;
+  // Before the newest numbers are in, nobody can tell whether this would undo something.
+  const canSave = isChanged && !page.isOutdated && !page.isReading;
 
   return (
     <>
-      <Visibility {...page} />
+      <Visibility page={page} saving={hiding} />
       {product.variants.map((variant) => (
         <VariantCard
           key={variant.id}
           product={product}
           variant={variant}
-          fields={fieldsOf(variant, typed)}
+          typed={typed[variant.id]}
           problems={problems[variant.id]}
           disabled={saving.isPending}
-          onType={(fields) => type(variant.id, fields)}
+          onType={type}
         />
       ))}
       <Notes product={product} />
-      <ErrorText message={saving.problem} />
-      {isSaved ? <Text color="brand">Saved in Shopify.</Text> : null}
-      <Button
-        label="Save"
-        loading={saving.isPending}
-        disabled={!isChanged || page.isOffline}
-        onPress={save}
-      />
+      <Outcome product={product} edit={edit} />
+      <Button label="Save" loading={saving.isPending} disabled={!canSave} onPress={save} />
       {product.adminUrl?.startsWith('https://') ? (
         <Button
           label="Open in Shopify"

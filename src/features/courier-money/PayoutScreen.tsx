@@ -98,7 +98,7 @@ function Received({ payout, page }: OwnPayout) {
         error={problem}
       />
       <ErrorText message={savingProblem(save.error)} />
-      <Button label="Save" loading={save.isPending} disabled={page.isOffline} onPress={submit} />
+      <Button label="Save" loading={save.isPending} disabled={page.isOutdated} onPress={submit} />
     </Card>
   );
 }

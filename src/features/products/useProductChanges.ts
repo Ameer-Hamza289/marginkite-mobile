@@ -7,6 +7,8 @@ import { useOneAtATime } from '@/shared/api';
 import { changeProduct, type Product, type ProductChange, productsKey } from './api';
 import { withChange } from './edit';
 
+const lookFirst = 'Compare it with what this page shows now before you try again.';
+
 /** Makes changes to a product one after the other, showing each once it is made. */
 export function useProductChanges(
   { data, store, update, readAgain }: Page<Product>,
@@ -22,20 +24,21 @@ export function useProductChanges(
         update((product) => withChange(product, change));
         onMade?.(change);
       }
-      return true;
+    } catch (error) {
+      // Part of it may have been saved all the same. Nothing can be tried again before that is known.
+      await readAgain();
+      throw error;
     } finally {
-      // Also after a failure: part of it may have been saved all the same.
       void queryClient.invalidateQueries({ queryKey: productsKey(store.id) });
-      void readAgain();
     }
+    void readAgain();
+    return true;
   });
   return {
     run: saving.run,
-    /** For when something else is typed: the last result says nothing about it. */
-    forget: saving.forgetError,
     isBusy: saving.isBusy,
     isPending: saving.isPending,
     isSaved: saving.data === true,
-    problem: savingProblem(saving.error),
+    problem: savingProblem(saving.error, lookFirst),
   };
 }
