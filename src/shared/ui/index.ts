@@ -26,5 +26,6 @@ export { SwitchRow } from './SwitchRow';
 export { TabIcon } from './TabIcon';
 export { Text } from './Text';
 export { TextField } from './TextField';
+export { TickRow } from './TickRow';
 export { Timeline } from './Timeline';
 export { useAnnounce } from './useAnnounce';

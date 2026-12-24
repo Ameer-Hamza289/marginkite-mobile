@@ -78,6 +78,8 @@ export function orderActionsApi(token: string, id: string) {
     advance: (advance: Advance) => change('advance', amountsReply, advance, onceOnly()),
     rebook: () => change('rebook', rebookReply, {}, onceOnly()),
     book: (booking: Booking) => change('book', bookReply, booking, onceOnly()),
+    /** Books what is in Shopify, with the courier the server picks. It refuses when something is unclear. */
+    bookAsSaved: () => change('book', bookReply, {}, onceOnly()),
     /** Without a number the server uses the one of the parcel it knows. */
     fulfill: (tracking?: string) =>
       change('fulfill', fulfillReply, tracking ? { tracking } : {}, onceOnly()),

@@ -5,6 +5,7 @@ import { FlatList, RefreshControl, StyleSheet, View } from 'react-native';
 import { spacing, useColors } from '@/shared/theme';
 import { TextField } from '@/shared/ui';
 
+import { ChooseSeveral } from './bulk/ChooseSeveral';
 import { NoOrders } from './NoOrders';
 import { OrderCard } from './OrderCard';
 import { inStage, isStage, matches, type Stage } from './rules';
@@ -79,6 +80,7 @@ export function OrderList({ rows, currency, timezone, refreshing, onRefresh }: P
         renderItem={renderOrder}
         contentContainerStyle={styles.list}
         keyboardShouldPersistTaps="handled"
+        ListHeaderComponent={<ChooseSeveral stage={stage} count={shown.length} />}
         ListEmptyComponent={
           <NoOrders term={term} onSearchAll={stage === 'all' ? undefined : () => select('all')} />
         }

@@ -1,4 +1,4 @@
-import { skipToken, useQuery, useQueryClient } from '@tanstack/react-query';
+import { type QueryClient, skipToken, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { AccessibilityInfo } from 'react-native';
 
@@ -17,12 +17,22 @@ type Reported = Outcome & { at: number };
 
 const outcomeKey = (storeId: string, id: string) => ['order-outcome', storeId, id];
 
+/** Keeps what became of a change with the order. */
+export function reportOutcome(
+  queryClient: QueryClient,
+  storeId: string,
+  id: string,
+  outcome: Outcome,
+) {
+  const reported: Reported = { ...outcome, at: Date.now() };
+  queryClient.setQueryData(outcomeKey(storeId, id), reported);
+}
+
 /** Reports what became of a change, for whichever of the order's screens is open. */
 export function useReportOutcome(storeId: string, id: string) {
   const queryClient = useQueryClient();
   return (outcome: Outcome) => {
-    const reported: Reported = { ...outcome, at: Date.now() };
-    queryClient.setQueryData(outcomeKey(storeId, id), reported);
+    reportOutcome(queryClient, storeId, id, outcome);
     AccessibilityInfo.announceForAccessibility(`${outcomeTitles[outcome.result]}. ${outcome.text}`);
   };
 }
