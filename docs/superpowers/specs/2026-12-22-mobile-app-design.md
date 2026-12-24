@@ -16,7 +16,7 @@ for it, not a second system.
 
 **Not in the first release**
 Products, costing, expenses, supplies, COD money check, strategy, stats comparisons, settings and connections,
-sign-up and invites, taking a new order, bulk actions, courier follow-up messages, load sheets, printing labels,
+sign-up and invites, taking a new order, bulk actions, courier follow-up messages, load sheets,
 push notifications, booking with EasyPost (it buys a paid label and needs live price selection), removing a coupon
 and cancelling a single parcel. Where an order needs one of these, the app says to use the web dashboard.
 

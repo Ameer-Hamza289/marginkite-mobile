@@ -4,9 +4,9 @@ import { delay, HttpResponse } from 'msw';
 
 import { act, fireEvent, screen, waitFor } from './support/app';
 import { booked, toBook } from './support/booking';
-import { savedFiles } from './support/fileSystem';
+import { fileSystemMock, savedFiles } from './support/fileSystem';
 import { action, answerQuestions, button, open, press } from './support/orderActions';
-import { get, post, reply } from './support/server';
+import { get, order, orderList, post, reply } from './support/server';
 
 const share = jest.mocked(shareAsync);
 const label = 'Print or share label';
@@ -26,6 +26,17 @@ function labels(answer: () => Response | Promise<Response> = pdf, courier = 'pos
   return { asked, handler };
 }
 
+/** Labels that only arrive once `send` is called. */
+function slowLabels() {
+  let send = () => {};
+  const sent = new Promise<void>((resolve) => (send = resolve));
+  const answer = async () => {
+    await sent;
+    return pdf();
+  };
+  return { ...labels(answer), send: () => send() };
+}
+
 describe('the label of a parcel', () => {
   beforeEach(() => share.mockClear());
 
@@ -38,7 +49,7 @@ describe('the label of a parcel', () => {
     await waitFor(() => expect(share).toHaveBeenCalledTimes(1));
     const [address, options] = share.mock.calls[0] ?? [];
     expect(address).toMatch(/label-PX-889001\.pdf$/);
-    expect(options).toMatchObject({ mimeType: 'application/pdf' });
+    expect(options).toEqual({ mimeType: 'application/pdf', UTI: 'com.adobe.pdf' });
     expect(new TextDecoder().decode(savedFiles.get(address ?? ''))).toBe('%PDF-1.7 label');
     expect(asked).toEqual(['PX-889001']);
   });
@@ -69,8 +80,8 @@ describe('the label of a parcel', () => {
     ['the courier gave none', { ...withParcel, courier: 'leopards' }],
     ['its link is not a safe one', { ...withParcel, courier: 'leopards', labelUrl: 'http://x.pk' }],
     ['the parcel was delivered', { ...withParcel, stage: 'delivered' }],
-  ])('is not offered when %s', async (_, order) => {
-    await open('/order/1042', order);
+  ])('is not offered when %s', async (_, detail) => {
+    await open('/order/1042', detail);
     expect(await screen.findByText('Parcel')).toBeOnTheScreen();
     expect(screen.queryByRole('button', { name: label })).not.toBeOnTheScreen();
   });
@@ -99,7 +110,7 @@ describe('the label of a parcel', () => {
 
     await press(label);
 
-    expect(await screen.findByText(/a reply this app does not understand/)).toBeOnTheScreen();
+    expect(await screen.findByText(/could not be read as a PDF/)).toBeOnTheScreen();
     expect(share).not.toHaveBeenCalled();
   });
 
@@ -127,23 +138,42 @@ describe('the label of a parcel', () => {
     expect(asked).toHaveLength(1);
   });
 
-  it('does not pop up once its order was left', async () => {
-    let send = () => {};
-    const sent = new Promise<void>((resolve) => (send = resolve));
-    const { asked, handler } = labels(async () => {
-      await sent;
-      return pdf();
-    });
-    await open('/order/1042', withParcel, handler);
+  it.each([
+    ['its order was left', 'Back'],
+    ['a form was opened over its order', 'Cancel order'],
+  ])('does not pop up once %s', async (_, way) => {
+    const slow = slowLabels();
+    await open('/order/1042', withParcel, slow.handler);
     await press(label);
-    await waitFor(() => expect(asked).toHaveLength(1));
+    await waitFor(() => expect(slow.asked).toHaveLength(1));
 
-    await fireEvent.press(await button('Back'));
-    send();
+    await press(way);
+    slow.send();
     await act(() => jest.advanceTimersByTimeAsync(500));
 
     expect(share).not.toHaveBeenCalled();
     expect(savedFiles.size).toBe(0);
+  });
+
+  it('of another order can be fetched while the first is still on its way', async () => {
+    const slow = slowLabels();
+    const other = { ...withParcel, tracking: 'PX-889002' };
+    const read = get('/api/ops/orders/1041', reply(other));
+    const second = { ...order, gid: 'gid://shopify/Order/1041', name: '#1041' };
+    const list = get('/api/ops/orders', reply({ ...orderList, rows: [order, second] }));
+    await open('/orders', withParcel, slow.handler, read, list);
+    await press(/^Order #1042/);
+    await press(label);
+    await waitFor(() => expect(slow.asked).toHaveLength(1));
+    await press('Back');
+
+    await press(/^Order #1041/);
+    await press(label);
+
+    await waitFor(() => expect(slow.asked).toEqual(['PX-889001', 'PX-889002']));
+    slow.send();
+    await waitFor(() => expect(share).toHaveBeenCalledTimes(1));
+    expect(share.mock.calls[0]?.[0]).toMatch(/label-PX-889002\.pdf$/);
   });
 
   it('opens the login when the session has ended', async () => {
@@ -180,6 +210,17 @@ describe('the label of a parcel', () => {
     await press('Log out');
 
     expect(await screen.findByRole('button', { name: 'Log in' })).toBeOnTheScreen();
+    expect(savedFiles.size).toBe(0);
+  });
+
+  it('of last time is gone once the app starts again', async () => {
+    const folder = new fileSystemMock.Directory(fileSystemMock.Paths.cache, 'shared');
+    folder.create();
+    await new fileSystemMock.File(folder, 'label-PX-1.pdf').write(new Uint8Array([1]));
+
+    await open('/order/1042', withParcel);
+
+    expect(await button(label)).toBeOnTheScreen();
     expect(savedFiles.size).toBe(0);
   });
 });

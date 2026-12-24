@@ -14,6 +14,7 @@ export function useSessionState() {
   const current = useRef<string | null>(null);
 
   useEffect(() => {
+    forgetSharedFiles();
     void tokenStore.read().then((token) => {
       current.current = token;
       setState(token ? { status: 'signedIn', token } : { status: 'signedOut' });

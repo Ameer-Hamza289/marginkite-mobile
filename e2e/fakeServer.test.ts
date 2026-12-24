@@ -61,7 +61,11 @@ describe('the fake server of the device tests', () => {
     call('POST', '/api/ops/orders/1042/confirm', { on: true });
     expect(order('1042')).toMatchObject({ stage: 'to_book', confirmed: true });
     call('POST', '/api/ops/orders/1042/book', booking(4500));
-    expect(order('1042')).toMatchObject({ stage: 'in_transit', tracking: 'PX-1042' });
+    expect(order('1042')).toMatchObject({
+      stage: 'in_transit',
+      tracking: 'PX-1042',
+      courier: 'postex',
+    });
     expect(
       call('POST', '/api/ops/orders/1042/cancel', { parcels: ['PX-1042'] }).body,
     ).toMatchObject({

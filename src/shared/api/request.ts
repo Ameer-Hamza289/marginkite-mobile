@@ -93,7 +93,9 @@ export async function request<T>(path: string, { schema, ...options }: Options<T
   return parsed.data;
 }
 
-const PDF_MARK = [...'%PDF'].map((letter) => letter.charCodeAt(0));
+/** A PDF says so near its start, though not always in its first letters. */
+const isPdf = (content: Uint8Array) =>
+  String.fromCharCode(...content.subarray(0, 1024)).includes('%PDF-');
 
 /** Reads a PDF. An error page in its place is a bad reply, not something to hand to a printer. */
 export async function requestPdf(path: string, options: { token: string; timeoutMs?: number }) {
@@ -101,6 +103,7 @@ export async function requestPdf(path: string, options: { token: string; timeout
     return new Uint8Array(await response.arrayBuffer());
   });
   if ('failure' in reply) throw failureOf(reply.failure);
-  if (!PDF_MARK.every((code, index) => reply.body[index] === code)) throw apiError('bad-reply');
+  if (!isPdf(reply.body))
+    throw apiError('bad-reply', 'This could not be read as a PDF. Try again.');
   return reply.body;
 }
