@@ -1,0 +1,65 @@
+# Asking the courier about a parcel nothing happens with.
+appId: com.marginkite.app
+---
+- runFlow: shared/log-in.yaml
+- scrollUntilVisible:
+    element: 'Needs attention: 2'
+    centerElement: true
+    timeout: 180000
+- tapOn: 'Needs attention: 2'
+- scrollUntilVisible:
+    element: '.*#1038.*'
+    centerElement: true
+    timeout: 180000
+- tapOn: '.*#1038.*'
+- scrollUntilVisible:
+    element: Follow up
+    timeout: 180000
+- takeScreenshot: ${SCHEME}-not-picked-up
+- tapOn: Follow up
+- extendedWaitUntil:
+    visible: Message
+    timeout: 180000
+- takeScreenshot: ${SCHEME}-follow-up
+- scrollUntilVisible:
+    element:
+      text: Share message
+      enabled: true
+    timeout: 180000
+- tapOn: Share message
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - extendedWaitUntil:
+          visible: Copy
+          timeout: 180000
+      - takeScreenshot: ${SCHEME}-follow-up-menu
+      # Closing it without choosing anything is no follow-up, so the page must ask nothing.
+      - tapOn:
+          point: 50%,20%
+      - extendedWaitUntil:
+          notVisible: Copy
+          timeout: 180000
+      - scrollUntilVisible:
+          element: Share message
+          timeout: 180000
+      - assertNotVisible: "Did you send it\\?"
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - extendedWaitUntil:
+          notVisible: Share message
+          timeout: 180000
+      - takeScreenshot: ${SCHEME}-follow-up-menu
+      - back
+      - scrollUntilVisible:
+          element: Mark as followed up
+          timeout: 180000
+      - takeScreenshot: ${SCHEME}-was-it-sent
+      - tapOn: Mark as followed up
+      - scrollUntilVisible:
+          element: You followed up .*
+          timeout: 180000
+      - takeScreenshot: ${SCHEME}-followed-up

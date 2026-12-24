@@ -1,5 +1,6 @@
 import { loginReply, meReply, okReply } from '@/features/auth/schemas';
 import { dashboardReply, taskCountsReply } from '@/features/home/schemas';
+import { followUpReply } from '@/features/orders/detail/followup/useMarkFollowedUp';
 import { detailReply } from '@/features/orders/detail/schemas';
 import { pickupReply } from '@/features/pickup/schemas';
 import { ordersReply } from '@/features/orders/schemas';
@@ -54,6 +55,17 @@ describe('the fake server of the device tests', () => {
     expect(answer({ ...login, marked: true }).status).toBe(401);
     expect(answer(login).status).toBe(403);
     expect(answer({ method: 'GET', path: '/api/me', query }).status).toBe(401);
+  });
+
+  it('remembers that the courier was asked about a parcel', () => {
+    const { call, order } = loggedIn();
+    const ask = (tracking: string) =>
+      call('POST', '/api/ops/followups', { channel: 'copy', items: [{ tracking }] });
+
+    expect(ask('PX-0').status).toBe(400);
+    expect(followUpReply.parse(ask('PX-1038').body)).toEqual({ ok: true });
+
+    expect(order('1038').followup).toMatchObject({ due: false, sent: [{}] });
   });
 
   it('takes an order from confirmed to booked to cancelled', () => {

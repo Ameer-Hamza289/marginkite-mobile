@@ -32,6 +32,7 @@ tcs.fetchOrders = async () => [];
 // What the recorder asks for between two requests.
 const events = {
   failDelivery: postex.failDelivery,
+  forgetParcel: postex.forgetParcel,
   failToFulfill: shopify.failToFulfill,
   postexDown() {
     postexIsDown = true;

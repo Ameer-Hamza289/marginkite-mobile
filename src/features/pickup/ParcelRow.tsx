@@ -1,4 +1,4 @@
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 
 import { money } from '@/shared/format';
 import { iconSize, radius, spacing, useColors } from '@/shared/theme';
@@ -19,6 +19,7 @@ const joined = (...parts: (string | null | undefined)[]) => parts.filter(Boolean
 /** A parcel that can be ticked for the load sheet. */
 export function ParcelRow({ parcel, currency, ticked, isOnSheet, onToggle }: Props) {
   const colors = useColors();
+  const { fontScale } = useWindowDimensions();
   const { tracking, order, customer, city, status, cod } = parcel;
   const title = joined(order || tracking, customer);
   const details = joined(order ? tracking : null, city, isOnSheet ? 'On your load sheet' : status);
@@ -41,7 +42,7 @@ export function ParcelRow({ parcel, currency, ticked, isOnSheet, onToggle }: Pro
         size={iconSize.md}
         color={ticked ? colors.brand : colors.inputBorder}
       />
-      <View style={styles.words}>
+      <View style={[styles.words, { flexBasis: 140 * fontScale }]}>
         <Text strong>{title}</Text>
         <Text size="label" color="textMuted">
           {details}
@@ -65,7 +66,7 @@ const styles = StyleSheet.create({
     borderRadius: radius.md,
     borderWidth: 1,
   },
-  words: { flexGrow: 1, flexShrink: 1, flexBasis: 140 },
+  words: { flexGrow: 1, flexShrink: 1 },
   money: { fontVariant: ['tabular-nums'] },
   pressed: { opacity: 0.6 },
 });

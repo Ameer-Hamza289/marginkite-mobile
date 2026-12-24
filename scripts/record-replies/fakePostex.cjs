@@ -15,7 +15,7 @@ function setStatus(parcel, status) {
 
 function book({ orderRefNumber, invoicePayment, cityName }) {
   const parcel = {
-    trackingNumber: `PX-${parcels.length + 1}`,
+    trackingNumber: `PX-10000${parcels.length + 1}`,
     orderRefNumber,
     invoicePayment,
     cityName,
@@ -49,6 +49,15 @@ const answers = {
 module.exports.answer = function answerPostex(path, body) {
   const [name, id] = path.split(/\/v\d\//)[1].split('/');
   return { statusCode: '200', statusMessage: 'OK', dist: answers[name](body, id) };
+};
+
+/** The last parcel has been lying at a hub for days. */
+module.exports.forgetParcel = function forgetParcel() {
+  const parcel = parcels.at(-1);
+  setStatus(parcel, 'Arrived at Lahore');
+  for (const event of parcel.transactionStatusHistory) {
+    event.updatedAt = new Date(Date.parse(event.updatedAt) - 60 * 3600_000).toISOString();
+  }
 };
 
 module.exports.failDelivery = function failDelivery() {

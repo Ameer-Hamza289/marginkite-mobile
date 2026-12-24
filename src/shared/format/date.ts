@@ -34,9 +34,8 @@ export function timeIn(timezone: string, instant: Date): string {
   }).format(instant);
 }
 
-/** When something happened: the time alone for today, with the date for any other day. */
-export function momentIn(timezone: string, instant: Date, now: Date): string {
-  if (dayIn(timezone, instant) === dayIn(timezone, now)) return timeIn(timezone, instant);
+/** The date and the time of day in the store's time zone. */
+function dateTimeIn(timezone: string, instant: Date): string {
   return formatter({
     timeZone: timezone,
     month: 'short',
@@ -44,6 +43,12 @@ export function momentIn(timezone: string, instant: Date, now: Date): string {
     hour: 'numeric',
     minute: '2-digit',
   }).format(instant);
+}
+
+/** When something happened: the time alone for today, with the date for any other day. */
+export function momentIn(timezone: string, instant: Date, now: Date): string {
+  if (dayIn(timezone, instant) === dayIn(timezone, now)) return timeIn(timezone, instant);
+  return dateTimeIn(timezone, instant);
 }
 
 /** Whether this phone can tell the time in a zone. The server may know zones an older phone does not. */
@@ -58,11 +63,12 @@ export function isKnownTimezone(timezone: string): boolean {
 
 /**
  * A time as a courier or the server wrote it. One with a zone is shown on the store's clock; one without
- * is already the courier's local time, and anything unreadable is shown as it came.
+ * is already the courier's local time, and anything unreadable is shown as it came. Without `now` the date
+ * is always there, for words that are read on another day.
  */
-export function whenText(timezone: string, written: string, now: Date): string {
+export function whenText(timezone: string, written: string, now?: Date): string {
   const zoned = /(Z|[+-]\d{2}:?\d{2})$/.test(written);
   const instant = new Date(written);
   if (!zoned || Number.isNaN(instant.getTime())) return written;
-  return momentIn(timezone, instant, now);
+  return now ? momentIn(timezone, instant, now) : dateTimeIn(timezone, instant);
 }

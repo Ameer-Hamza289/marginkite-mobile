@@ -81,6 +81,19 @@ const attempt = z.object({
   advice: z.object({ at: z.string() }).nullish(),
 });
 
+const followup = z.object({
+  /** What it is stuck on, such as `hub` or `pickup`; `title` says it in words. */
+  kind: z.string(),
+  title: z.string(),
+  since: z.string(),
+  idleHours: z.number(),
+  latest: z.string(),
+  /** When the courier was asked about it before. */
+  sent: z.array(z.object({ at: z.string() })),
+  /** Nobody asked in the last 24 hours. */
+  due: z.boolean(),
+});
+
 /** The last try to book a courier, when its answer left open whether there is a parcel. */
 const unclearBooking = z.object({
   /** When it was tried. It names this try when the person books again. */
@@ -110,6 +123,8 @@ export const detailReply = z.object({
   toCancel: z.array(z.object({ tracking: text, courier: text })).nullish(),
   /** The last time the rider came back with the parcel. */
   attempt: attempt.nullish(),
+  /** Set while the courier has done nothing with the parcel for too long. */
+  followup: followup.nullish(),
   /** Set while a booked parcel collects something other than what is unpaid. */
   codFix: codFix.nullish(),
   /** A coupon for paying in advance, while nobody has paid anything. */
@@ -120,7 +135,7 @@ export const detailReply = z.object({
   courierName: text,
   /** Where some couriers put the label. Others hand it out as a file. */
   labelUrl: text,
-  px: z.object({ status: text, group: text, amount }).nullish(),
+  px: z.object({ status: text, group: text, amount, city: text }).nullish(),
   risk: z
     .object({ level: z.string(), reasons: z.array(z.object({ text: z.string(), points: amount })) })
     .nullish(),
