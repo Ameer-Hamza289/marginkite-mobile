@@ -6,6 +6,7 @@ import * as actions from '@/features/orders/detail/actions/api';
 import { citiesReply } from '@/features/orders/detail/booking/schemas';
 import { detailReply } from '@/features/orders/detail/schemas';
 import { ordersReply, shopifyReply } from '@/features/orders/schemas';
+import { pickupReply } from '@/features/pickup/schemas';
 
 import recorded from './serverReplies.json';
 
@@ -25,6 +26,7 @@ const readers: Record<string, Reader> = {
   'order counts': { reads: /\borders\b/, schema: taskCountsReply },
   order: { reads: /\border\b/, schema: detailReply },
   service: { reads: /^service$/, schema: actions.serviceReply },
+  pickup: { reads: /^pickup$/, schema: pickupReply },
   cities: { reads: /^cities$/, schema: citiesReply },
   confirm: { reads: /^(confirm|unconfirm|address ok|cancel parcel)$/, schema: actions.done },
   address: { reads: /^address$/, schema: actions.addressReply },

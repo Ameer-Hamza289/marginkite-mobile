@@ -1,4 +1,4 @@
-import { labelPdf } from './label.ts';
+import { printedPage } from './printedPage.ts';
 import {
   booked,
   cancelled,
@@ -30,6 +30,23 @@ const storeId = 's1';
 const live = { status: 'live' };
 const cities = ['Karachi', 'Lahore', 'Lala Musa', 'Multan', 'Rawalpindi'];
 
+/** The parcels PostEx has not collected yet. */
+const waitingForRider = (orders: FakeOrder[]) =>
+  orders.flatMap(({ order, tracking, px }) =>
+    px?.group === 'unbooked'
+      ? [
+          {
+            tracking,
+            order: order.name,
+            customer: order.address.name,
+            city: order.address.city,
+            cod: px.amount,
+            status: 'Unbooked',
+          },
+        ]
+      : [],
+  );
+
 const me = {
   user: { id: 'u1', email: 'sana@example.com', name: 'Sana Iqbal' },
   stores: [
@@ -43,6 +60,7 @@ const me = {
     currency: 'PKR',
     timezone: 'Asia/Karachi',
   },
+  couriers: [{ id: 'postex', name: 'PostEx', connected: true, caps: { loadSheet: true } }],
 };
 
 function rowOf({ id, order, stage, flags, tracking, followup, px }: FakeOrder) {
@@ -207,7 +225,9 @@ export function createFakeServer() {
     if (path === '/api/ops/orders') return ok(listOf(orders));
     if (path === '/api/ops/service')
       return ok({ autoBook: false, settings: { notifyCustomer: false } });
-    if (path === '/api/couriers/postex/label') return ok(labelPdf(query.get('tracking') ?? ''));
+    if (path === '/api/ops/pickup') return ok(waitingForRider(orders));
+    if (path === '/api/couriers/postex/label')
+      return ok(printedPage(`Label ${query.get('tracking')}`));
     if (path === '/api/couriers/postex/cities')
       return ok(cities.filter((city) => city.toLowerCase().includes(search)));
     const order = orders.find(({ id }) => path === `/api/ops/orders/${id}`);
@@ -222,6 +242,8 @@ export function createFakeServer() {
     if (path === '/auth/logout') return ok({ ok: true });
     const [, id, name] = path.match(/^\/api\/ops\/orders\/(\d+)\/([a-z-]+)$/) ?? [];
     if (method === 'POST' && id && name) return change(id, name, body);
+    if (method === 'POST' && path === '/api/couriers/postex/load-sheet')
+      return ok(printedPage('Load sheet'));
     return method === 'GET' ? read(path, query) : refused(404, `The fake server has no ${path}.`);
   };
 }

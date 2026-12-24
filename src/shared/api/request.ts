@@ -98,7 +98,10 @@ const isPdf = (content: Uint8Array) =>
   String.fromCharCode(...content.subarray(0, 1024)).includes('%PDF-');
 
 /** Reads a PDF. An error page in its place is a bad reply, not something to hand to a printer. */
-export async function requestPdf(path: string, options: { token: string; timeoutMs?: number }) {
+export async function requestPdf(
+  path: string,
+  options: { token: string; body?: unknown; timeoutMs?: number },
+) {
   const reply = await exchange(path, options, async (response) => {
     return new Uint8Array(await response.arrayBuffer());
   });

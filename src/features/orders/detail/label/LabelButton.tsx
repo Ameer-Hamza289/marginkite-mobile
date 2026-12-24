@@ -13,7 +13,7 @@ function messageOf(error: Error | null) {
 
 /** Prints or shares the label of a booked parcel, with what the phone has for that. */
 export function LabelButton({ order }: { order: OrderDetail }) {
-  const { fetchLabel, isPending, error } = useFileLabel();
+  const { run, isPending, error } = useFileLabel();
   const label = labelOf(order);
   if (!label) return null;
 
@@ -24,7 +24,7 @@ export function LabelButton({ order }: { order: OrderDetail }) {
         icon="print-outline"
         variant="secondary"
         loading={isPending}
-        onPress={() => ('url' in label ? openLink(label.url) : fetchLabel(label))}
+        onPress={() => ('url' in label ? openLink(label.url) : run(label))}
       />
       <ErrorText message={messageOf(error)} />
     </>

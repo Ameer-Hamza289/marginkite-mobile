@@ -1,6 +1,6 @@
-/** A one-page PDF with the tracking number on it, small enough to read here. */
-export function labelPdf(tracking: string): Uint8Array {
-  const text = `BT /F1 24 Tf 40 100 Td (Label ${tracking.replace(/[^\w-]/g, '')}) Tj ET`;
+/** A one-page PDF with a few plain words on it, small enough to read here. */
+export function printedPage(words: string): Uint8Array {
+  const text = `BT /F1 24 Tf 40 100 Td (${words.replace(/[^\w -]/g, '')}) Tj ET`;
   const objects = [
     '<< /Type /Catalog /Pages 2 0 R >>',
     '<< /Type /Pages /Kids [3 0 R] /Count 1 >>',

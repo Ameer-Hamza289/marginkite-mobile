@@ -1,6 +1,7 @@
 import { loginReply, meReply, okReply } from '@/features/auth/schemas';
 import { dashboardReply, taskCountsReply } from '@/features/home/schemas';
 import { detailReply } from '@/features/orders/detail/schemas';
+import { pickupReply } from '@/features/pickup/schemas';
 import { ordersReply } from '@/features/orders/schemas';
 
 import { type Call, createFakeServer } from './fakeServer';
@@ -78,6 +79,19 @@ describe('the fake server of the device tests', () => {
     const { body } = loggedIn().call('GET', '/api/couriers/postex/label');
 
     expect(new TextDecoder().decode(body as Uint8Array)).toMatch(/^%PDF-1\.4[\s\S]*%%EOF\n$/);
+  });
+
+  it('lists the parcels the rider still has to collect, as the app reads them', () => {
+    const { call } = loggedIn();
+    const waiting = () => pickupReply.parse(call('GET', '/api/ops/pickup').body);
+    const before = waiting().length;
+    expect(before).toBeGreaterThan(0);
+
+    call('POST', '/api/ops/orders/1042/confirm', { on: true });
+    call('POST', '/api/ops/orders/1042/book', booking(4500));
+
+    expect(waiting()).toHaveLength(before + 1);
+    expect(waiting()).toContainEqual(expect.objectContaining({ order: '#1042', cod: 4500 }));
   });
 
   it('loses the first booking of one order, and books over it only for someone who saw that', () => {

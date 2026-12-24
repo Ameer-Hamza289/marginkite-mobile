@@ -31,6 +31,7 @@ function Navigator() {
     <Stack screenOptions={{ headerShown: false }}>
       <Stack.Protected guard={signedIn}>
         <Stack.Screen name="(tabs)" />
+        <Stack.Screen name="load-sheet" />
         <Stack.Screen name="order/[id]/index" />
         <Stack.Screen name="order/[id]/tracking" />
         <Stack.Screen name="order/[id]/advance" />
