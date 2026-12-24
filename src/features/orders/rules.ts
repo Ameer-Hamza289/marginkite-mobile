@@ -67,3 +67,11 @@ export function matches(order: Searched, term: string): boolean {
   const text = [name, customer, city, items, tracking, px?.status].join(' ').toLowerCase();
   return text.includes(wanted) || phoneMatches(phone ?? '', wanted);
 }
+
+const riskWarnings: Record<string, string> = { high: 'High return risk', medium: 'Return risk' };
+
+/** What to look at before doing something with the order. */
+export const warningsOf = ({ flags, risk }: Pick<OrderRow, 'flags' | 'risk'>): string[] =>
+  [...flags.map(({ text }) => text), riskWarnings[risk?.level ?? '']].filter(
+    (text) => text !== undefined,
+  );

@@ -73,6 +73,7 @@ function rowOf({ id, order, stage, flags, tracking, followup, px }: FakeOrder) {
     city: order.address.city,
     phone: order.address.phone,
     total: order.total,
+    outstanding: order.outstanding,
     payment: 'COD',
     items: order.lines.map(({ qty, title }) => `${qty}× ${title}`).join(', '),
     stage,
@@ -134,11 +135,14 @@ const actions: Record<string, Action> = {
     becomes: on ? confirmed(order) : { ...order, confirmed: false, stage: 'to_confirm' },
   }),
   book: (order, { courier, cityName, invoicePayment, afterUnclear }) => {
+    // Several orders at once are booked as they are saved.
+    const isAsSaved = courier === undefined && !order.unclearBooking;
     const isRight =
-      afterUnclear === order.unclearBooking?.at &&
-      courier === 'postex' &&
-      cities.includes(String(cityName)) &&
-      invoicePayment === order.order.outstanding;
+      isAsSaved ||
+      (afterUnclear === order.unclearBooking?.at &&
+        courier === 'postex' &&
+        cities.includes(String(cityName)) &&
+        invoicePayment === order.order.outstanding);
     if (!isRight) return { answer: refused(400, 'The app sent a wrong booking.') };
     if (order.losesBooking && !order.unclearBooking) {
       const reason = 'PostEx did not answer';

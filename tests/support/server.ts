@@ -51,6 +51,7 @@ export const order = {
   city: 'Lahore',
   phone: '+923001234567',
   total: 4500,
+  outstanding: 4500,
   payment: 'COD',
   items: '1× Pearl Watch',
   stage: 'to_confirm',

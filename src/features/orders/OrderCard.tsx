@@ -5,7 +5,7 @@ import { momentIn, money } from '@/shared/format';
 import { iconSize, spacing, useColors } from '@/shared/theme';
 import { Card, Icon, Pill, ProductPicture, Text } from '@/shared/ui';
 
-import { stageName, stageTone } from './rules';
+import { stageName, stageTone, warningsOf } from './rules';
 import type { OrderRow } from './schemas';
 
 type Props = {
@@ -14,8 +14,6 @@ type Props = {
   timezone: string;
   onOpen: (gid: string) => void;
 };
-
-const riskWarnings: Record<string, string> = { high: 'High return risk', medium: 'Return risk' };
 
 function Warning({ children }: { children: string }) {
   const colors = useColors();
@@ -60,10 +58,7 @@ function Heading({ order, total }: { order: OrderRow; total: string }) {
 function OrderSummary({ order, currency, timezone, onOpen }: Props) {
   const total = money(order.total, currency);
   const placed = momentIn(timezone, new Date(order.createdAt), new Date());
-  const warnings = [
-    ...order.flags.map((flag) => flag.text),
-    riskWarnings[order.risk?.level ?? ''],
-  ].filter((text): text is string => Boolean(text));
+  const warnings = warningsOf(order);
   const stage = stageName(order.stage);
   const who = [order.customer, order.city].filter(Boolean).join(', ');
   const facts = [who, total, order.payment, order.items, stage, placed, ...warnings];

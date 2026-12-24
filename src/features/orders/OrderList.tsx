@@ -5,6 +5,7 @@ import { FlatList, RefreshControl, StyleSheet, View } from 'react-native';
 import { spacing, useColors } from '@/shared/theme';
 import { TextField } from '@/shared/ui';
 
+import { ChooseSeveral } from './bulk/ChooseSeveral';
 import { NoOrders } from './NoOrders';
 import { OrderCard } from './OrderCard';
 import { inStage, isStage, matches, type Stage } from './rules';
@@ -12,6 +13,7 @@ import type { OrderRow } from './schemas';
 import { StageTabs } from './StageTabs';
 
 type Props = {
+  storeId: string;
   rows: OrderRow[];
   currency: string;
   timezone: string;
@@ -43,7 +45,7 @@ function useOrderRow(currency: string, timezone: string) {
   );
 }
 
-export function OrderList({ rows, currency, timezone, refreshing, onRefresh }: Props) {
+export function OrderList({ storeId, rows, currency, timezone, refreshing, onRefresh }: Props) {
   const colors = useColors();
   const router = useRouter();
   const params = useLocalSearchParams<{ stage?: string; task?: string }>();
@@ -79,6 +81,9 @@ export function OrderList({ rows, currency, timezone, refreshing, onRefresh }: P
         renderItem={renderOrder}
         contentContainerStyle={styles.list}
         keyboardShouldPersistTaps="handled"
+        ListHeaderComponent={
+          <ChooseSeveral storeId={storeId} stage={stage} search={searched} count={shown.length} />
+        }
         ListEmptyComponent={
           <NoOrders term={term} onSearchAll={stage === 'all' ? undefined : () => select('all')} />
         }

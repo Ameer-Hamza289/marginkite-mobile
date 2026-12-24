@@ -1,0 +1,41 @@
+# Confirming the orders that wait for it in one go.
+appId: com.marginkite.app
+---
+- runFlow: shared/log-in.yaml
+- scrollUntilVisible:
+    element: 'To confirm: 2'
+    centerElement: true
+    timeout: 180000
+- tapOn: 'To confirm: 2'
+- extendedWaitUntil:
+    visible: Choose several
+    timeout: 180000
+- takeScreenshot: ${SCHEME}-orders-choose-several
+- tapOn: Choose several
+- extendedWaitUntil:
+    visible: Tick all
+    timeout: 180000
+- tapOn: Tick all
+- extendedWaitUntil:
+    visible:
+      text: Confirm 2
+      enabled: true
+    timeout: 180000
+- takeScreenshot: ${SCHEME}-several-orders
+- tapOn: Confirm 2
+- extendedWaitUntil:
+    visible: "Confirm 2 orders\\?"
+    timeout: 180000
+- takeScreenshot: ${SCHEME}-several-orders-question
+- tapOn:
+    id: question-yes
+    # A press right after the question opens is ignored on purpose.
+    retryTapIfNoChange: true
+- extendedWaitUntil:
+    visible: 2 of 2 orders done
+    timeout: 180000
+- takeScreenshot: ${SCHEME}-several-orders-done
+- tapOn: Close
+- extendedWaitUntil:
+    visible: No orders here
+    timeout: 180000

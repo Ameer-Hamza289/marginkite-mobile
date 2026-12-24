@@ -8,6 +8,7 @@ const row = z.object({
   city: z.string().nullish(),
   phone: z.string().nullish(),
   total: z.number(),
+  outstanding: z.number(),
   payment: z.string(),
   items: z.string(),
   image: z.string().nullish(),

@@ -68,6 +68,14 @@ describe('the fake server of the device tests', () => {
     expect(order('1038').followup).toMatchObject({ due: false, sent: [{}] });
   });
 
+  it('books an order as it is saved, for several at once', () => {
+    const { call, order } = loggedIn();
+
+    expect(call('POST', '/api/ops/orders/1039/book', {}).status).toBe(200);
+
+    expect(order('1039').tracking).toBe('PX-1039');
+  });
+
   it('takes an order from confirmed to booked to cancelled', () => {
     const { call, order } = loggedIn();
 
