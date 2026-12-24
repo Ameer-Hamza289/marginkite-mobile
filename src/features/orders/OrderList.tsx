@@ -67,6 +67,7 @@ export function OrderList({ storeId, rows, currency, timezone, refreshing, onRef
           placeholder="Search number, name or phone"
           value={term}
           onChangeText={setTerm}
+          onClear={() => setTerm('')}
           autoCorrect={false}
           returnKeyType="search"
         />

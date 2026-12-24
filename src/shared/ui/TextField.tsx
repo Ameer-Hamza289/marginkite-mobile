@@ -1,5 +1,5 @@
 import { type ComponentProps, type ReactNode, useState } from 'react';
-import { StyleSheet, TextInput, View } from 'react-native';
+import { Pressable, StyleSheet, TextInput, View } from 'react-native';
 
 import {
   controlHeight,
@@ -8,6 +8,7 @@ import {
   iconSize,
   radius,
   spacing,
+  touchTarget,
   useColors,
 } from '@/shared/theme';
 
@@ -26,6 +27,8 @@ type Props = Omit<
   icon?: IconName;
   /** Something to press inside the field. */
   after?: ReactNode;
+  /** Shows a way to empty the field once something is typed, in place of `after`. */
+  onClear?: () => void;
 };
 
 /** The box around the input shows which field is being typed in, and which has a problem. */
@@ -37,9 +40,26 @@ function useBorder(error: string | undefined) {
   return { ...focus, color: focused ? colors.brand : colors.inputBorder };
 }
 
-export function TextField({ label, error, hidesLabel, icon, after, ...input }: Props) {
+function ClearButton({ label, onPress }: { label: string; onPress: () => void }) {
+  const colors = useColors();
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={`Clear ${label.toLowerCase()}`}
+      hitSlop={spacing.sm}
+      onPress={onPress}
+      style={styles.clear}
+    >
+      <Icon name="close-circle" size={iconSize.sm} color={colors.textMuted} />
+    </Pressable>
+  );
+}
+
+export function TextField({ label, error, hidesLabel, icon, after, onClear, ...input }: Props) {
   const colors = useColors();
   const { color: borderColor, ...focus } = useBorder(error);
+  const clear = onClear && input.value ? <ClearButton label={label} onPress={onClear} /> : null;
+  const end = clear ?? after;
 
   return (
     <View style={styles.field}>
@@ -76,7 +96,7 @@ export function TextField({ label, error, hidesLabel, icon, after, ...input }: P
             <Icon name={icon} size={iconSize.sm} color={colors.textMuted} />
           </View>
         ) : null}
-        {after ? <View style={styles.after}>{after}</View> : null}
+        {end ? <View style={styles.after}>{end}</View> : null}
       </View>
       <ErrorText message={error} />
     </View>
@@ -103,6 +123,12 @@ const styles = StyleSheet.create({
   icon: { position: 'absolute', left: spacing.lg, pointerEvents: 'none' },
   besideIcon: { paddingLeft: spacing.lg + iconSize.sm + spacing.sm },
   after: { paddingRight: spacing.lg },
+  clear: {
+    minWidth: touchTarget,
+    minHeight: touchTarget,
+    alignItems: 'flex-end',
+    justifyContent: 'center',
+  },
   // The iPhone starts these at the top edge instead of centring them.
   multiline: { paddingVertical: spacing.md },
 });
