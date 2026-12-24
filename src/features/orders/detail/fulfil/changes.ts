@@ -3,7 +3,7 @@ import { done } from '../actions/outcome';
 import { fulfilmentWarning } from '../actions/warnings';
 import type { Facts } from '../actions/whatChanged';
 import { aboutTheLastTry, bookingFacts } from '../booking/changes';
-import { parcelFacts } from '../cancel/parcels';
+import { parcelFacts, parcelsToCancel } from '../cancel/parcels';
 import type { OrderDetail } from '../schemas';
 import { isNotShipped } from './trackingNumber';
 
@@ -34,6 +34,15 @@ function aboutNotShipped(detail: OrderDetail) {
   ];
 }
 
+/** Choosing one parcel leaves the others with their couriers. */
+function aboutOtherParcels(detail: OrderDetail, chosen: string) {
+  const others = parcelsToCancel(detail)
+    .map(({ tracking }) => tracking)
+    .filter((tracking) => tracking !== chosen);
+  if (!others.length) return null;
+  return `Not cancelled by this: ${others.join(', ')}. You may be charged for it, and the customer may get both.`;
+}
+
 /** Marks the order fulfilled with a number the person typed or chose. */
 export const fulfilWith = (detail: OrderDetail, tracking: string): Change => ({
   ...markFulfilled({ ...detail, tracking }),
@@ -41,6 +50,7 @@ export const fulfilWith = (detail: OrderDetail, tracking: string): Change => ({
     title: `Mark ${detail.order.name} fulfilled?`,
     text: [
       `Shopify gets the tracking number ${tracking}. Check it, as the customer will follow it.`,
+      aboutOtherParcels(detail, tracking),
       ...aboutNotShipped(detail),
     ]
       .filter(Boolean)

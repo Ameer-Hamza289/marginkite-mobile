@@ -27,15 +27,22 @@ function FinishBooked({ context }: Props) {
   const { order, id } = context;
   const openForm = useTrackingNumberForm(id);
 
-  if (extraParcels(order).length) {
-    const parcels = `This order has ${countParcels(order)} parcels.`;
-    return <Line tone="warning">{`${parcels} Cancel the extra one first, at the top.`}</Line>;
+  if (hasToChoose(order)) {
+    const cancelFirst = extraParcels(order).length
+      ? ' Cancel the extra one first, if you can.'
+      : '';
+    const parcels = `This order has ${countParcels(order)} parcels.${cancelFirst}`;
+    return (
+      <>
+        <Line tone="warning">{parcels}</Line>
+        <Button label="Choose the parcel" variant="secondary" onPress={openForm} />
+      </>
+    );
   }
-  const choose = hasToChoose(order);
   return (
     <>
       <Line tone="warning">Shopify does not show this order as fulfilled yet.</Line>
-      {order.tracking && !choose ? (
+      {order.tracking ? (
         <ChangeButton
           label="Mark fulfilled"
           variant="primary"
@@ -43,7 +50,7 @@ function FinishBooked({ context }: Props) {
           change={markFulfilled(order)}
         />
       ) : (
-        <Button label={choose ? 'Choose the parcel' : 'Add tracking number'} onPress={openForm} />
+        <Button label="Add tracking number" onPress={openForm} />
       )}
     </>
   );

@@ -498,7 +498,7 @@ describe('booked, but not fulfilled in Shopify', () => {
     expect(screen.queryByText(/Use "Mark fulfilled"/)).not.toBeOnTheScreen();
   });
 
-  it('waits until the extra parcel is cancelled', async () => {
+  it('asks to cancel an extra parcel first', async () => {
     const pxAll = [
       { tracking: 'PX-1', group: 'unbooked' },
       { tracking: 'PX-2', group: 'transit' },

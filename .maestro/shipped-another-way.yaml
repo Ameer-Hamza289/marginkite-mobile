@@ -11,7 +11,10 @@ appId: com.marginkite.app
 - extendedWaitUntil:
     visible: To confirm · placed.*
     timeout: 180000
-# Not centred: that can push the button under the page's header, where a tap does not reach it.
+# The end of the page first, so the button is clear of the bar at the bottom.
+- scrollUntilVisible:
+    element: Cancel order
+    timeout: 180000
 - scrollUntilVisible:
     element: Shipped another way
     timeout: 180000

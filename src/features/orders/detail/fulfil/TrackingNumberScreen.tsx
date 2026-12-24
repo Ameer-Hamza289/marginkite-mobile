@@ -4,7 +4,6 @@ import { Button, ChoiceList, ErrorText, TextField } from '@/shared/ui';
 
 import { ChangeForm } from '../actions/ChangeForm';
 import { useSubmit } from '../actions/useSubmit';
-import { OrderScroll } from '../OrderScroll';
 import { type OrderContext, OrderView } from '../OrderView';
 import { Line, Section } from '../Section';
 import { fulfilWith, trackingNumberFacts } from './changes';
@@ -36,7 +35,8 @@ function NumberField({ value, onChange, problem }: FieldProps) {
         testID="tracking-number"
       />
       <Line tone="muted">
-        It is on the label. The customer’s link opens the tracking page set on the web dashboard.
+        It is on the label. The customer’s link opens PostEx, unless you set another tracking page
+        on the web dashboard.
       </Line>
     </>
   );
@@ -76,22 +76,18 @@ function TrackingNumberForm(context: OrderContext) {
   );
 }
 
-function TrackingNumber(context: OrderContext) {
-  // Decided once: a courier that does not answer the next read must not wipe what was typed.
-  const [isPossible] = useState(() => takesTrackingNumber(context.order));
-
-  if (isPossible) {
-    return <ChangeForm context={context} form={TrackingNumberForm} restsOn={trackingNumberFacts} />;
-  }
-  return (
-    <OrderScroll context={context}>
-      <Line>This order takes no tracking number now.</Line>
-    </OrderScroll>
-  );
+/** Asked of the order the form was filled from, so a courier that does not answer wipes nothing. */
+function FormIfPossible(context: OrderContext) {
+  if (takesTrackingNumber(context.order)) return <TrackingNumberForm {...context} />;
+  return <Line>This order takes no tracking number now.</Line>;
 }
 
 export function TrackingNumberScreen() {
   return (
-    <OrderView title="Tracking number">{(context) => <TrackingNumber {...context} />}</OrderView>
+    <OrderView title="Tracking number">
+      {(context) => (
+        <ChangeForm context={context} form={FormIfPossible} restsOn={trackingNumberFacts} />
+      )}
+    </OrderView>
   );
 }

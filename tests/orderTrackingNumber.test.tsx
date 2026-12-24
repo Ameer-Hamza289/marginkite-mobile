@@ -85,6 +85,21 @@ describe('an order shipped without MarginKite', () => {
     expect(fulfil.sent).toEqual([]);
   });
 
+  it('takes no number any more after starting again with an order booked meanwhile', async () => {
+    answerQuestions(true);
+    const fulfil = action('fulfill', reply);
+    await open(form, toBook, fulfil.handler);
+    await typeNumber('LE-775');
+    store.order = notFulfilled;
+    await press('Mark fulfilled');
+
+    await press('Start again with the latest');
+
+    expect(await screen.findByText('This order takes no tracking number now.')).toBeOnTheScreen();
+    expect(screen.queryByRole('button', { name: 'Mark fulfilled' })).not.toBeOnTheScreen();
+    expect(fulfil.sent).toEqual([]);
+  });
+
   it('keeps the number when Shopify refuses', async () => {
     answerQuestions(true);
     const refusal = { error: '#1042 has nothing left to fulfil in Shopify' };
@@ -111,6 +126,10 @@ describe('an order shipped without MarginKite', () => {
 
   it.each([
     ['is on its way', booked],
+    [
+      'had a parcel that was cancelled',
+      { ...toBook, pxAll: [{ tracking: 'PX-1', group: 'cancelled' }] },
+    ],
     ['was booked before and is still fulfilled in Shopify', { ...toBook, fulfilled: true }],
   ])('is not offered when the order %s', async (_, order) => {
     await open('/order/1042', order);
@@ -162,12 +181,20 @@ describe('booked, but Shopify has no tracking number', () => {
     expect(fulfil.sent).toEqual([{ tracking: 'PX-1' }]);
   });
 
-  it('has no form while an extra parcel can still be cancelled', async () => {
+  it('lets you go on when the courier does not cancel the extra parcel', async () => {
+    const asked = answerQuestions(true);
     const pxAll = [
-      { tracking: 'PX-1', group: 'unbooked' },
-      { tracking: 'PX-2', group: 'transit' },
+      { tracking: 'PX-1', status: 'In transit', group: 'transit' },
+      { tracking: 'PX-2', status: 'In transit', group: 'transit' },
     ];
-    await open(form, { ...notFulfilled, pxAll });
-    expect(await screen.findByText('This order takes no tracking number now.')).toBeOnTheScreen();
+    const fulfil = action('fulfill', { ...reply, tracking: 'PX-2' }, 200, booked);
+    await open('/order/1042', { ...notFulfilled, pxAll }, fulfil.handler);
+    await press('Choose the parcel');
+    await press('PX-2 · In transit');
+
+    await press('Mark fulfilled');
+
+    expect(await screen.findByText(/marked fulfilled in Shopify with PX-2/)).toBeVisible();
+    expect(asked[0]).toMatch(/Not cancelled by this: PX-1\./);
   });
 });
