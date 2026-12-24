@@ -60,8 +60,10 @@ appId: com.marginkite.app
     when:
       platform: iOS
     commands:
-      - tapOn:
-          id: expense-date
+      - scrollUntilVisible:
+          element: Done
+          timeout: 180000
+      - tapOn: Done
 - scrollUntilVisible:
     element:
       id: expense-save
@@ -69,6 +71,11 @@ appId: com.marginkite.app
 - tapOn:
     id: expense-save
 - extendedWaitUntil:
-    visible: 'Spent: Rs 26,500'
+    visible:
+      id: screen-title-expenses
+    timeout: 180000
+- scrollUntilVisible:
+    element: 'Spent: Rs 26,500'
+    direction: UP
     timeout: 180000
 - takeScreenshot: ${SCHEME}-expenses-added

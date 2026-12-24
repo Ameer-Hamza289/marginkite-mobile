@@ -1,10 +1,11 @@
 import { DateTimePicker } from '@expo/ui/community/datetime-picker';
-import { useState } from 'react';
+import { type ReactNode, useState } from 'react';
 import { Keyboard, Platform, Pressable, StyleSheet, View } from 'react-native';
 
 import { fullDay } from '@/shared/format';
 import { controlHeight, iconSize, radius, spacing, useColors } from '@/shared/theme';
 
+import { Button } from './Button';
 import { ErrorText } from './ErrorText';
 import { Icon } from './Icon';
 import { Text } from './Text';
@@ -19,6 +20,8 @@ type Props = {
   first?: string;
   last?: string;
   error?: string;
+  /** For a day that may stay empty: what the button that empties it again says. */
+  clearLabel?: string;
   testID?: string;
 };
 
@@ -32,74 +35,110 @@ function toMoment(day: string): Date {
 const toDay = (moment: Date) =>
   [moment.getFullYear(), twoDigits(moment.getMonth() + 1), twoDigits(moment.getDate())].join('-');
 
-type PickerProps = Pick<Props, 'value' | 'first' | 'last'> & {
-  onPick: (day: string) => void;
+const isInline = Platform.OS === 'ios';
+
+type PickerProps = Pick<Props, 'first' | 'last' | 'onChange'> & {
+  day: string;
   onClose: () => void;
 };
 
-function Picker({ value, first, last, onPick, onClose }: PickerProps) {
+function Picker({ day, first, last, onChange, onClose }: PickerProps) {
   const { brand } = useColors();
+  const pick = (moment: Date) => {
+    // The iPhone's calendar also reports each month it is turned to, so there it stays until "Done".
+    if (!isInline) onClose();
+    onChange(toDay(moment));
+  };
   return (
-    <DateTimePicker
-      value={toMoment(value || last || first || toDay(new Date()))}
-      mode="date"
-      display={Platform.OS === 'ios' ? 'inline' : 'default'}
-      minimumDate={first ? toMoment(first) : undefined}
-      maximumDate={last ? toMoment(last) : undefined}
-      accentColor={brand}
-      onValueChange={(_event, moment) => onPick(toDay(moment))}
-      onDismiss={onClose}
-    />
+    <>
+      <DateTimePicker
+        value={toMoment(day)}
+        mode="date"
+        display={isInline ? 'inline' : 'default'}
+        minimumDate={first ? toMoment(first) : undefined}
+        maximumDate={last ? toMoment(last) : undefined}
+        accentColor={brand}
+        onValueChange={(_event, moment) => pick(moment)}
+        onDismiss={onClose}
+      />
+      {isInline ? <Button label="Done" variant="secondary" onPress={onClose} /> : null}
+    </>
+  );
+}
+
+type BoxProps = {
+  label: string;
+  isOpen: boolean;
+  hasError: boolean;
+  onPress: () => void;
+  testID?: string;
+  children: ReactNode;
+};
+
+/** Looks like a text field, and opens the calendar. */
+function Box({ label, isOpen, hasError, onPress, testID, children }: BoxProps) {
+  const colors = useColors();
+  return (
+    <Pressable
+      testID={testID}
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      accessibilityState={{ expanded: isOpen }}
+      onPress={onPress}
+      style={[
+        styles.box,
+        {
+          backgroundColor: colors.surface,
+          borderColor: hasError ? colors.danger : colors.inputBorder,
+        },
+      ]}
+    >
+      {children}
+      <Icon name="calendar-outline" size={iconSize.sm} color={colors.textMuted} />
+    </Pressable>
   );
 }
 
 /** Picks a calendar day with the phone's own picker: a dialog on Android, below the field on an iPhone. */
 export function DateField({ label, value, onChange, placeholder = 'Pick a day', ...rest }: Props) {
-  const { first, last, error, testID } = rest;
-  const colors = useColors();
+  const { first, last, error, clearLabel, testID } = rest;
   const [isOpen, setIsOpen] = useState(false);
   const shown = value ? fullDay(value) : placeholder;
+  const day = value || first || last || toDay(new Date());
 
   const toggle = () => {
     Keyboard.dismiss();
+    // This calendar shows a day as chosen from the start, and does not report a press on that one.
+    if (isInline && !value) onChange(day);
     setIsOpen(!isOpen);
-  };
-  const pick = (day: string) => {
-    setIsOpen(false);
-    onChange(day);
   };
   return (
     <View style={styles.field}>
       <Text size="label" strong>
         {label}
       </Text>
-      <Pressable
-        testID={testID}
-        accessibilityRole="button"
-        accessibilityLabel={`${label}: ${shown}`}
-        accessibilityState={{ expanded: isOpen }}
+      <Box
+        label={`${label}: ${shown}`}
+        isOpen={isOpen}
+        hasError={Boolean(error)}
         onPress={toggle}
-        style={[
-          styles.box,
-          {
-            backgroundColor: colors.surface,
-            borderColor: error ? colors.danger : colors.inputBorder,
-          },
-        ]}
+        testID={testID}
       >
         <Text color={value ? 'text' : 'textMuted'} style={styles.day}>
           {shown}
         </Text>
-        <Icon name="calendar-outline" size={iconSize.sm} color={colors.textMuted} />
-      </Pressable>
+      </Box>
       {isOpen ? (
         <Picker
-          value={value}
+          day={day}
           first={first}
           last={last}
-          onPick={pick}
+          onChange={onChange}
           onClose={() => setIsOpen(false)}
         />
+      ) : null}
+      {value && clearLabel ? (
+        <Button label={clearLabel} variant="quiet" onPress={() => onChange('')} />
       ) : null}
       <ErrorText message={error} />
     </View>

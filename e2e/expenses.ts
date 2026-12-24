@@ -9,10 +9,11 @@ type Expense = Body & {
   repeat: { every: string; until: string | null } | null;
 };
 
-const today = () => new Date().toISOString().slice(0, 10);
+/** In the store's time zone, as the app counts its days. */
+const today = () => new Date(Date.now() + 5 * 60 * 60 * 1000).toISOString().slice(0, 10);
 /** The first day of the month this many months ago. */
 function firstOf(monthsAgo: number) {
-  const now = new Date();
+  const now = new Date(today());
   return new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - monthsAgo, 1))
     .toISOString()
     .slice(0, 10);

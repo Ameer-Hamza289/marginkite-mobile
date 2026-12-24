@@ -22,7 +22,7 @@ import {
   problemsOf,
 } from './fields';
 
-import { canSplit } from './words';
+import { firstDayToChange } from './words';
 
 type Action = 'save' | 'stop' | 'delete';
 type Input = { page: Page<Expenses>; today: string; expense?: Expense };
@@ -59,24 +59,35 @@ export function useExpenseForm(input: Input) {
   const [fields, setFields] = useState(start);
   // What the server had when the person last looked: a change replaces the whole expense.
   const [known, setKnown] = useState(start);
-  const canChoose = Boolean(expense && canSplit(expense, today));
+  // Decided once: when it changes meanwhile, a change meant for the days ahead must not become one for all.
+  const [firstDay] = useState(() => expense && firstDayToChange(page.data, expense, today));
   const [chosen, setChosen] = useState<Scope>('future');
-  const scope = canChoose ? chosen : 'all';
+  const scope = firstDay ? chosen : 'all';
   const [problems, setProblems] = useState<Problems>({});
   const [news, setNews] = useState<string>();
-  const { run, isPending, problem } = useSend(input, fields, scope, !isSame(fields, start));
+  const isChanged = !isSame(fields, start);
+  const { run, isPending, problem } = useSend(input, fields, scope, isChanged);
 
   const onChange = (part: Partial<Fields>) => {
     setFields({ ...fields, ...part });
     setProblems({});
     setNews(undefined);
   };
+  const chooseScope = (next: Scope) => {
+    setChosen(next);
+    // Only the whole expense can become one that happens once.
+    if (next === 'future' && fields.repeat === 'once')
+      onChange({ repeat: start.repeat, until: start.until });
+  };
   const submit = () => {
-    const found = problemsOf(fields, today);
+    const found = problemsOf(fields, today, scope === 'future' ? firstDay : undefined);
     setProblems(found);
     setNews(undefined);
     if (Object.keys(found).length) return;
     if (saved && !isSame(saved, known)) {
+      // It may have been split into two by now, of which this is the past.
+      if (firstDay)
+        return setNews('This expense was changed meanwhile. Open it from the list again.');
       setKnown(saved);
       return setNews('This expense was changed meanwhile. Save again to replace it with yours.');
     }
@@ -85,9 +96,11 @@ export function useExpenseForm(input: Input) {
   const isIncomplete = Object.keys(problems).length > 0;
   return {
     card: { fields, problems, onChange },
+    scope,
+    setScope: chooseScope,
     /** Undefined when a change can only be for every date. */
-    scope: canChoose ? scope : undefined,
-    setScope: setChosen,
+    firstDay,
+    isChanged,
     submit,
     run,
     isPending,

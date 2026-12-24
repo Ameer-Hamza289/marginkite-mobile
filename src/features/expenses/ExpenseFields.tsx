@@ -18,6 +18,7 @@ const choices = [
   { id: 'month', name: repeats.month },
   { id: 'year', name: repeats.year },
 ] as const;
+const repeating = choices.filter(({ id }) => id !== 'once');
 
 export function WhatItWas({ fields, problems, onChange }: CardProps) {
   return (
@@ -74,13 +75,18 @@ export function Category({ fields, onChange, categories, metaConnected }: Catego
   );
 }
 
-type WhenProps = CardProps & { today: string; hidesFirst: boolean };
+type WhenProps = CardProps & {
+  /** What it is limited to. */
+  today: string;
+  /** When the change starts, for one that leaves the earlier days as they were. */
+  from?: string;
+};
 
-export function When({ fields, problems, onChange, today, hidesFirst }: WhenProps) {
+export function When({ fields, problems, onChange, today, from }: WhenProps) {
   const isOnce = fields.repeat === 'once';
   return (
     <Card title="When" icon="calendar-outline">
-      {hidesFirst ? null : (
+      {from ? null : (
         <DateField
           testID="expense-date"
           label={isOnce ? 'Date' : 'First date'}
@@ -91,7 +97,8 @@ export function When({ fields, problems, onChange, today, hidesFirst }: WhenProp
         />
       )}
       <ChoiceList
-        choices={choices}
+        // To end one that repeats without touching its past, it is stopped.
+        choices={from ? repeating : choices}
         chosen={fields.repeat}
         onChoose={(repeat) => onChange({ repeat, ...(repeat === 'once' ? { until: '' } : {}) })}
       />
@@ -100,7 +107,8 @@ export function When({ fields, problems, onChange, today, hidesFirst }: WhenProp
           label="Last date (optional)"
           placeholder="Keeps going"
           value={fields.until}
-          first={fields.date}
+          first={from ?? fields.date}
+          clearLabel="No last date"
           onChange={(until) => onChange({ until })}
           error={problems.until}
         />

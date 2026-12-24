@@ -1,5 +1,5 @@
 import { money, monthName } from '@/shared/format';
-import { Card, FigureRow, Stat, Text } from '@/shared/ui';
+import { Card, ErrorText, FigureRow, Stat, Text } from '@/shared/ui';
 
 import type { Expenses } from './api';
 import { EntryList } from './EntryList';
@@ -26,8 +26,12 @@ type SalesProps = { currency: string } & Pick<ReturnType<typeof aboutMonth>, 'sp
 /** A month: what was spent next to what was sold, on what, and each expense. */
 export function MonthCards({ data, month, currency }: Props) {
   const { entries, spent, byCategory, sales } = aboutMonth(data, month);
+  const { metaError } = data;
   return (
     <>
+      {metaError ? (
+        <ErrorText message={`The ad spend is missing. Meta said: ${metaError}`} />
+      ) : null}
       <Card tone="ink" title={monthName(month)}>
         <Stat label="Spent" value={money(spent, currency)} large />
         <Sales spent={spent} sales={sales} currency={currency} />

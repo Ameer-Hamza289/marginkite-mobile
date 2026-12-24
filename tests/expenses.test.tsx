@@ -133,11 +133,12 @@ describe('the expenses', () => {
     ).toBeOnTheScreen();
   });
 
-  it('lead to an earlier month', async () => {
-    books();
+  it('lead to an earlier month, which also says when ad spend is missing', async () => {
+    books({ metaError: 'Session has expired' });
     await open('/expenses');
     await press('December 2025, Sales Rs 90,000, Rs 25,000');
     expect(await screen.findByLabelText('Sales less expenses: Rs 65,000')).toBeOnTheScreen();
+    expect(screen.getByText(/The ad spend is missing/)).toBeOnTheScreen();
   });
 
   it('cannot be opened when Meta reports them', async () => {
@@ -177,6 +178,7 @@ describe('adding an expense', () => {
     await press('Date: Jan 15, 2026');
     expect(screen.getByTestId('calendar')).toHaveTextContent('until 15');
     await fireEvent.press(screen.getByTestId('calendar'));
+    await press('Done');
     expect(await button('Date: Jan 5, 2026')).toBeOnTheScreen();
     await press('Add expense');
 
@@ -207,7 +209,12 @@ describe('adding an expense', () => {
     await press('First date: Jan 15, 2026');
     expect(screen.getByTestId('calendar')).toHaveTextContent('any day');
     await fireEvent.press(screen.getByTestId('calendar'));
+    await press('Done');
     await press('Last date (optional): Keeps going');
+    // The calendar shows a day from the start, so the field has it too.
+    expect(await button('Last date (optional): Jan 5, 2026')).toBeOnTheScreen();
+    await press('No last date');
+    expect(await button('Last date (optional): Keeps going')).toBeOnTheScreen();
     await fireEvent.press(screen.getByTestId('calendar'));
     await press('Add expense');
 
@@ -257,8 +264,10 @@ describe('one expense', () => {
     const held = books();
     await open('/expenses');
     await press(/^Shop rent, Every month/);
-    expect(await button('From January 2026 on')).toBeSelected();
+    expect(await button('From Jan 1, 2026 on')).toBeSelected();
     expect(screen.queryByLabelText(/^First date/)).not.toBeOnTheScreen();
+    // The server would move it to a day that is still to come.
+    expect(screen.queryByRole('button', { name: 'One time' })).not.toBeOnTheScreen();
     await type('Amount', '27000');
     await press('Save');
 
@@ -282,12 +291,13 @@ describe('one expense', () => {
   it.each([
     ['happened once', 'e1', all.recurring],
     [
-      'was stopped',
+      'was stopped long ago',
       'rent',
       [{ ...rent, repeat: { every: 'month', until: '2025-12-31' }, next: null, ended: true }],
     ],
   ])('changes as a whole when it %s', async (_, id, recurring) => {
-    const held = books({ recurring: recurring as never });
+    const items = all.items.filter(({ id: day }) => day !== 'rent@2026-01-01');
+    const held = books({ items, recurring: recurring as never });
     await open(`/expenses/${id}`);
     await type('Amount', '1600');
     expect(screen.queryByText('Which dates to change')).not.toBeOnTheScreen();
@@ -312,6 +322,52 @@ describe('one expense', () => {
     expect(held.sent).toHaveLength(1);
     await press('Save');
     await waitFor(() => expect(held.sent).toHaveLength(2));
+  });
+
+  it('never changes the past when a change from this month on may have been saved already', async () => {
+    const held = books();
+    await open('/expenses/rent');
+    await type('Amount', '27000');
+    // The server split it in two, but its answer got lost.
+    held.answer = () => {
+      const past = { ...rent, repeat: { every: 'month', until: '2025-12-31' } };
+      held.now = {
+        ...held.now,
+        items: [rentDay('2025-12'), rentDay('2025-11')],
+        recurring: [{ ...past, next: null, ended: true }] as never,
+      };
+      return HttpResponse.error();
+    };
+    await press('Save');
+    await screen.findByText(/may still have been saved/);
+
+    for (let times = 0; times < 2; times += 1) {
+      await waitFor(() => expect(screen.getByTestId('expense-save')).toBeEnabled());
+      await press('Save');
+      expect(await screen.findByText(/Open it from the list again/)).toBeOnTheScreen();
+    }
+    expect(held.sent).toHaveLength(1);
+  });
+
+  it('refuses a last date before the days it is for', async () => {
+    const until = { every: 'month', until: '2025-12-20' };
+    books({ recurring: [{ ...rent, repeat: until, next: null, ended: true }] as never });
+    await open('/expenses/rent');
+    await press('Save');
+    expect(await screen.findByText('Pick Jan 1, 2026 or later')).toBeOnTheScreen();
+  });
+
+  it('says that stopping drops what was typed, and deletes what has not started', async () => {
+    const later = { ...rent, date: '2026-03-01', next: '2026-03-01', ended: false };
+    books({ recurring: [later] });
+    const asked = answerQuestions(false);
+    await open('/expenses/rent');
+    await type('Amount', '27000');
+    await press('Stop repeating');
+    await waitFor(() => expect(asked).toHaveLength(1));
+    expect(asked[0]?.text).toBe(
+      'It has not started yet, so it is deleted. What you changed here is not saved.',
+    );
   });
 
   it.each([

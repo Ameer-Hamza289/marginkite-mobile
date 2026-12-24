@@ -1,4 +1,4 @@
-import { fullDay, money, monthName } from '@/shared/format';
+import { fullDay, money } from '@/shared/format';
 
 import type { Entry, Expense, Expenses, Recurring, Repeat } from './api';
 
@@ -51,9 +51,18 @@ export const findExpense = ({ items, recurring }: Expenses, id: string): Expense
 /** What to open for an expense in a list. What Meta reports cannot be opened. */
 export const idToOpen = ({ id, seriesId, auto }: Entry) => (auto ? undefined : (seriesId ?? id));
 
-/** Whether a change can leave the earlier months as they were. */
-export const canSplit = ({ date, repeat }: Expense, today: string) =>
-  Boolean(repeat) && !isStopped(repeat, today) && monthOf(date) < monthOf(today);
+/**
+ * The first day that a change "from this month on" is for, or undefined when a change can only be for every
+ * day: the expense happens once, started this month, or has no days left.
+ */
+export function firstDayToChange({ items, recurring }: Expenses, expense: Expense, today: string) {
+  if (!expense.repeat || monthOf(expense.date) >= monthOf(today)) return undefined;
+  const thisMonth = items
+    .filter(({ seriesId, date }) => seriesId === expense.id && monthOf(date) === monthOf(today))
+    .map(({ date }) => date)
+    .sort();
+  return thisMonth[0] ?? recurring.find(({ id }) => id === expense.id)?.next ?? undefined;
+}
 
 export const isStopped = (repeat: Expense['repeat'], today: string) =>
   Boolean(repeat?.until && repeat.until < today);
@@ -70,15 +79,21 @@ export function questionBeforeDeleting({ item, amount, date, repeat }: Expense, 
   };
 }
 
-export const questionBeforeStopping = ({ item }: Expense) => ({
-  title: `Stop ${item}?`,
-  text: 'What it cost up to today still counts. After today it no longer does.',
-  yes: 'Stop repeating',
-});
+export function questionBeforeStopping({ item, date }: Expense, today: string, isChanged: boolean) {
+  const text =
+    date > today
+      ? 'It has not started yet, so it is deleted.'
+      : 'What it cost up to today still counts. After today it no longer does.';
+  return {
+    title: `Stop ${item}?`,
+    text: isChanged ? `${text} What you changed here is not saved.` : text,
+    yes: 'Stop repeating',
+  };
+}
 
 /** The two answers to which days a change is for. */
-export const scopes = (today: string) =>
+export const scopes = (firstDay: string) =>
   [
-    { id: 'future', name: `From ${monthName(monthOf(today))} on` },
+    { id: 'future', name: `From ${fullDay(firstDay)} on` },
     { id: 'all', name: 'Every date, also earlier months' },
   ] as const;

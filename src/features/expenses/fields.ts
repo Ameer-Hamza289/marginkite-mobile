@@ -1,4 +1,4 @@
-import { amountIn } from '@/shared/format';
+import { amountIn, fullDay } from '@/shared/format';
 
 import type { Expense, ExpenseBody, Repeat } from './api';
 
@@ -47,15 +47,16 @@ export const bodyOf = (fields: Fields): ExpenseBody => ({
 export const isSame = (one: Fields, other: Fields) =>
   JSON.stringify(bodyOf(one)) === JSON.stringify(bodyOf(other));
 
-export function problemsOf(fields: Fields, today: string): Problems {
-  const { item, amount, date, repeat, until } = fields;
+/** `firstDay` is when the change starts, for one that leaves the earlier days as they were. */
+export function problemsOf(fields: Fields, today: string, firstDay = fields.date): Problems {
+  const { item, amount, repeat, until } = fields;
   const isOnce = repeat === 'once';
   const checks: [keyof Fields, boolean, string][] = [
     ['item', Boolean(item.trim()), 'Enter what it was for, such as Shop rent'],
     ['amount', Boolean(amountIn(amount)), 'Enter an amount, such as 2500'],
     // One that repeats may start later, but what is not spent yet is no expense.
-    ['date', !isOnce || date <= today, 'Pick today or an earlier day'],
-    ['until', isOnce || !until || until >= date, 'Pick a day after the first one'],
+    ['date', !isOnce || firstDay <= today, 'Pick today or an earlier day'],
+    ['until', isOnce || !until || until >= firstDay, `Pick ${fullDay(firstDay)} or later`],
   ];
   return Object.fromEntries(
     checks.filter(([, isRight]) => !isRight).map(([field, , problem]) => [field, problem]),

@@ -1,12 +1,12 @@
 import { type Href, useLocalSearchParams, useRouter } from 'expo-router';
 
 import { type Page, StorePage } from '@/features/business';
-import { money, monthName } from '@/shared/format';
-import { Button, Card, DetailRow, EmptyState, ErrorText, ShortList } from '@/shared/ui';
+import { dayIn, money, monthName } from '@/shared/format';
+import { Button, Card, DetailRow, EmptyState, ShortList } from '@/shared/ui';
 
 import { type Expenses, readExpenses } from './api';
 import { MonthCards } from './MonthCards';
-import { aboutMonth, whenAgain } from './words';
+import { aboutMonth, monthOf, whenAgain } from './words';
 
 const newExpense: Href = '/expenses/new';
 const MONTHS_SHOWN = 6;
@@ -31,9 +31,9 @@ function Repeating({ data, currency }: Props) {
   );
 }
 
-function EarlierMonths({ data, currency }: Props) {
+function EarlierMonths({ data, currency, thisMonth }: Props & { thisMonth: string }) {
   const router = useRouter();
-  const earlier = data.months.slice(1);
+  const earlier = data.months.filter((month) => month < thisMonth);
   if (!earlier.length) return null;
   return (
     <Card title="Earlier months" icon="calendar-outline">
@@ -60,7 +60,7 @@ function EarlierMonths({ data, currency }: Props) {
 function AllExpenses({ data, store }: Page<Expenses>) {
   const router = useRouter();
   const add = () => router.push(newExpense);
-  const { items, recurring, metaError, months } = data;
+  const { items, recurring, metaError } = data;
   if (!items.length && !recurring.length && !metaError) {
     return (
       <EmptyState
@@ -70,16 +70,14 @@ function AllExpenses({ data, store }: Page<Expenses>) {
       />
     );
   }
+  const thisMonth = monthOf(dayIn(store.timezone, new Date()));
   const card = { data, currency: store.currency };
   return (
     <>
-      {metaError ? (
-        <ErrorText message={`The ad spend is missing. Meta said: ${metaError}`} />
-      ) : null}
-      {months[0] ? <MonthCards {...card} month={months[0]} /> : null}
+      <MonthCards {...card} month={thisMonth} />
       <Button label="Add expense" onPress={add} />
       <Repeating {...card} />
-      <EarlierMonths {...card} />
+      <EarlierMonths {...card} thisMonth={thisMonth} />
     </>
   );
 }

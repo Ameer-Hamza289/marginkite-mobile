@@ -22,9 +22,10 @@ type EndProps = { expense: Expense; page: Page<Expenses>; today: string; form: O
 
 /** The ways to be done with an expense. */
 function EndIt({ expense, page, today, form }: EndProps) {
-  const disabled = page.isOutdated || form.isPending;
+  const disabled = page.isOutdated || page.isReading || form.isPending;
   const stop = async () => {
-    if (await questions.ask(questionBeforeStopping(expense))) form.run('stop');
+    if (await questions.ask(questionBeforeStopping(expense, today, form.isChanged)))
+      form.run('stop');
   };
   const remove = async () => {
     const question = questionBeforeDeleting(expense, page.store.currency);
@@ -48,26 +49,25 @@ function EndIt({ expense, page, today, form }: EndProps) {
 function ExpenseForm({ page, expense }: FormProps) {
   const today = dayIn(page.store.timezone, new Date());
   const form = useExpenseForm({ page, today, expense });
-  const { card, scope, setScope, submit, isPending, message } = form;
+  const { card, scope, setScope, firstDay, submit, isPending, message } = form;
   const { categories, metaConnected } = page.data;
 
   return (
     <>
-      {scope ? (
+      {firstDay ? (
         <Card title="Which dates to change" icon="calendar-number-outline">
-          <ChoiceList choices={scopes(today)} chosen={scope} onChoose={setScope} />
+          <ChoiceList choices={scopes(firstDay)} chosen={scope} onChoose={setScope} />
         </Card>
       ) : null}
       <WhatItWas {...card} />
       <Category {...card} categories={categories} metaConnected={metaConnected} />
-      {/* A change from this month on starts on its first date this month, whatever the first one was. */}
-      <When {...card} today={today} hidesFirst={scope === 'future'} />
+      <When {...card} today={today} from={scope === 'future' ? firstDay : undefined} />
       <ErrorText message={message} />
       <Button
         testID="expense-save"
         label={expense ? 'Save' : 'Add expense'}
         loading={isPending}
-        disabled={page.isOutdated}
+        disabled={page.isOutdated || page.isReading}
         onPress={submit}
       />
       {expense ? <EndIt expense={expense} page={page} today={today} form={form} /> : null}
