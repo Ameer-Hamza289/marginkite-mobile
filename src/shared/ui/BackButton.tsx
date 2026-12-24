@@ -10,6 +10,7 @@ export function BackButton({ onPress }: { onPress: () => void }) {
     <Pressable
       accessibilityRole="button"
       accessibilityLabel="Back"
+      testID="back"
       onPress={onPress}
       style={({ pressed }) => [
         styles.button,

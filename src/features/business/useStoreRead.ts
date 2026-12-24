@@ -1,3 +1,5 @@
+import { useQueryClient } from '@tanstack/react-query';
+
 import { useToken } from '@/features/auth';
 import { useSampleCheck } from '@/features/orders';
 import { useReloadable, useStoreCheck } from '@/shared/api';
@@ -17,7 +19,14 @@ export function useStoreRead<T>(storeId: string, { name, load }: StoreRead<T>) {
   const isSample = useSampleCheck(storeId);
   const ofThisStore = useStoreCheck(storeId);
 
-  return useReloadable<T | null>([name, storeId], async (fresh) =>
+  const queryClient = useQueryClient();
+  const queryKey = [name, storeId];
+
+  const query = useReloadable<T | null>(queryKey, async (fresh) =>
     (await isSample(fresh)) ? null : ofThisStore(await load(token, fresh)),
   );
+  /** Shows a change that was just saved, before it is read again. */
+  const update = (change: (data: T) => T) =>
+    queryClient.setQueryData<T | null>(queryKey, (data) => (data ? change(data) : data));
+  return { ...query, update };
 }

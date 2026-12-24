@@ -61,7 +61,11 @@ function Money({ data, store }: Page<CourierMoney>) {
       <>
         <EmptyState
           title="Nothing to check yet"
-          message="Once a courier has delivered a cash on delivery parcel, its money shows here."
+          message={
+            data.noPayoutData.length
+              ? 'Your couriers do not tell MarginKite what they paid out.'
+              : 'Once a connected courier has delivered a cash on delivery parcel, its money shows here.'
+          }
         />
         <NotChecked couriers={data.noPayoutData} />
       </>

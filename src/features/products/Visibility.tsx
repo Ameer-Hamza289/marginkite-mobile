@@ -62,6 +62,7 @@ export function Visibility(page: Page<Product>) {
         label={next.label}
         variant="secondary"
         loading={isPending}
+        disabled={page.isOffline}
         onPress={() => void change()}
       />
     </Card>

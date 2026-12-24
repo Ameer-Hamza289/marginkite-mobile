@@ -6,7 +6,15 @@ import { type Page, StorePage } from '@/features/business';
 import { Button, ErrorText, Text, useAnnounce, useLeaveGuard } from '@/shared/ui';
 
 import { type Product, readProduct } from './api';
-import { editsOf, type Fields, fieldsOf, isCounted, type Problems, type Typed } from './edit';
+import {
+  editsOf,
+  type Fields,
+  fieldsOf,
+  isCounted,
+  type Problems,
+  type Typed,
+  withoutSaved,
+} from './edit';
 import { useProductChanges } from './useProductChanges';
 import { VariantCard } from './VariantCard';
 import { Visibility } from './Visibility';
@@ -31,7 +39,9 @@ const leaving = {
 function useEdit(page: Page<Product>) {
   const [typed, setTyped] = useState<Typed>({});
   const [problems, setProblems] = useState<Record<string, Problems>>({});
-  const saving = useProductChanges(page);
+  const saving = useProductChanges(page, (change) =>
+    setTyped((before) => withoutSaved(before, page.data, change)),
+  );
   const edits = editsOf(page.data, typed);
   useLeaveGuard(
     { filledIn: edits.isChanged, busy: saving.isPending, isBusy: saving.isBusy },
@@ -89,7 +99,12 @@ function OneProduct(page: Page<Product>) {
       <Notes product={product} />
       <ErrorText message={saving.problem} />
       {isSaved ? <Text color="brand">Saved in Shopify.</Text> : null}
-      <Button label="Save" loading={saving.isPending} disabled={!isChanged} onPress={save} />
+      <Button
+        label="Save"
+        loading={saving.isPending}
+        disabled={!isChanged || page.isOffline}
+        onPress={save}
+      />
       {product.adminUrl?.startsWith('https://') ? (
         <Button
           label="Open in Shopify"

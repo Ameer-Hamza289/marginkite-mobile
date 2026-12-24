@@ -81,3 +81,26 @@ export function editsOf({ variants }: Product, typed: Typed) {
     isChanged: wrong.length > 0 || edits.some(({ change }) => change),
   };
 }
+
+const isAbout = (change: ProductChange, { id, inventoryItemId }: Variant) =>
+  !('status' in change) &&
+  (change.variantId === id ||
+    (change.inventoryItemId !== undefined && change.inventoryItemId === inventoryItemId));
+
+/** Once saved, a field follows Shopify again: sent later, an old stock would undo what was sold since. */
+export function withoutSaved(typed: Typed, { variants }: Product, change: ProductChange): Typed {
+  const saved = variants.filter((variant) => isAbout(change, variant)).map(({ id }) => id);
+  return Object.fromEntries(Object.entries(typed).filter(([id]) => !saved.includes(id)));
+}
+
+/** The product once a change to it is made. */
+export function withChange(product: Product, change: ProductChange): Product {
+  if ('status' in change) return { ...product, status: change.status };
+  const { variantId, price, compareAtPrice, inventoryItemId, stock } = change;
+  const changed = (variant: Variant): Variant => ({
+    ...variant,
+    ...(variant.id === variantId ? { price: price ?? variant.price, compareAtPrice } : {}),
+    ...(inventoryItemId && variant.inventoryItemId === inventoryItemId ? { stock } : {}),
+  });
+  return { ...product, variants: product.variants.map(changed) };
+}

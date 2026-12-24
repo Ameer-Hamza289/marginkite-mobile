@@ -172,10 +172,55 @@ const changes = {
   fulfillmentTrackingInfoUpdate({ t }) {
     order.fulfillments[0].trackingInfo = [t];
   },
+  productUpdate({ p }) {
+    product.status = p.status;
+  },
+  productVariantsBulkUpdate({ v: [{ price, compareAtPrice }] }) {
+    Object.assign(product.variants.nodes[0], { price, compareAtPrice });
+  },
+  inventorySetQuantities({ input }) {
+    product.variants.nodes[0].inventoryQuantity = input.quantities[0].quantity;
+    product.totalInventory = input.quantities[0].quantity;
+  },
   orderCancel() {
     order.cancelledAt = new Date().toISOString();
   },
 };
+
+/** The same product with everything its own page shows. */
+const wholeProduct = () => ({
+  ...product,
+  handle: 'pearl-ring',
+  vendor: 'Phone Shop',
+  productType: 'Rings',
+  tags: [],
+  descriptionHtml: '<p>A ring.</p>',
+  onlineStoreUrl: null,
+  seo: null,
+  collections: { nodes: [] },
+  media: {
+    nodes: [
+      { id: 'gid://shopify/MediaImage/1', mediaContentType: 'IMAGE', ...product.featuredMedia },
+    ],
+  },
+  options: [{ id: '1', name: 'Colour', position: 1, optionValues: [{ id: '1', name: 'Gold' }] }],
+  variants: {
+    pageInfo: { hasNextPage: false },
+    nodes: product.variants.nodes.map((variant) => ({
+      ...variant,
+      position: 1,
+      taxable: true,
+      inventoryPolicy: 'DENY',
+      barcodes: { nodes: [] },
+      selectedOptions: [{ name: 'Colour', value: 'Gold' }],
+      inventoryItem: {
+        ...variant.inventoryItem,
+        measurement: null,
+        inventoryLevel: { quantities: [{ quantity: variant.inventoryQuantity }] },
+      },
+    })),
+  },
+});
 
 const lastPage = (nodes) => ({ nodes, pageInfo: { hasNextPage: false, endCursor: null } });
 
@@ -190,6 +235,14 @@ module.exports.answer = function answerShopify({ query, variables }) {
     const userErrors = refusal ? [{ field: null, message: refusal }] : [];
     const fulfillment = { id: 'gid://shopify/Fulfillment/1', status: 'SUCCESS' };
     return { data: { [change]: { fulfillment, userErrors, orderCancelUserErrors: [] } } };
+  }
+  if (query.includes('product(id:')) {
+    const admin = { weightUnit: 'KILOGRAMS', myshopifyDomain: 'phone-shop.myshopify.com' };
+    return { data: { shop: admin, product: wholeProduct() } };
+  }
+  if (query.includes('locations(')) {
+    const location = { id: 'gid://shopify/Location/1', name: 'Shop', isActive: true };
+    return { data: { locations: { nodes: [location] } } };
   }
   if (query.includes('order(id:')) return { data: { order } };
   if (query.includes('orders(')) return { data: { orders: lastPage([order]) } };

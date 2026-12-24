@@ -4,6 +4,7 @@ import { RefreshControl, ScrollView, StyleSheet } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { type Me, StoreGate } from '@/features/auth';
+import { ApiError } from '@/shared/api';
 import { spacing, useColors } from '@/shared/theme';
 import { EmptyState, ErrorState, LoadingState, Outdated, Screen } from '@/shared/ui';
 
@@ -16,7 +17,12 @@ export type Page<T> = {
   store: Store;
   /** Staff can look, but the server lets only these two change the store's money and settings. */
   canChange: boolean;
-  reload: () => Promise<unknown>;
+  /** The last read did not reach the server, so what is shown may be old and nothing can be saved. */
+  isOffline: boolean;
+  /** Shows a change that was just saved, before it is read again. */
+  update: (change: (data: T) => T) => void;
+  /** Reads this page again, without the rest of the store that pulling down also renews. */
+  readAgain: () => Promise<unknown>;
   /** For a page that scrolls by itself, such as a long list. */
   refreshControl: ReactElement<ComponentProps<typeof RefreshControl>>;
   /** Said above the rest when the newest read failed. */
@@ -33,7 +39,8 @@ type Props<T> = {
 
 function Loaded<T>({ store, reloadStore, title, read, children }: LoadedProps<T>) {
   const colors = useColors();
-  const { data, error, isRefetching, reload } = useStoreRead(store.id, read);
+  const query = useStoreRead(store.id, read);
+  const { data, error, isRefetching, dataUpdatedAt, reload } = query;
 
   if (data === null) {
     return (
@@ -56,11 +63,19 @@ function Loaded<T>({ store, reloadStore, title, read, children }: LoadedProps<T>
     data,
     store,
     canChange: store.role !== 'staff',
-    reload,
+    isOffline: error instanceof ApiError && error.kind === 'network',
+    update: query.update,
+    readAgain: query.refetch,
     refreshControl: (
       <RefreshControl refreshing={isRefetching} onRefresh={refresh} tintColor={colors.brand} />
     ),
-    outdated: <Outdated error={error} timezone={store.timezone} />,
+    outdated: (
+      <Outdated
+        error={error}
+        generatedAt={error ? new Date(dataUpdatedAt).toISOString() : undefined}
+        timezone={store.timezone}
+      />
+    ),
   });
 }
 

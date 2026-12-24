@@ -1,7 +1,8 @@
 import { Share } from 'react-native';
+import { focusManager } from '@tanstack/react-query';
 import { HttpResponse } from 'msw';
 
-import { fireEvent, openApp, screen, waitFor } from './support/app';
+import { act, fireEvent, openApp, screen, waitFor } from './support/app';
 import { button, press } from './support/orderActions';
 import { savedItems } from './support/secureStore';
 import { answerDashboard, get, me, put, reply, server } from './support/server';
@@ -135,7 +136,15 @@ describe('courier money', () => {
     await open('/courier-money', moneyCheck(nothing).handler);
 
     expect(await screen.findByText('Nothing to check yet')).toBeOnTheScreen();
+    expect(screen.getByText(/Your couriers do not tell/)).toBeOnTheScreen();
     expect(screen.getByText(/Not checked: TCS/)).toBeOnTheScreen();
+  });
+
+  it('says what has to happen first when no courier was used yet', async () => {
+    const nothing = { ...money, couriers: [], problems: [], payouts: [] };
+    await open('/courier-money', moneyCheck({ ...nothing, noPayoutData: [] }).handler);
+
+    expect(await screen.findByText(/Once a connected courier has delivered/)).toBeOnTheScreen();
   });
 
   it('does not show the invented money of a store without Shopify', async () => {
@@ -163,7 +172,11 @@ describe('courier money', () => {
   });
 });
 
+const LONG_AGO_MS = 10 * 60_000;
+
 describe('one payout', () => {
+  afterEach(() => act(() => focusManager.setFocused(undefined)));
+
   it('says how the amount is made up, saves what arrived, and returns with the difference', async () => {
     const { held, handler } = moneyCheck();
     const sent: unknown[] = [];
@@ -220,6 +233,73 @@ describe('one payout', () => {
     await press('Save');
 
     await waitFor(() => expect(sent).toEqual([null, 0]));
+  });
+
+  /** Opens the payout, types an amount and saves it, with this as the server's answer. */
+  async function saving(answer: () => Response | Promise<Response>, first: object = money) {
+    const check = moneyCheck(first);
+    const sent = jest.fn();
+    const save = put('/api/cod/payouts', () => {
+      sent();
+      return answer() as never;
+    });
+    await open('/courier-money', check.handler, save);
+    await press(/^Jan 12, PostEx, Rs 46,200/);
+    await fireEvent.changeText(await field(), '46000');
+    return { ...check, sent };
+  }
+
+  it('shows a saved amount even when the list cannot be read again', async () => {
+    const { held } = await saving(() => {
+      held.now = { broken: true };
+      return HttpResponse.json({ ok: true });
+    });
+    await press('Save');
+
+    expect(await button(/^Jan 12, PostEx, Rs 46,200, Rs 200 less/)).toBeOnTheScreen();
+  });
+
+  it.each([
+    ['the server stops halfway', () => HttpResponse.json({ error: 'Broken' }, { status: 500 })],
+    ['the connection drops', () => HttpResponse.error()],
+  ])('says it may be saved when %s, and reads it again', async (_, answer) => {
+    const { held } = await saving(() => {
+      held.now = { ...money, payouts: [{ ...payout, received: 46000, diff: -200 }] };
+      return answer();
+    });
+    await press('Save');
+
+    expect(await screen.findByText(/It may still have been saved/)).toBeOnTheScreen();
+    expect(
+      await screen.findByLabelText('Reached your bank: Rs 46,000: Rs 200 less'),
+    ).toBeOnTheScreen();
+  });
+
+  it('saves once when pressed twice', async () => {
+    const { sent } = await saving(() => HttpResponse.json({ ok: true }));
+    const save = await button('Save');
+    await fireEvent.press(save);
+    await fireEvent.press(save);
+
+    await waitFor(() => expect(screen.queryByLabelText('What reached your bank')).toBeNull());
+    expect(sent).toHaveBeenCalledTimes(1);
+  });
+
+  it('shows what a colleague entered meanwhile, and never replaces it unasked', async () => {
+    const { held, sent } = await saving(() => HttpResponse.json({ ok: true }));
+    held.now = { ...money, payouts: [{ ...payout, received: 45000, diff: -1200 }] };
+    // Coming back to the app reads what is on screen again.
+    await act(() => focusManager.setFocused(false));
+    await act(() => jest.advanceTimersByTimeAsync(LONG_AGO_MS));
+    await act(() => focusManager.setFocused(true));
+    expect(await screen.findByLabelText(/^Reached your bank: Rs 45,000/)).toBeOnTheScreen();
+
+    await press('Save');
+
+    expect(await screen.findByText(/Someone else changed this meanwhile/)).toBeOnTheScreen();
+    expect(sent).not.toHaveBeenCalled();
+    await press('Save');
+    await waitFor(() => expect(sent).toHaveBeenCalledTimes(1));
   });
 
   it('lets staff look, but not change', async () => {

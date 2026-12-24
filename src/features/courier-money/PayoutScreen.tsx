@@ -2,13 +2,13 @@ import { useLocalSearchParams, useNavigation, useRouter } from 'expo-router';
 import { useState } from 'react';
 
 import { useToken } from '@/features/auth';
-import { type Page, StorePage } from '@/features/business';
+import { type Page, savingProblem, StorePage } from '@/features/business';
 import { useOneAtATime } from '@/shared/api';
 import { amountIn, money, shortDay } from '@/shared/format';
 import { Button, Card, EmptyState, ErrorText, FigureRow, Text, TextField } from '@/shared/ui';
 
 import { type CourierMoney, type Payout, readMoney, saveReceived } from './api';
-import { comparison, counted, percent } from './words';
+import { comparison, counted, percent, withReceived } from './words';
 
 /** How the expected amount is made up. */
 function Expected({ payout, page }: { payout: Payout; page: Page<CourierMoney> }) {
@@ -34,45 +34,71 @@ function Expected({ payout, page }: { payout: Payout; page: Page<CourierMoney> }
   );
 }
 
+type OwnPayout = { payout: Payout; page: Page<CourierMoney> };
+
 /** Saves what reached the bank, then returns to the list, which says whether it matches. */
-function useSave(payout: Payout, reload: () => Promise<unknown>) {
+function useSave({ payout, page }: OwnPayout) {
   const token = useToken();
   const router = useRouter();
   const navigation = useNavigation();
 
   return useOneAtATime(async (amount: number | null) => {
-    await saveReceived(token, payout, amount);
-    await reload();
+    try {
+      await saveReceived(token, payout, amount);
+      page.update((money) => withReceived(money, payout, amount));
+    } finally {
+      // Also after a failure: the amount may have been saved all the same.
+      void page.readAgain();
+    }
     // The person may have gone elsewhere meanwhile.
     if (navigation.isFocused()) router.dismissTo('/courier-money');
   });
 }
 
-function Received({ payout, page }: { payout: Payout; page: Page<CourierMoney> }) {
-  const [typed, setTyped] = useState(() => String(payout.received ?? ''));
-  const [problem, setProblem] = useState<string>();
-  const save = useSave(payout, page.reload);
+/** What is typed, and what was known when the typing started. Until then the field follows the server. */
+type Typing = { text: string; known: number | null };
 
-  const check = () => {
-    const amount = amountIn(typed);
-    // Emptied on purpose, to forget what was entered before.
-    const isCleared = !typed.trim() && payout.received !== null;
-    const isRight = amount !== undefined || isCleared;
-    setProblem(isRight ? undefined : 'Enter the amount, such as 12500');
-    if (isRight) save.run(amount ?? null);
+function useReceived({ payout, page }: OwnPayout) {
+  const [typing, setTyping] = useState<Typing>();
+  const [problem, setProblem] = useState<string>();
+  const save = useSave({ payout, page });
+  const { text, known } = typing ?? {
+    text: String(payout.received ?? ''),
+    known: payout.received,
   };
+
+  const type = (next: string) => {
+    setTyping({ text: next, known });
+    setProblem(undefined);
+  };
+  const submit = () => {
+    if (known !== payout.received) {
+      setTyping({ text, known: payout.received });
+      return setProblem('Someone else changed this meanwhile. Save again to replace it.');
+    }
+    const amount = amountIn(text);
+    // Emptied on purpose, to forget what was entered before.
+    const isCleared = !text.trim() && known !== null;
+    if (amount === undefined && !isCleared) return setProblem('Enter the amount, such as 12500');
+    save.run(amount ?? null);
+  };
+  return { text, type, problem, submit, save };
+}
+
+function Received({ payout, page }: OwnPayout) {
+  const { text, type, problem, submit, save } = useReceived({ payout, page });
   return (
     <Card title="In your bank" icon="business-outline">
       <TextField
         testID="payout-received"
         label="What reached your bank"
         keyboardType="decimal-pad"
-        value={typed}
-        onChangeText={setTyped}
+        value={text}
+        onChangeText={type}
         error={problem}
       />
-      <ErrorText message={save.error?.message} />
-      <Button label="Save" loading={save.isPending} onPress={check} />
+      <ErrorText message={savingProblem(save.error)} />
+      <Button label="Save" loading={save.isPending} disabled={page.isOffline} onPress={submit} />
     </Card>
   );
 }

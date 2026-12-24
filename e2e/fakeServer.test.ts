@@ -1,5 +1,6 @@
 import { loginReply, meReply, okReply } from '@/features/auth/schemas';
 import { dashboardReply, taskCountsReply } from '@/features/home/schemas';
+import { productReply, productsReply } from '@/features/products/api';
 import { moneyReply } from '@/features/courier-money/api';
 import { createdReply, setupReply } from '@/features/orders/create/schemas';
 import { pricesReply } from '@/features/orders/detail/booking/label/api';
@@ -115,6 +116,20 @@ describe('the fake server of the device tests', () => {
 
     expect(waiting()).toHaveLength(before + 1);
     expect(waiting()).toContainEqual(expect.objectContaining({ order: '#1042', cod: 4500 }));
+  });
+
+  it('changes the stock, price and status of a product', () => {
+    const { call } = loggedIn();
+    const product = () => productReply.parse(call('GET', '/api/products/7002').body);
+    const { id: variantId, inventoryItemId } = product().variants[0]!;
+    const edit = { variantId, price: 1100, compareAtPrice: 1300, inventoryItemId, stock: 6 };
+
+    call('PATCH', '/api/products/7002', edit);
+    call('PATCH', '/api/products/7002', { status: 'DRAFT' });
+
+    expect(product()).toMatchObject({ status: 'DRAFT', variants: [{ price: 1100, stock: 6 }] });
+    const all = productsReply.parse(call('GET', '/api/products').body);
+    expect(all.find(({ numericId }) => numericId === '7002')).toMatchObject({ totalInventory: 6 });
   });
 
   it('remembers what reached the bank', () => {

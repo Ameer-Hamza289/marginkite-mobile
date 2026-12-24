@@ -226,6 +226,18 @@ async function checkMoney(tell: (event: Event) => Promise<void>) {
   await record('courier money with a payout checked', '/api/cod');
 }
 
+async function changeProduct() {
+  const [{ numericId }] = await record('products', '/api/products');
+  const path = `/api/products/${numericId}`;
+  const { variants } = await record('product', path);
+  const { id: variantId, inventoryItemId } = variants[0];
+  const edit = { variantId, price: 2400, compareAtPrice: 2800, inventoryItemId, stock: 25 };
+  await record('product changed', path, edit, { method: 'PATCH' });
+  await record('product hidden', path, { status: 'DRAFT' }, { method: 'PATCH' });
+  const { status, variants: after } = await record('product after its changes', path);
+  if (status !== 'DRAFT' || after[0].stock !== 25) throw new Error('The product did not change');
+}
+
 /** Buys a label for the order PostEx did not answer about. */
 async function buyLabel(order: string) {
   await connect('easypost', {
@@ -263,6 +275,7 @@ try {
   const unclear = await takeOrders(tell);
   await checkMoney(tell);
   await buyLabel(unclear);
+  await changeProduct();
   const today = new Date().toISOString().slice(0, 10);
   await recordDashboard('dashboard', `?from=${today}&to=${today}&refresh=1`);
   await record('log out', '/auth/logout', {});
