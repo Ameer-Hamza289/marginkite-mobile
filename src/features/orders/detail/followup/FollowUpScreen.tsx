@@ -1,33 +1,41 @@
 import { useState } from 'react';
 
-import { Button, ErrorState, ErrorText, LoadingState, TextField } from '@/shared/ui';
+import { Button, ErrorState, LoadingState, TextField } from '@/shared/ui';
 
 import { ChangeForm } from '../actions/ChangeForm';
 import type { Facts } from '../actions/whatChanged';
 import { type OrderContext, OrderView } from '../OrderView';
+import type { OrderDetail } from '../schemas';
 import { Line, Section } from '../Section';
 import { type Contacts, useContacts } from './contacts';
 import { type FollowUp, messageTo } from './message';
-import { useSendFollowUp } from './useSendFollowUp';
-import { waysToSend } from './ways';
+import { WasItSent } from './WasItSent';
+import { type Channel, type Way, waysToSend } from './ways';
 
-/** The message is about the parcel's last news, so newer news calls for another message. */
+/** The message rests on the parcel's last news, and on nobody else having asked meanwhile. */
 const followUpFacts: Facts = {
   'the news from the courier': ({ followup }) =>
     followup ? `${followup.kind} ${followup.latest}` : null,
+  'the last follow-up': ({ followup }) => followup?.sent.at(-1)?.at ?? null,
 };
+
+/** Without the courier's answer the server cannot tell whether the parcel is stuck, and says it is not. */
+const isUnknown = ({ trackingInfo }: OrderDetail) => Boolean(trackingInfo?.error);
 
 type FormProps = { context: OrderContext; followUp: FollowUp; contacts: Contacts };
 
 function FollowUpForm({ context, followUp, contacts }: FormProps) {
   const { order, ready } = context;
   const [message, setMessage] = useState(() => messageTo(order, followUp, contacts, context));
-  const { run, isPending, error } = useSendFollowUp(context, followUp);
+  const [opened, setOpened] = useState<Channel | null>(null);
   const ways = waysToSend(order.courier, contacts);
   const isPostexUnknown = order.courier === 'postex' && ways.length === 1;
-  const failure = error
-    ? `${order.order.name} is not marked as followed up. ${error.message} If you sent the message, you do not need to send it again.`
-    : undefined;
+
+  const send = async ({ channel, open }: Way) => {
+    // Before the answer: the iPhone does not always say how its menu was closed.
+    setOpened(channel);
+    if (!(await open(message))) setOpened(null);
+  };
 
   return (
     <>
@@ -45,22 +53,31 @@ function FollowUpForm({ context, followUp, contacts }: FormProps) {
         />
         {isPostexUnknown ? (
           <Line tone="muted">
-            Save the WhatsApp number or email of PostEx in the settings of the web dashboard to
-            write to them from here.
+            To write to PostEx from here, save its full WhatsApp number or its email in the settings
+            of the web dashboard.
           </Line>
         ) : null}
       </Section>
-      <ErrorText message={failure} />
+      {opened ? <WasItSent context={context} followUp={followUp} channel={opened} /> : null}
       {ways.map((way, index) => (
         <Button
           key={way.channel}
           label={way.label}
-          variant={index === 0 ? 'primary' : 'secondary'}
-          disabled={!ready || isPending}
-          onPress={() => run({ way, message })}
+          variant={index === 0 && !opened ? 'primary' : 'secondary'}
+          disabled={!ready}
+          onPress={() => void send(way)}
         />
       ))}
     </>
+  );
+}
+
+function NothingToAsk({ order }: OrderContext) {
+  if (!isUnknown(order)) return <Line>There is nothing to follow up on now.</Line>;
+  return (
+    <Line>
+      {`${order.courierName || 'The courier'} did not answer, so it is not known whether this parcel is stuck. Pull down to try again.`}
+    </Line>
   );
 }
 
@@ -69,7 +86,7 @@ function WriteFollowUp(context: OrderContext) {
   const { data, error, refetch } = useContacts(context.storeId);
   const { followup } = context.order;
 
-  if (!followup) return <Line>There is nothing to follow up on now.</Line>;
+  if (!followup) return <NothingToAsk {...context} />;
   if (data) return <FollowUpForm context={context} followUp={followup} contacts={data} />;
   if (error) return <ErrorState message={error.message} onRetry={() => void refetch()} />;
   return <LoadingState label="Writing the message" />;
@@ -79,7 +96,13 @@ function WriteFollowUp(context: OrderContext) {
 export function FollowUpScreen() {
   return (
     <OrderView title="Follow up">
-      {(context) => <ChangeForm context={context} form={WriteFollowUp} restsOn={followUpFacts} />}
+      {(context) => (
+        <ChangeForm
+          context={context}
+          form={WriteFollowUp}
+          restsOn={isUnknown(context.order) ? undefined : followUpFacts}
+        />
+      )}
     </OrderView>
   );
 }

@@ -1,10 +1,9 @@
 import { Linking, Share } from 'react-native';
-import { HttpResponse, type JsonBodyType } from 'msw';
+import { focusManager } from '@tanstack/react-query';
+import { HttpResponse } from 'msw';
 
-import { questions } from '@/shared/ui';
-
-import { fireEvent, screen, waitFor } from './support/app';
-import { answerQuestions, button, newOrder, open, press, store } from './support/orderActions';
+import { act, fireEvent, screen, waitFor } from './support/app';
+import { button, newOrder, open, press, store } from './support/orderActions';
 import { get, post, reply } from './support/server';
 
 const followup = {
@@ -34,17 +33,18 @@ const asked = {
   followup: { ...followup, due: false, sent: [{ at: '2026-01-17T06:00:00Z' }] },
 };
 const contactDefaults = { name: 'Pearl House', email: 'care@example.com', phone: '0300 1112223' };
+const mark = 'Mark as followed up';
 const page = '/order/1042/follow-up';
 
 const contacts = (settings: object = {}) =>
   get('/api/ops/service', reply({ autoBook: false, settings, contactDefaults }));
 
-function followUps(status = 200, body: JsonBodyType = { ok: true, count: 1 }) {
+function followUps() {
   const sent: unknown[] = [];
   const handler = post('/api/ops/followups', async ({ request }) => {
     sent.push(await request.json());
-    if (status === 200) store.order = asked;
-    return HttpResponse.json(body, { status });
+    store.order = asked;
+    return HttpResponse.json({ ok: true, count: 1 });
   });
   return { sent, handler };
 }
@@ -58,9 +58,6 @@ beforeEach(() => {
 });
 
 const message = () => screen.findByLabelText('Message');
-/** The button can be pressed again. */
-const finished = (name: string) =>
-  waitFor(() => expect(screen.getByRole('button', { name })).toBeEnabled());
 const text = (url: string | undefined) => decodeURIComponent(url ?? '');
 
 describe('a parcel the courier does nothing with', () => {
@@ -90,8 +87,7 @@ describe('a parcel the courier does nothing with', () => {
 });
 
 describe('writing to the courier', () => {
-  it('sends the message as the person changed it, and remembers it', async () => {
-    const question = answerQuestions(true);
+  it('sends the message as the person changed it, and marks the order once told', async () => {
     const { sent, handler } = followUps();
     await open(page, waiting, handler, contacts({ postexWhatsapp: '042 111 222333' }));
     const written = (await message()).props.value as string;
@@ -101,13 +97,15 @@ describe('writing to the courier', () => {
     await fireEvent.changeText(await message(), 'Where is it? 100% & more');
 
     await press('WhatsApp PostEx');
+    expect(await screen.findByText('Did you send it?')).toBeOnTheScreen();
+    expect(sent).toEqual([]);
+    await press(mark);
 
     expect(await screen.findByText(/You followed up/)).toBeOnTheScreen();
     expect(openURL.mock.calls[0]?.[0]).toMatch(/^https:\/\/wa\.me\/9242111222333\?text=[^&]*$/);
     expect(text(openURL.mock.calls[0]?.[0])).toMatch(
       /\*Follow-up: .*PX-889.*\*\n\nWhere is it\? 100% & more$/,
     );
-    expect(question[0]).toMatch(/Did you send it\?/);
     const { kind, title } = followup;
     expect(sent).toEqual([
       { channel: 'whatsapp', items: [{ tracking: 'PX-889', kind, title, order: '#1042' }] },
@@ -115,11 +113,11 @@ describe('writing to the courier', () => {
   });
 
   it('writes an email when that is what the store has saved', async () => {
-    answerQuestions(true);
     const { sent, handler } = followUps();
     await open(page, waiting, handler, contacts({ postexEmail: 'help@example.com' }));
 
     await press('Email PostEx');
+    await press(mark);
 
     await waitFor(() => expect(sent).toMatchObject([{ channel: 'email' }]));
     expect(text(openURL.mock.calls[0]?.[0])).toMatch(
@@ -128,93 +126,147 @@ describe('writing to the courier', () => {
   });
 
   it('shares the message, and says how to reach PostEx quicker, when nothing is saved', async () => {
-    answerQuestions(true);
     const { sent, handler } = followUps();
     await open(page, waiting, handler, contacts());
-    expect(await screen.findByText(/Save the WhatsApp number or email/)).toBeOnTheScreen();
+    expect(await screen.findByText(/save its full WhatsApp number or its email/)).toBeVisible();
 
     await press('Share message');
+    await press(mark);
 
     await waitFor(() => expect(sent).toMatchObject([{ channel: 'copy' }]));
     expect(share.mock.calls[0]?.[0]).toMatchObject({ message: expect.stringMatching(/PX-889/) });
+  });
+
+  it('leaves out a subject that was cleared', async () => {
+    await open(page, waiting, contacts({ postexWhatsapp: '0300 7654321' }));
+    await fireEvent.changeText(await message(), 'My words');
+    await fireEvent.changeText(screen.getByLabelText('Subject'), ' ');
+
+    await press('Share message');
+    await press('WhatsApp PostEx');
+
+    expect(share.mock.calls[0]?.[0]).toEqual({ message: 'My words' });
+    expect(text(openURL.mock.calls[0]?.[0])).toMatch(/\?text=My words$/);
   });
 
   it('does not write to PostEx about the parcel of another courier', async () => {
     const tcs = { ...waiting, courier: 'tcs', courierName: 'TCS' };
     await open(page, tcs, contacts({ postexWhatsapp: '0300 7654321' }));
 
-    expect(await screen.findByRole('button', { name: 'Share message' })).toBeOnTheScreen();
+    expect(await button('Share message')).toBeOnTheScreen();
     expect(screen.queryByRole('button', { name: /PostEx/ })).not.toBeOnTheScreen();
-    expect(screen.queryByText(/Save the WhatsApp/)).not.toBeOnTheScreen();
+    expect(screen.queryByText(/To write to PostEx/)).not.toBeOnTheScreen();
   });
 
-  it('remembers nothing when the person says it was not sent', async () => {
-    answerQuestions(false);
-    const { sent, handler } = followUps();
-    await open(page, waiting, handler, contacts());
-    await fireEvent.changeText(await message(), 'My words');
+  it('can be marked when the phone never says how its menu was closed', async () => {
+    share.mockReturnValue(new Promise(() => {}));
+    await open(page, waiting, contacts());
 
     await press('Share message');
-    await waitFor(() => expect(questions.ask).toHaveBeenCalled());
-    await finished('Share message');
 
-    expect(sent).toEqual([]);
-    expect(await message()).toHaveDisplayValue('My words');
+    expect(await button(mark)).toBeEnabled();
+    expect(await button('Share message')).toBeEnabled();
   });
 
   it('asks nothing when the menu is closed without sharing', async () => {
-    const question = answerQuestions(true);
     share.mockResolvedValue({ action: Share.dismissedAction, activityType: undefined });
-    const { sent, handler } = followUps();
-    await open(page, waiting, handler, contacts());
+    await open(page, waiting, contacts());
 
     await press('Share message');
-    await waitFor(() => expect(share).toHaveBeenCalled());
-    await finished('Share message');
 
-    expect(question).toEqual([]);
-    expect(sent).toEqual([]);
+    expect(share).toHaveBeenCalled();
+    await waitFor(() => expect(screen.queryByText('Did you send it?')).not.toBeOnTheScreen());
   });
 
-  it('does not ask whether it was sent when no app could open it', async () => {
-    const question = answerQuestions(true);
+  it('asks nothing when no app could open it', async () => {
     openURL.mockRejectedValue(new Error('no app'));
-    const { sent, handler } = followUps();
-    await open(page, waiting, handler, contacts({ postexWhatsapp: '0300 7654321' }));
+    await open(page, waiting, contacts({ postexWhatsapp: '0300 7654321' }));
 
     await press('WhatsApp PostEx');
-    await finished('WhatsApp PostEx');
 
-    expect(question).toEqual([]);
-    expect(sent).toEqual([]);
+    expect(openURL).toHaveBeenCalled();
+    await waitFor(() => expect(screen.queryByText('Did you send it?')).not.toBeOnTheScreen());
   });
+});
 
-  it('opens the message once when pressed twice', async () => {
-    // The menu stays open, so the first press has not ended when the second one comes.
-    share.mockReturnValue(new Promise(() => {}));
-    await open(page, waiting, contacts());
-    const shareButton = await button('Share message');
-    await waitFor(() => expect(shareButton).toBeEnabled());
+describe('marking it as followed up', () => {
+  it.each([
+    ['the server fails', () => HttpResponse.json({ error: 'Database is down' }, { status: 500 })],
+    ['the server refuses', () => HttpResponse.json({ error: 'No parcels' }, { status: 400 })],
+    ['the phone is offline', () => HttpResponse.error()],
+    ['the reply makes no sense', () => HttpResponse.json({ hello: 1 })],
+  ])('says it may not have worked and offers it again when %s', async (_, failure) => {
+    const { sent, handler } = followUps();
+    let isDown = true;
+    const down = post('/api/ops/followups', () => (isDown ? failure() : undefined));
+    await open(page, waiting, down, handler, contacts());
+    await fireEvent.changeText(await message(), 'My words');
+    await press('Share message');
 
-    await fireEvent.press(shareButton);
-    await fireEvent.press(shareButton);
+    await press(mark);
 
+    expect(await screen.findByText(/#1042 may not be marked as followed up/)).toBeOnTheScreen();
+    expect(await message()).toHaveDisplayValue('My words');
+    isDown = false;
+    await press(mark);
+    expect(await screen.findByText(/You followed up/)).toBeOnTheScreen();
+    expect(sent).toHaveLength(1);
     expect(share).toHaveBeenCalledTimes(1);
   });
 
-  it('keeps the message and says it was not remembered when the server fails', async () => {
-    answerQuestions(true);
-    const { handler } = followUps(500, { error: 'Database is down' });
-    await open(page, waiting, handler, contacts());
-    await fireEvent.changeText(await message(), 'My words');
-
+  it('is done once when pressed twice', async () => {
+    let calls = 0;
+    const slow = post('/api/ops/followups', () => {
+      calls += 1;
+      return new Promise<never>(() => {});
+    });
+    await open(page, waiting, slow, contacts());
     await press('Share message');
+    const markButton = await button(mark);
 
-    expect(await screen.findByText(/#1042 is not marked as followed up/)).toBeOnTheScreen();
-    expect(screen.getByText(/do not need to send it again/)).toBeOnTheScreen();
+    await fireEvent.press(markButton);
+    await fireEvent.press(markButton);
+
+    await waitFor(() => expect(calls).toBe(1));
+  });
+});
+
+describe('news while the message is being written', () => {
+  const readAgain = () => act(() => focusManager.setFocused(true));
+  const typeThenHear = async (news: object) => {
+    await open(page, waiting, contacts());
+    await fireEvent.changeText(await message(), 'My words');
+    const { reads } = store;
+    store.order = news;
+    await act(() => focusManager.setFocused(false));
+    await readAgain();
+    await waitFor(() => expect(store.reads).toBeGreaterThan(reads));
+  };
+  afterEach(() => act(() => focusManager.setFocused(undefined)));
+
+  it('keeps the message when the courier does not answer', async () => {
+    const error = 'PostEx did not answer';
+    await typeThenHear({ ...waiting, followup: null, trackingInfo: { error } });
+
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: 'Share message' })).toBeEnabled(),
+    );
     expect(await message()).toHaveDisplayValue('My words');
+    expect(screen.queryByText('This order changed')).not.toBeOnTheScreen();
   });
 
+  it.each([
+    ['a colleague asked meanwhile', asked, /the last follow-up/],
+    ['the parcel moved', { ...waiting, followup: null }, /the news from the courier/],
+  ])('says so when %s', async (_, news, words) => {
+    await typeThenHear(news);
+
+    expect(await screen.findByText(words)).toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: 'Share message' })).toBeDisabled();
+  });
+});
+
+describe('a message that cannot be written', () => {
   it('offers another try when it is not known who signs', async () => {
     let isDown = true;
     const service = get('/api/ops/service', () =>
@@ -223,7 +275,7 @@ describe('writing to the courier', () => {
         : HttpResponse.json({ settings: {}, contactDefaults }),
     );
     await open(page, waiting, service);
-    await screen.findByRole('button', { name: 'Try again' });
+    await button('Try again');
     isDown = false;
 
     await press('Try again');
@@ -235,5 +287,13 @@ describe('writing to the courier', () => {
     await open(page, { ...waiting, followup: null }, contacts());
 
     expect(await screen.findByText('There is nothing to follow up on now.')).toBeOnTheScreen();
+  });
+
+  it('does not say that when the courier did not answer', async () => {
+    const trackingInfo = { error: 'Timeout' };
+    await open(page, { ...waiting, followup: null, trackingInfo }, contacts());
+
+    expect(await screen.findByText(/PostEx did not answer/)).toBeOnTheScreen();
+    expect(screen.queryByText(/nothing to follow up/)).not.toBeOnTheScreen();
   });
 });

@@ -11,6 +11,10 @@ export type Channel = 'whatsapp' | 'email' | 'copy';
 type Open = (message: Message) => Promise<boolean>;
 export type Way = { channel: Channel; label: string; open: Open };
 
+/** The whole message in one text; a subject that was cleared is left out. */
+const inOne = (subject: string, body: string) => [subject, body].filter(Boolean).join('\n\n');
+const bold = (words: string) => (words ? `*${words}*` : '');
+
 /** As on the web: unlike a customer's, a support number may be a landline. */
 function whatsAppUrl(written: string): string | null {
   const number = written.replace(/\D/g, '').replace(/^00/, '').replace(/^0/, '92');
@@ -24,7 +28,7 @@ function whatsApp(number: string): Way | null {
     channel: 'whatsapp',
     label: 'WhatsApp PostEx',
     open: ({ subject, body }) =>
-      openLink(`${url}?text=${encodeURIComponent(`*${subject}*\n\n${body}`)}`),
+      openLink(`${url}?text=${encodeURIComponent(inOne(bold(subject.trim()), body))}`),
   };
 }
 
@@ -44,7 +48,7 @@ const share: Way = {
   channel: 'copy',
   label: 'Share message',
   open: async ({ subject, body }) => {
-    const { action } = await Share.share({ message: `${subject}\n\n${body}` });
+    const { action } = await Share.share({ message: inOne(subject.trim(), body) });
     return action !== Share.dismissedAction;
   },
 };

@@ -1,6 +1,6 @@
 import { loginReply, meReply, okReply } from '@/features/auth/schemas';
 import { dashboardReply, taskCountsReply } from '@/features/home/schemas';
-import { followUpReply } from '@/features/orders/detail/followup/useSendFollowUp';
+import { followUpReply } from '@/features/orders/detail/followup/useMarkFollowedUp';
 import { detailReply } from '@/features/orders/detail/schemas';
 import { pickupReply } from '@/features/pickup/schemas';
 import { ordersReply } from '@/features/orders/schemas';

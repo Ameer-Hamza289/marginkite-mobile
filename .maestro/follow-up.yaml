@@ -27,7 +27,6 @@ appId: com.marginkite.app
     when:
       platform: Android
     commands:
-      # The phone's menu says nothing to the app, so the question already waits behind it.
       - extendedWaitUntil:
           notVisible: Share message
           timeout: 180000
@@ -42,14 +41,11 @@ appId: com.marginkite.app
           timeout: 180000
       - takeScreenshot: ${SCHEME}-follow-up-menu
       - tapOn: Copy
-- extendedWaitUntil:
-    visible: "Did you send it\\?"
+- scrollUntilVisible:
+    element: Mark as followed up
     timeout: 180000
-- takeScreenshot: ${SCHEME}-follow-up-question
-- tapOn:
-    id: question-yes
-    # A press right after the question opens is ignored on purpose.
-    retryTapIfNoChange: true
+- takeScreenshot: ${SCHEME}-was-it-sent
+- tapOn: Mark as followed up
 - scrollUntilVisible:
     element: You followed up .*
     timeout: 180000

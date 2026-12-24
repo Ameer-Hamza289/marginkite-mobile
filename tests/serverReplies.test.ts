@@ -4,7 +4,7 @@ import { loginReply, meReply, okReply } from '@/features/auth/schemas';
 import { dashboardReply, taskCountsReply } from '@/features/home/schemas';
 import * as actions from '@/features/orders/detail/actions/api';
 import { citiesReply } from '@/features/orders/detail/booking/schemas';
-import { followUpReply } from '@/features/orders/detail/followup/useSendFollowUp';
+import { followUpReply } from '@/features/orders/detail/followup/useMarkFollowedUp';
 import { contactsReply } from '@/features/orders/detail/followup/contacts';
 import { detailReply } from '@/features/orders/detail/schemas';
 import { ordersReply, shopifyReply } from '@/features/orders/schemas';
