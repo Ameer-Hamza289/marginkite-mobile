@@ -28,7 +28,11 @@ it.each(['owner', 'admin', 'manager', 'staff', 'a role added later'])(
 );
 
 it('lets someone in who has a new role in another of their stores', async () => {
-  const me = { ...meAs('owner'), stores: [{ id: 's9', name: 'Third Shop', role: 'support' }] };
+  const owner = meAs('owner');
+  const me = {
+    ...owner,
+    stores: [...owner.stores, { id: 's9', name: 'Third Shop', role: 'support' }],
+  };
   savedItems.set('marginkite.session', 'tok-1');
   server.use(get('/api/me', reply(me)));
   await openApp('/account');
