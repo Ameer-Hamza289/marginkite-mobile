@@ -179,9 +179,12 @@ describe('asking about several parcels', () => {
     const many = Array.from({ length: 21 }, (_, index) => stuck(index + 100));
     await openWith(page, many);
     expect(await button('Write to PostEx about 20 parcels')).toBeOnTheScreen();
-    expect(screen.getByText('One message holds 20 of these 21 parcels.')).toBeOnTheScreen();
+    const note =
+      '20 are ticked, as one message holds 20 at most. Ask about the other 1 in a second message.';
+    expect(screen.getByText(note)).toBeOnTheScreen();
 
     await fireEvent.press(await tick(100));
+    expect(await screen.findByText(/19 are ticked.*the other 2 in a second/)).toBeOnTheScreen();
     await fireEvent.press(await tick(100));
     expect(screen.queryByText(/20 parcels at most/)).not.toBeOnTheScreen();
     await scrollToEnd();

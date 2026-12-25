@@ -52,9 +52,11 @@ function ParcelRow({
   );
 }
 
-function limitNote(count: number, isTooMany: boolean): string | undefined {
-  if (isTooMany) return `Choose ${MOST_PARCELS} parcels at most.`;
-  if (count > MOST_PARCELS) return `One message holds ${MOST_PARCELS} of these ${count} parcels.`;
+function limitNote(count: number, ticked: number): string | undefined {
+  if (ticked > MOST_PARCELS) return `Choose ${MOST_PARCELS} parcels at most.`;
+  if (count <= MOST_PARCELS) return undefined;
+  const rest = count - ticked;
+  return `${ticked} are ticked, as one message holds ${MOST_PARCELS} at most. Ask about the other ${rest} in a second message.`;
 }
 
 /** The parcels a courier does nothing with, to leave out the ones not to ask about. */
@@ -63,7 +65,7 @@ export function PickParcels(props: Props) {
   const colors = useColors();
   const { chosen, isTicked, toggle } = useTicked(courier.parcels);
   const isTooMany = chosen.length > MOST_PARCELS;
-  const note = limitNote(courier.parcels.length, isTooMany);
+  const note = limitNote(courier.parcels.length, chosen.length);
   useAnnounce(isTooMany ? note : undefined);
 
   return (
