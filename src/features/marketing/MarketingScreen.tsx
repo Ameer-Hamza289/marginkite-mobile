@@ -56,7 +56,7 @@ function Totals({ report, currency, days }: CardProps) {
 
 function Campaigns({ report, currency, days }: CardProps) {
   const router = useRouter();
-  const hasOutcomes = knowsOutcomes(report);
+  const known = { hasOutcomes: knowsOutcomes(report), isCostKnown: !costsWarning(report.kpis) };
   const { campaigns } = report;
   if (!campaigns.length) {
     return (
@@ -77,7 +77,7 @@ function Campaigns({ report, currency, days }: CardProps) {
           <DetailRow
             key={campaign.id}
             title={campaign.name}
-            {...campaignLine(campaign, currency, hasOutcomes)}
+            {...campaignLine(campaign, currency, known)}
             onPress={() => open(campaign.id)}
           />
         )}

@@ -88,8 +88,17 @@ const statusNames: Record<string, string> = {
 };
 const statusText = (status: string | null) => (status && statusNames[status]) || null;
 
+/** A profit is only good news when the products' costs were taken off it. */
+function profitTone(profit: number, isCostKnown: boolean) {
+  if (profit < 0) return 'danger' as const;
+  return isCostKnown ? ('good' as const) : undefined;
+}
+
+type Known = { hasOutcomes: boolean; isCostKnown: boolean };
+
 /** A campaign in one line: what it cost, and what it left. */
-export function campaignLine(campaign: Campaign, currency: string, hasOutcomes: boolean) {
+export function campaignLine(campaign: Campaign, currency: string, known: Known) {
+  const { hasOutcomes, isCostKnown } = known;
   const { status, spend, shopOrders, shopRevenue, expectedProfit, roas } = campaign;
   const cost = isUnnamed(campaign) ? 'Ad cost not known' : `${money(spend, currency)} spent`;
   const details = [statusText(status), cost, ordersText(shopOrders)];
@@ -102,7 +111,7 @@ export function campaignLine(campaign: Campaign, currency: string, hasOutcomes: 
     ...shared,
     value: signedMoney(expectedProfit, currency),
     note: expectedProfit < 0 ? 'Loss' : 'Profit',
-    tone: expectedProfit < 0 ? ('danger' as const) : ('good' as const),
+    tone: profitTone(expectedProfit, isCostKnown),
   };
 }
 

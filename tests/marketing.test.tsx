@@ -1,6 +1,8 @@
 import { HttpResponse } from 'msw';
 import { AccessibilityInfo, Linking } from 'react-native';
 
+import { lightColors } from '@/shared/theme';
+
 import { marketingReport } from '../e2e/reports.ts';
 
 import { openApp, screen } from './support/app';
@@ -195,6 +197,23 @@ it("names Meta's other statuses plainly, and none it does not know", async () =>
   expect(screen.getByLabelText(/^Campaign 2, Has a problem · /)).toBeOnTheScreen();
   expect(screen.getByLabelText(/^Campaign 3, Rs 24,000 spent · /)).toBeOnTheScreen();
   expect(screen.queryByText(/Paused/)).not.toBeOnTheScreen();
+});
+
+it('does not show a profit as good news without product costs', async () => {
+  answer({}, { kpis: { ...marketingReport.kpis, spend: 42_000, cogsPct: 0, cogsCoverage: 0 } });
+  await open();
+  expect(await screen.findByLabelText(/^Eid gifts, .* Rs 13,400, Profit$/)).toBeOnTheScreen();
+  for (const note of screen.getAllByText('Profit')) {
+    expect(note).toHaveStyle({ color: lightColors.textMuted });
+  }
+  expect(screen.getByText('Loss')).toHaveStyle({ color: lightColors.danger });
+});
+
+it('shows a profit as good news once every cost is known', async () => {
+  answer();
+  await open();
+  expect(await screen.findByLabelText(/^Eid gifts, .* Rs 13,400, Profit$/)).toBeOnTheScreen();
+  expect(screen.getAllByText('Profit')[0]).toHaveStyle({ color: lightColors.brand });
 });
 
 it('says so when nothing ran', async () => {
