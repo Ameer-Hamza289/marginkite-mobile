@@ -389,10 +389,21 @@ describe('the pricing rules', () => {
     });
   });
 
-  it('takes a cost out of every product', async () => {
+  it('takes a cost out of every product once that is confirmed', async () => {
     const sent = serve();
+    const asked = answerQuestions(false);
     await open('/costing/rules');
     await press('Take out Message card');
+    await press('Save rules');
+    await waitFor(() => expect(asked).toHaveLength(1));
+    expect(asked[0]).toMatchObject({
+      title: 'Take Message card out of every product?',
+      text: 'Their costs and suggested prices drop by it.',
+      destructive: true,
+    });
+    expect(sent).toEqual([]);
+
+    answerQuestions(true);
     await press('Save rules');
     await waitFor(() => expect(sent).toHaveLength(1));
     expect(sent[0]?.body).toMatchObject({ costFields: [], categories: [{ extras: {} }, {}] });
