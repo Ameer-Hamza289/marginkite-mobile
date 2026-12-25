@@ -1,8 +1,8 @@
-import { Linking, Share } from 'react-native';
+import { AccessibilityInfo, Linking, Share } from 'react-native';
 import { focusManager } from '@tanstack/react-query';
 import { HttpResponse } from 'msw';
 
-import { act, fireEvent, openApp, screen, waitFor } from './support/app';
+import { act, fireEvent, openApp, screen, waitFor, within } from './support/app';
 import { button, press } from './support/orderActions';
 import { savedItems } from './support/secureStore';
 import { get, order, post, reply, server } from './support/server';
@@ -152,6 +152,21 @@ describe('asking about several parcels', () => {
         ],
       },
     ]);
+  });
+
+  it('keeps the ways to send, and then the mark, under the thumb, and says it was asked', async () => {
+    const announce = jest.spyOn(AccessibilityInfo, 'announceForAccessibility');
+    await openWith(page, [stuck(1), stuck(2)], { postexWhatsapp: '0300 7654321' });
+    await press('Write to PostEx about 2 parcels');
+    const bar = async () => within(await screen.findByTestId('bottom-bar'));
+    expect((await bar()).getByRole('button', { name: 'WhatsApp PostEx' })).toBeOnTheScreen();
+    expect((await bar()).queryByLabelText('Message')).not.toBeOnTheScreen();
+
+    await press('WhatsApp PostEx');
+
+    expect(await (await bar()).findByRole('button', { name: mark })).toBeOnTheScreen();
+    expect((await bar()).getByRole('header', { name: 'Did you send it?' })).toBeOnTheScreen();
+    expect(announce).toHaveBeenCalledWith('Did you send it?');
   });
 
   it('never tells one courier about the parcels of another', async () => {

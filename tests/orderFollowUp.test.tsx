@@ -1,8 +1,8 @@
-import { Linking, Share } from 'react-native';
+import { AccessibilityInfo, Linking, Share } from 'react-native';
 import { focusManager } from '@tanstack/react-query';
 import { HttpResponse } from 'msw';
 
-import { act, fireEvent, screen, waitFor } from './support/app';
+import { act, fireEvent, screen, waitFor, within } from './support/app';
 import { button, newOrder, open, press, store } from './support/orderActions';
 import { get, post, reply } from './support/server';
 
@@ -110,6 +110,18 @@ describe('writing to the courier', () => {
     expect(sent).toEqual([
       { channel: 'whatsapp', items: [{ tracking: 'PX-889', kind, title, order: '#1042' }] },
     ]);
+  });
+
+  it('asks whether it was sent under the thumb, and says so to a screen reader', async () => {
+    const announce = jest.spyOn(AccessibilityInfo, 'announceForAccessibility');
+    await open(page, waiting, contacts());
+
+    await press('Share message');
+
+    const bar = within(await screen.findByTestId('bottom-bar'));
+    expect(await bar.findByRole('button', { name: mark })).toBeOnTheScreen();
+    expect(bar.getByRole('button', { name: 'Share message' })).toBeOnTheScreen();
+    expect(announce).toHaveBeenCalledWith('Did you send it?');
   });
 
   it('writes an email when that is what the store has saved', async () => {
