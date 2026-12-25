@@ -149,12 +149,20 @@ describe('the months', () => {
     ).toBeOnTheScreen();
   });
 
-  it('can go back a year', async () => {
-    const asked = answerMonths([month('2026-01', { partial: true })]);
+  it('can go back a year at once, without reading again', async () => {
+    const names = Array.from({ length: 12 }, (_, index) =>
+      new Date(Date.UTC(2025, 1 + index, 1)).toISOString().slice(0, 7),
+    );
+    const asked = answerMonths(names.map((name) => month(name, { partial: name === '2026-01' })));
     await open('/stats');
+    expect(await screen.findByLabelText(/^August 2025, /)).toBeOnTheScreen();
+    expect(screen.queryByLabelText(/^July 2025, /)).not.toBeOnTheScreen();
+
     await press('12 months');
     expect(await button('12 months')).toBeSelected();
-    expect(asked).toEqual(['6', '12']);
+    expect(screen.getByLabelText(/^February 2025, /)).toBeOnTheScreen();
+    expect(screen.getByText('January 2026 so far')).toBeOnTheScreen();
+    expect(asked).toEqual(['12']);
   });
 
   it('say for which of them a courier did not answer', async () => {
