@@ -5,7 +5,17 @@ import { money, percent, signedMoney } from '@/shared/format';
 import { Card, EmptyState, ErrorText, FigureRow, Stat, Text } from '@/shared/ui';
 
 import { type Campaign, readMarketing } from './api';
-import { adsProblem, fineShare, isUnnamed, knowsOutcomes, ordersProblem, times } from './words';
+import {
+  adsProblem,
+  backPerOne,
+  fineShare,
+  isUnnamed,
+  knowsOutcomes,
+  ordersProblem,
+  perOneSpent,
+  times,
+  timesSpoken,
+} from './words';
 
 type Props = { campaign: Campaign; currency: string };
 
@@ -22,7 +32,7 @@ function Outcome({ campaign, currency }: Props) {
       />
       {profitRoas === null ? null : (
         <Text color="textMuted">
-          {`Each 1 spent on it brings back ${profitRoas.toFixed(2)} after product cost, couriers and returns.`}
+          {`Each ${money(1, currency)} spent on it brings back ${backPerOne(profitRoas, currency)} after product cost, couriers and returns.`}
         </Text>
       )}
       <FigureRow label="Delivered" value={String(delivered)} />
@@ -35,6 +45,10 @@ function Outcome({ campaign, currency }: Props) {
   );
 }
 
+const Times = ({ label, value }: { label: string; value: number | null }) => (
+  <FigureRow label={label} value={times(value)} spoken={timesSpoken(value)} />
+);
+
 function Sales({ campaign, currency, hasOutcomes }: Props & { hasOutcomes: boolean }) {
   const { spend, shopOrders, shopRevenue, cpa, ctr, roas, deliveredRoas, metaRoas } = campaign;
   return (
@@ -43,11 +57,11 @@ function Sales({ campaign, currency, hasOutcomes }: Props & { hasOutcomes: boole
       <FigureRow label="Orders" value={String(shopOrders)} />
       <FigureRow label="Sales" value={money(shopRevenue, currency)} />
       {cpa === null ? null : <FigureRow label="Cost of an order" value={money(cpa, currency)} />}
-      <FigureRow label="Sales per 1 spent" value={times(roas)} />
+      <Times label={`Sales ${perOneSpent(currency)}`} value={roas} />
       {hasOutcomes ? (
-        <FigureRow label="Delivered per 1 spent" value={times(deliveredRoas)} />
+        <Times label={`Delivered ${perOneSpent(currency)}`} value={deliveredRoas} />
       ) : null}
-      <FigureRow label="What Meta claims" value={times(metaRoas)} />
+      <Times label="What Meta claims" value={metaRoas} />
       {ctr === null ? null : <FigureRow label="Viewers who clicked" value={fineShare(ctr)} />}
     </Card>
   );

@@ -2,14 +2,25 @@ import { type QueryKey, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { apiError } from './errors';
 
+/** Whether what was read under the key before may stay on screen while the new key loads. */
+export type KeepShown = (previousKey: QueryKey) => boolean;
+
 /** A read that can also be asked for again from the server itself, past its cache. */
 export function useReloadable<T>(
   queryKey: QueryKey,
   read: (fresh: boolean) => Promise<T>,
   enabled = true,
+  keepShown?: KeepShown,
 ) {
   const queryClient = useQueryClient();
-  const query = useQuery({ queryKey, queryFn: () => read(false), enabled });
+  const shownBefore = <D>(previous: D | undefined, previousQuery?: { queryKey: QueryKey }) =>
+    previousQuery && keepShown?.(previousQuery.queryKey) ? previous : undefined;
+  const query = useQuery({
+    queryKey,
+    queryFn: () => read(false),
+    enabled,
+    placeholderData: keepShown ? shownBefore : undefined,
+  });
 
   /** Asks the server now, past its cache, and fails when it cannot be read. */
   const readNow = () =>

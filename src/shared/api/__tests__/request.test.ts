@@ -50,6 +50,7 @@ describe('request', () => {
     [403, 'forbidden'],
     [429, 'rate-limited'],
     [400, 'refused'],
+    [404, 'refused'],
     [409, 'refused'],
     [500, 'server'],
   ])('turns status %i into "%s" and keeps the server message', async (status, kind) => {
@@ -57,7 +58,7 @@ describe('request', () => {
 
     const error = await failure(request('/api/thing', { schema }));
 
-    expect(error).toMatchObject({ kind, message: 'Because' });
+    expect(error).toMatchObject({ kind, message: 'Because', status });
   });
 
   it('explains a failure that is not the server speaking, such as a proxy error page', async () => {

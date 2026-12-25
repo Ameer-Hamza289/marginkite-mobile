@@ -3,6 +3,8 @@ import { z } from 'zod';
 import type { StoreRead } from '@/features/business';
 import { request } from '@/shared/api';
 
+import type { Comparison } from './periods';
+
 const figures = z.object({
   orders: z.number(),
   cancelled: z.number(),
@@ -92,16 +94,22 @@ export type Period = { from: string; to: string };
 export type Compared = {
   now: PeriodStats | HiddenPeriod;
   before: PeriodStats | HiddenPeriod;
+  /** What the figures are of, which is still the last choice while another is read. */
+  comparison: Comparison;
 };
 
-export const readCompared = (now: Period, before: Period): StoreRead<Compared> => ({
-  name: `stats:${now.from}:${now.to}:${before.from}:${before.to}`,
-  load: async (token, fresh) => {
-    const periods = [now, before].map((period) => readPeriod(token, period, fresh));
-    const [nowStats, beforeStats] = await Promise.all(periods);
-    return { now: nowStats!, before: beforeStats! };
-  },
-});
+export const readCompared = (comparison: Comparison): StoreRead<Compared> => {
+  const { now, before } = comparison;
+  return {
+    name: `stats:${now.from}:${now.to}:${before.from}:${before.to}`,
+    keepShown: true,
+    load: async (token, fresh) => {
+      const periods = [now, before].map((period) => readPeriod(token, period, fresh));
+      const [nowStats, beforeStats] = await Promise.all(periods);
+      return { now: nowStats!, before: beforeStats!, comparison };
+    },
+  };
+};
 
 export const readMonths = (count: number): StoreRead<Months> => ({
   name: `months:${count}`,

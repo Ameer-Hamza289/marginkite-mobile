@@ -83,7 +83,7 @@ function failureOf({ status, text }: Failure) {
   const body = parseJson(text) as { error?: unknown } | null | undefined;
   const message = typeof body?.error === 'string' ? body.error : undefined;
   const kind = kindByStatus[status] ?? (status >= 500 ? 'server' : 'refused');
-  return apiError(kind, message);
+  return apiError(kind, message, status);
 }
 
 /** One call to the MarginKite server. It never retries: that is the caller's decision, for reads only. */
