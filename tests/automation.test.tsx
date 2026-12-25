@@ -260,7 +260,8 @@ describe('approvals', () => {
     await open();
     await press('Approve');
     expect(asked[0]!.text).toContain('Auto-booking: Off → On');
-    expect(asked[0]!.text).toMatch(/are booked with your courier/);
+    expect(asked[0]!.text).toMatch(/are booked with PostEx/);
+    expect(asked[0]!.text).toMatch(/Up to 25 orders/);
   });
 
   it('says so when someone else decided it meanwhile', async () => {

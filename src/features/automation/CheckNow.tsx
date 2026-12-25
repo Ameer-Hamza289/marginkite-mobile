@@ -7,6 +7,7 @@ import { Button, ErrorText, FigureRow, questions, Text } from '@/shared/ui';
 
 import { ACTIVITY, type Automation, AUTOMATION, checkNow } from './api';
 import { effectsOf } from './effects';
+import { useCouriers } from './useCouriers';
 import { outcomeText } from './words';
 
 const CHANGED = [
@@ -42,10 +43,11 @@ function useCheck(storeId: string) {
 export function CheckNow({ data, store, isOutdated, isReading }: Page<Automation>) {
   const { settings, running, lastRun, lastSummary } = data;
   const check = useCheck(store.id);
+  const couriers = useCouriers();
   const ask = async () => {
     const isSure = await questions.ask({
       title: 'Check the orders now?',
-      text: effectsOf(settings),
+      text: effectsOf(settings, couriers),
       yes: 'Check now',
     });
     if (isSure) check.run(lastRun);

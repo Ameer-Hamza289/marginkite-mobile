@@ -7,6 +7,7 @@ import { ACTIVITY, type Automation, AUTOMATION, saveSettings, type Settings } fr
 import { questionBeforeSaving } from './effects';
 import { changesOf, type Fields, fieldsOf, type Problems, problemsOf } from './fields';
 import { withStillWaiting } from './requests';
+import { useCouriers } from './useCouriers';
 import { useTyped } from './useTyped';
 
 export type Form = {
@@ -29,6 +30,7 @@ const CHANGED = [
 export function useSettingsForm({ data, store }: Page<Automation>) {
   const { settings } = data;
   const needsApproval = store.role === 'manager';
+  const couriers = useCouriers();
   const draft = useTyped(fieldsOf(settings));
   const { fields, isFilledIn } = draft;
   const [problems, setProblems] = useState<Problems>({});
@@ -52,7 +54,14 @@ export function useSettingsForm({ data, store }: Page<Automation>) {
     }
     const typed = changesOf(fields, settings);
     const changes = needsApproval ? withStillWaiting(typed, data.approvals) : typed;
-    const question = questionBeforeSaving(settings, { ...settings, ...changes }, needsApproval);
+    const question = questionBeforeSaving(
+      settings,
+      { ...settings, ...changes },
+      {
+        needsApproval,
+        couriers,
+      },
+    );
     if (!question || (await questions.ask(question))) saving.run(changes);
   };
   const onChange = (part: Partial<Fields>) => {

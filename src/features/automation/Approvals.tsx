@@ -16,8 +16,9 @@ import {
   type Decision,
   type Settings,
 } from './api';
-import { newEffects } from './effects';
+import { type Couriers, newEffects } from './effects';
 import { afterApproval, changesNow } from './requests';
+import { useCouriers } from './useCouriers';
 import { changeText, recentApprovals, statusText } from './words';
 
 type Decided = { id: string; decision: Decision };
@@ -39,12 +40,17 @@ function useDecide(storeId: string) {
   });
 }
 
-const questionBefore = (decision: Decision, approval: Approval, settings: Settings) => {
+const questionBefore = (
+  decision: Decision,
+  approval: Approval,
+  settings: Settings,
+  couriers: Couriers,
+) => {
   const { by } = approval;
   const what = changesNow(settings, approval).map(changeText).join('\n');
   if (decision === 'approve') {
     // Approving can have real parcels booked, which "Off → On" does not tell.
-    const effects = newEffects(settings, afterApproval(settings, approval));
+    const effects = newEffects(settings, afterApproval(settings, approval), couriers);
     return {
       title: 'Approve this change?',
       text: [what, 'It applies right away.', effects].filter(Boolean).join('\n\n'),
@@ -106,12 +112,13 @@ function OneApproval({ approval, settings, timezone, onDecide, disabled, sending
 /** What store managers asked for, which an owner or admin decides. */
 export function Approvals({ data, store, isOutdated, isReading }: Page<Automation>) {
   const deciding = useDecide(store.id);
+  const couriers = useCouriers();
   const [last, setLast] = useState<Decided>();
   const shown = recentApprovals(data.approvals, new Date().getTime());
   if (!shown.length) return null;
 
   const ask = async (approval: Approval, decision: Decision) => {
-    if (!(await questions.ask(questionBefore(decision, approval, data.settings)))) return;
+    if (!(await questions.ask(questionBefore(decision, approval, data.settings, couriers)))) return;
     const decided = { id: approval.id, decision };
     setLast(decided);
     deciding.run(decided);
