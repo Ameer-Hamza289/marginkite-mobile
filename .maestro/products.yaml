@@ -55,8 +55,9 @@ appId: com.marginkite.app
     id: question-yes
     # A press right after the question opens is ignored on purpose.
     retryTapIfNoChange: true
-- extendedWaitUntil:
-    visible: Publish
+- scrollUntilVisible:
+    element: Publish
+    direction: UP
     timeout: 180000
 - tapOn:
     id: back
