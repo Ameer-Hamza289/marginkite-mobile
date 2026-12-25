@@ -25,6 +25,7 @@ appId: com.marginkite.app
 - tapOn:
     id: store-name
 - inputText: 'Pearl Palace'
+- runFlow: shared/close-keyboard.yaml
 - scrollUntilVisible:
     element:
       text: Save

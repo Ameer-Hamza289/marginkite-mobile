@@ -40,7 +40,9 @@ appId: com.marginkite.app
     element: Book confirmed orders
     timeout: 180000
 - takeScreenshot: ${SCHEME}-automation-booking
-- tapOn: Book confirmed orders
+# The switch itself: its label cannot be pressed.
+- tapOn:
+    id: setting-autoBook
 - scrollUntilVisible:
     element:
       text: Save

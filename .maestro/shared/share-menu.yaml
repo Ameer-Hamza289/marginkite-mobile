@@ -14,9 +14,10 @@ appId: com.marginkite.app
     when:
       platform: iOS
     commands:
-      # Newer iPhones have no button for it: a tap above the menu closes it.
-      - tapOn:
-          point: 50%,20%
+      - runFlow:
+          file: close-share-menu.yaml
+          env:
+            SHOWN: '.*${FILE}.*'
 - extendedWaitUntil:
     notVisible: '.*${FILE}.*'
     timeout: 180000
