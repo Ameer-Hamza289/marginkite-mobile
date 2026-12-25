@@ -1,0 +1,28 @@
+# Pulling a page down and leaving it before the read ends. On Android a spinner that a closing page still
+# shows used to end the app, so the app must still be running on the page it went back to.
+appId: com.marginkite.app
+---
+- runFlow: shared/log-in.yaml
+- runFlow:
+    file: shared/open-tab.yaml
+    env:
+      TAB: orders
+- extendedWaitUntil:
+    visible: '.*#1042.*'
+    timeout: 180000
+- tapOn: '.*#1042.*'
+- extendedWaitUntil:
+    visible: To confirm · placed.*
+    timeout: 180000
+- swipe:
+    start: 50%, 30%
+    end: 50%, 80%
+    duration: 400
+- tapOn:
+    id: back
+- extendedWaitUntil:
+    visible: '.*#1042.*'
+    timeout: 180000
+- assertVisible:
+    id: screen-title-orders
+- takeScreenshot: ${SCHEME}-pulled-and-left
