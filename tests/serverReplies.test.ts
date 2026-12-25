@@ -7,6 +7,7 @@ import { doneReply, expenseSavedReply, expensesReply } from '@/features/expenses
 import { marketingReport } from '@/features/marketing/api';
 import { shippingReport, trackReply } from '@/features/shipping/api';
 import { monthsReply, periodReply } from '@/features/stats/api';
+import { strategyReply } from '@/features/strategy/api';
 import {
   movesReply,
   suppliesReply,
@@ -56,6 +57,7 @@ const readers: Record<string, Reader> = {
   amounts: { reads: /^(advance|remove coupon|put coupon back)/, schema: actions.amountsReply },
   marketing: { reads: /^marketing$/, schema: marketingReport },
   shipping: { reads: /^shipping$/, schema: shippingReport },
+  strategy: { reads: /^strategy$/, schema: strategyReply },
   tracked: { reads: /^tracked parcel$/, schema: trackReply },
   months: { reads: /^months$/, schema: monthsReply },
   period: { reads: /^period$/, schema: periodReply },
@@ -92,6 +94,13 @@ const notRecorded = [
   'period: couriersSilent',
   // Only when Shopify does not share older orders.
   'period: countedFrom',
+  'strategy: countedFrom',
+  // Only a store with finished orders gets these.
+  ...['orders', 'aov', 'deliveryRate', 'productCostPct', 'adPerOrder', 'feeDelivered'].map(
+    (field) => `strategy: planner.${field}`,
+  ),
+  'strategy: planner.returnLoss',
+  'strategy: planner.other',
   // Only a store with Meta Ads gets these.
   'expenses: items[].auto',
   'expenses: items[].superseded',

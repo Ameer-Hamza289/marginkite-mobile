@@ -83,7 +83,7 @@ function Planner({ own, currency }: Props) {
 export function PlannerScreen() {
   const { days } = useLocalSearchParams<{ days?: string }>();
   return (
-    <StrategyPage title="Try out a change" parent="/strategy" days={daysOf(days)}>
+    <StrategyPage title="Planner" parent="/strategy" days={daysOf(days)}>
       {({ planner }, currency) =>
         planner ? (
           <Planner own={planner} currency={currency} />

@@ -10,23 +10,17 @@ type Props = {
   title: string;
   parent: '/business' | '/strategy';
   days: number;
-  /** Shown above the page even when there is no advice to give. */
-  choice?: ReactNode;
+  above?: ReactNode;
   children: (strategy: Strategy, currency: string) => ReactNode;
 };
 
 /** What the pages on strategy share: the same read, and no advice without the figures it needs. */
-export function StrategyPage({ title, parent, days, choice, children }: Props) {
+export function StrategyPage({ title, parent, days, above, children }: Props) {
   return (
-    <StorePage title={title} parent={parent} read={readStrategy(days)}>
+    <StorePage title={title} parent={parent} read={readStrategy(days)} above={above}>
       {({ data, store }) => {
         const problem = problemOf(data);
-        return (
-          <>
-            {choice}
-            {problem ? <EmptyState {...problem} /> : children(data, store.currency)}
-          </>
-        );
+        return problem ? <EmptyState {...problem} /> : children(data, store.currency);
       }}
     </StorePage>
   );

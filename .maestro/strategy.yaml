@@ -1,0 +1,41 @@
+# What to do next, one piece of advice, and trying out a change.
+appId: com.marginkite.app
+---
+- runFlow: shared/log-in.yaml
+- runFlow:
+    file: shared/open-business.yaml
+    env:
+      PAGE: Strategy
+- extendedWaitUntil:
+    visible: Last 60 days
+    timeout: 180000
+- takeScreenshot: ${SCHEME}-strategy
+- scrollUntilVisible:
+    element: Pause the campaigns that lose money.*
+    centerElement: true
+    timeout: 180000
+- tapOn: Pause the campaigns that lose money.*
+- extendedWaitUntil:
+    visible: Pause the campaigns that lose money
+    timeout: 180000
+- takeScreenshot: ${SCHEME}-strategy-advice
+- tapOn:
+    id: back
+- scrollUntilVisible:
+    element: Try out a change
+    centerElement: true
+    timeout: 180000
+- tapOn: Try out a change
+- extendedWaitUntil:
+    visible: What it would come to
+    timeout: 180000
+- scrollUntilVisible:
+    element: 'Average order: more'
+    centerElement: true
+    timeout: 180000
+- tapOn: 'Average order: more'
+- scrollUntilVisible:
+    element: .* a month compared with now\.
+    direction: UP
+    timeout: 180000
+- takeScreenshot: ${SCHEME}-strategy-planner

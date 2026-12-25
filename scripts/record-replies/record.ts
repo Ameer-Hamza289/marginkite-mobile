@@ -174,6 +174,7 @@ async function finishOrder(order: string, tell: (event: Event) => Promise<void>)
   const { tracking } = await record('order to deliver again', order);
   await record('tracked parcel', `/api/couriers/track/${tracking}`);
   await readReports();
+  await readStrategy();
   await tell('forgetParcel');
   const { followup } = await record('order to follow up', order);
   await recordOnce('follow up', '/api/ops/followups', {
@@ -251,6 +252,10 @@ async function readReports() {
     status: 200,
     body: { ...shared, campaigns: campaigns.slice(0, 2), funnel, sources, links, metaAccount },
   };
+}
+
+async function readStrategy() {
+  await record('strategy', '/api/strategy?days=30');
 }
 
 async function readStats() {

@@ -1,5 +1,6 @@
 import { createFakeBusiness } from './business.ts';
 import { fakeTracking, marketingReport, shippingReport } from './reports.ts';
+import { fakeStrategy } from './strategy.ts';
 import { fakeStats } from './stats.ts';
 import { printedPage } from './printedPage.ts';
 import {
@@ -370,7 +371,8 @@ export function createFakeServer() {
         : refused(400, 'The app named no parcels.');
     const aboutBusiness = business(method, path, body ?? {});
     if (aboutBusiness) return aboutBusiness;
-    const other = fakeStats(method, path, query) ?? fakeTracking(method, path);
+    const other =
+      fakeStats(method, path, query) ?? fakeTracking(method, path) ?? fakeStrategy(method, path);
     if (other) return other;
     return method === 'GET' ? read(path, query) : refused(404, `The fake server has no ${path}.`);
   };

@@ -88,7 +88,7 @@ export function StrategyScreen() {
       title="Strategy"
       parent="/business"
       days={days}
-      choice={<DaysChips choices={strategyDays} selected={days} onSelect={setDays} />}
+      above={<DaysChips choices={strategyDays} selected={days} onSelect={setDays} />}
     >
       {(strategy, currency) => {
         const cards = { strategy, currency, days };

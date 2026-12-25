@@ -62,7 +62,11 @@ function AdviceCards({ advice, currency }: Props) {
     <>
       <Card tone="ink" title={title}>
         {impact ? (
-          <Stat label="Worth about, a month" value={money(impact.monthly, currency)} large />
+          <Stat
+            label="Worth about this much a month"
+            value={money(impact.monthly, currency)}
+            large
+          />
         ) : null}
         <Text>{summary}</Text>
         {impact ? (
