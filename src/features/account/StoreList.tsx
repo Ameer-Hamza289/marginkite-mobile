@@ -12,6 +12,15 @@ export function StoreList({ me, switchStore }: Props) {
     );
   }
 
+  // A list to pick from with one entry looks like something to do, and pressing it does nothing.
+  if (me.stores.length <= 1) {
+    return (
+      <Card title="Store" icon="storefront-outline">
+        <Text>{me.store.name}</Text>
+      </Card>
+    );
+  }
+
   const open = me.store.id;
   return (
     <Card title="Store" icon="storefront-outline">

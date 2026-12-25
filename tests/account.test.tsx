@@ -75,6 +75,14 @@ describe('account', () => {
     expect(screen.getByRole('button', { name: 'Pearl House, open' })).toBeOnTheScreen();
   });
 
+  it('shows the only store as a plain name, with nothing to switch to', async () => {
+    server.use(get('/api/me', reply({ ...me, stores: [me.stores[0]] })));
+    await openApp('/account');
+
+    expect(await screen.findByText('Pearl House')).toBeOnTheScreen();
+    expect(screen.queryByRole('button', { name: /^Pearl House/ })).not.toBeOnTheScreen();
+  });
+
   it('explains an account that has no store yet', async () => {
     server.use(get('/api/me', reply({ user: me.user, stores: [], store: null })));
     await openApp('/account');
