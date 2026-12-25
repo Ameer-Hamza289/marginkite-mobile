@@ -1,3 +1,5 @@
+import { billingFailure } from '@/features/marketing';
+
 import type { Strategy } from './api';
 
 type Problem = { title: string; message: string };
@@ -6,7 +8,8 @@ type Problem = { title: string; message: string };
  * Advice rests on orders, on ads and on parcels together. Where one of them failed or is invented, so is the
  * advice, and money would be spent on it.
  */
-export function problemOf({ connections, headline }: Strategy): Problem | undefined {
+export function problemOf(strategy: Strategy, currency: string): Problem | undefined {
+  const { connections, headline, metaAccount } = strategy;
   const { orders, adSpend, postex } = connections;
   if (orders === 'error') {
     return { title: 'Your orders could not be read', message: 'Shopify did not answer.' };
@@ -28,6 +31,8 @@ export function problemOf({ connections, headline }: Strategy): Problem | undefi
       message: 'Connect it on the web dashboard: advice needs to know what your ads cost.',
     };
   }
+  // Ad amounts in another currency would be counted as the store's own.
+  if (adSpend === 'live') return billingFailure(metaAccount, currency);
   return undefined;
 }
 

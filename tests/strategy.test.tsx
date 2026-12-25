@@ -187,6 +187,23 @@ describe('strategy', () => {
     expect(screen.queryByText('What to do next')).not.toBeOnTheScreen();
   });
 
+  it('shows no ad figures billed in another currency without a rate', async () => {
+    answer({ metaAccount: { currency: 'USD', fx: 1 } });
+    await open();
+    expect(await screen.findByText('Your ads are billed in USD')).toBeOnTheScreen();
+    expect(screen.getByText(/^Set its exchange rate on the web dashboard/)).toBeOnTheScreen();
+    expect(screen.queryByText('What to do next')).not.toBeOnTheScreen();
+  });
+
+  it.each([[{ currency: 'USD', fx: 280 }], [{ currency: 'PKR', fx: 1 }]])(
+    'shows ad figures that are in the store currency: %j',
+    async (metaAccount) => {
+      answer({ metaAccount });
+      await open();
+      expect(await screen.findByLabelText('Profit: Rs 61,000')).toBeOnTheScreen();
+    },
+  );
+
   it('leaves ads out when their cost is not known', async () => {
     answer({ headline: { ...strategyReport.headline, spend: 0 }, leaks: [] }, { adSpend: 'error' });
     await open();

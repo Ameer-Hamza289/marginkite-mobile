@@ -60,9 +60,30 @@ export function adsFailure({
   return undefined;
 }
 
-const inWords = (failure: Failure | undefined) => failure && `${failure.title}. ${failure.message}`;
+type Problem = Pick<Failure, 'title' | 'message'>;
+
+const inWords = (failure: Problem | undefined) => failure && `${failure.title}. ${failure.message}`;
 
 export const ordersProblem = (report: MarketingReport) => inWords(ordersFailure(report));
+
+/**
+ * Why ad amounts are not in the store's currency, if so. Without a rate the server passes them on
+ * as they are.
+ */
+export function billingFailure(
+  metaAccount: MarketingReport['metaAccount'],
+  currency: string,
+): Problem | undefined {
+  if (!metaAccount || metaAccount.fx !== 1 || metaAccount.currency === currency) return undefined;
+  const billedIn = metaAccount.currency;
+  if (billedIn) {
+    return {
+      title: `Your ads are billed in ${billedIn}`,
+      message: `Set its exchange rate on the web dashboard to see them in ${currency}.`,
+    };
+  }
+  return { title: 'Meta did not say which currency your ads are billed in', message: tryLater };
+}
 
 /** Why the ad figures cannot be shown, if so. */
 export function adsProblem(report: MarketingReport, currency: string): string | undefined {
@@ -74,13 +95,7 @@ export function adsProblem(report: MarketingReport, currency: string): string | 
   if (connections.adSpend?.status === 'demo') {
     return 'MarginKite does not have your ad spend yet. Check Meta Ads on the web dashboard.';
   }
-  // Without a rate the server passes the amounts on as they are.
-  if (!metaAccount || metaAccount.fx !== 1 || metaAccount.currency === currency) return undefined;
-  const billedIn = metaAccount.currency;
-  if (billedIn) {
-    return `Your ads are billed in ${billedIn}. Set its exchange rate on the web dashboard to see them in ${currency}.`;
-  }
-  return 'Meta did not say which currency your ads are billed in. Try again in a few minutes.';
+  return inWords(billingFailure(metaAccount, currency));
 }
 
 /** Orders came from it, but Meta does not know it, so what it cost is within the other campaigns. */

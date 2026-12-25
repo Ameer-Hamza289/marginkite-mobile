@@ -19,7 +19,7 @@ export function StrategyPage({ title, parent, days, above, children }: Props) {
   return (
     <StorePage title={title} parent={parent} read={readStrategy(days)} above={above}>
       {({ data, store }) => {
-        const problem = problemOf(data);
+        const problem = problemOf(data, store.currency);
         if (problem) return <EmptyState {...problem} />;
         return (
           <>

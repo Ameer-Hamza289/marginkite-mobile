@@ -93,6 +93,8 @@ export const strategyReply = z.object({
     /** `error` also when only the campaigns could not be read. */
     meta: status.optional(),
   }),
+  /** The ad account's currency, null when Meta did not say it. Older servers do not send it. */
+  metaAccount: z.object({ currency: z.string().nullable(), fx: z.number() }).nullish(),
   /** Couriers that did not answer while others did. Older servers do not say. */
   couriersSilent: z.array(z.string()).optional(),
   /** Later than asked, when Shopify does not share older orders. */

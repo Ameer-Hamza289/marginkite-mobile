@@ -142,6 +142,8 @@ const notRecorded = [
   'strategy: countedFrom',
   // Only sent by newer servers.
   'strategy: couriersSilent',
+  // Waits for the server to send it, as it does for marketing.
+  'strategy: metaAccount',
   // Only a store with finished orders gets these.
   ...['orders', 'aov', 'deliveryRate', 'productCostPct', 'adPerOrder', 'feeDelivered'].map(
     (field) => `strategy: planner.${field}`,
