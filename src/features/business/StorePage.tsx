@@ -24,6 +24,8 @@ export type Page<T> = {
   update: (change: (data: T) => T) => void;
   /** Reads this page again, without the rest of the store that pulling down also renews. */
   readAgain: () => Promise<unknown>;
+  /** Reads it from the server right now, such as just before a change. Fails when it cannot be read. */
+  readNow: () => Promise<T | null>;
   /** For a page that scrolls by itself, such as a long list. */
   refreshControl: ReactElement<ComponentProps<typeof RefreshControl>>;
   /** Said above the rest when the newest read failed. */
@@ -66,23 +68,27 @@ function NotLoaded({ title, above, waiting, error, onRetry }: NotLoadedProps) {
   );
 }
 
+/** The server answers with an invented store then, which must not be taken for this one. */
+function NotConnected({ title, onCheck }: { title: string; onCheck: () => void }) {
+  return (
+    <EmptyState
+      title="Shopify is not connected"
+      message={`Connect Shopify on the web dashboard to see ${title.toLowerCase()}.`}
+      action={{ label: 'Check again', onPress: onCheck }}
+    />
+  );
+}
+
 function Loaded<T>({ store, reloadStore, title, read, above, children }: LoadedProps<T>) {
   const colors = useColors();
   const storeRead = typeof read === 'function' ? read(store) : read;
   const query = useStoreRead(store.id, storeRead);
   const { data, error, isRefetching, dataUpdatedAt, reload } = query;
 
-  if (data === null) {
-    return (
-      <EmptyState
-        title="Shopify is not connected"
-        message={`Connect Shopify on the web dashboard to see ${title.toLowerCase()}.`}
-        action={{ label: 'Check again', onPress: () => void reload() }}
-      />
-    );
-  }
+  const retry = () => void reload();
+
+  if (data === null) return <NotConnected title={title} onCheck={retry} />;
   if (data === undefined) {
-    const retry = () => void reload();
     return (
       <NotLoaded
         title={title}
@@ -105,6 +111,7 @@ function Loaded<T>({ store, reloadStore, title, read, above, children }: LoadedP
     isReading: isRefetching,
     update: query.update,
     readAgain: query.refetch,
+    readNow: query.readNow,
     refreshControl: (
       <RefreshControl refreshing={isRefetching} onRefresh={refresh} tintColor={colors.brand} />
     ),

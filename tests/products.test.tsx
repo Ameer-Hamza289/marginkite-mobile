@@ -163,8 +163,11 @@ describe('one product', () => {
   });
 
   it('never sends a saved stock again, as some may have been sold since', async () => {
-    const held = await openRing();
-    held.now = { ...ring, variants: [{ ...ring.variants[0], stock: 24 }, ring.variants[1]] };
+    const held = await openRing((body) => {
+      // One is sold right after the new stock is saved.
+      if (body.stock === 25) held.now = withStock(24);
+      return saved(body);
+    });
     await fireEvent.changeText(field('In stock'), '25');
     await press('Save');
     await waitFor(() => expect(field('In stock')).toHaveDisplayValue('24'));
@@ -192,6 +195,47 @@ describe('one product', () => {
     await waitFor(() => expect(held.sent).toEqual([{ inventoryItemId: 'item-1', stock: 10 }]));
   });
 
+  it('does not undo a sale that came after the page was read', async () => {
+    const held = await openRing();
+    await fireEvent.changeText(field('In stock'), '10');
+    // Sold in Shopify meanwhile; the page has not read it again.
+    held.now = withStock(8);
+    await press('Save');
+
+    expect(
+      await screen.findByText('Shopify now has 8. Save again to replace that.'),
+    ).toBeOnTheScreen();
+    expect(held.sent).toEqual([]);
+    await press('Save');
+    await waitFor(() => expect(held.sent).toEqual([{ inventoryItemId: 'item-1', stock: 10 }]));
+  });
+
+  it('sends nothing when the product cannot be checked right before', async () => {
+    let isReadable = true;
+    const read = get('/api/products/7', () =>
+      isReadable
+        ? HttpResponse.json(ring)
+        : HttpResponse.json({ error: 'Shopify did not answer' }, { status: 500 }),
+    );
+    const sent = jest.fn();
+    const change = patch('/api/products/7', () => {
+      sent();
+      return HttpResponse.json({ ok: true });
+    });
+    await open('/products/7', read, change, list());
+    await fireEvent.changeText(await screen.findByLabelText('In stock, Gold'), '10');
+    isReadable = false;
+    await press('Save');
+
+    expect(
+      await screen.findByText(
+        'Nothing was saved, as the product could not be checked first. Shopify did not answer',
+      ),
+    ).toBeOnTheScreen();
+    expect(sent).not.toHaveBeenCalled();
+    expect(field('In stock')).toHaveDisplayValue('10');
+  });
+
   it('forgets a stock that was put back as it was', async () => {
     const held = await openRing();
     await fireEvent.changeText(field('In stock'), '1');
@@ -215,7 +259,7 @@ describe('one product', () => {
     await press('Save');
     await waitFor(() => expect(held.sent).toHaveLength(1));
     await screen.findByText(/It may still have been saved/);
-    expect(await button('Save')).toBeDisabled();
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Save' })).toBeDisabled());
 
     // Never sent again, whatever is sold or changed later.
     held.now = withStock(24);
@@ -231,7 +275,7 @@ describe('one product', () => {
     await fireEvent.changeText(field('In stock'), '25');
     await press('Save');
     await screen.findByText(/It may still have been saved/);
-    expect(await button('Save')).toBeDisabled();
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Save' })).toBeDisabled());
 
     held.now = ring;
     await comeBack();
@@ -297,12 +341,12 @@ describe('one product', () => {
 
   it('keeps what was not saved when it fails halfway, so it can be saved again', async () => {
     let isBroken = true;
-    const held = await openRing(({ inventoryItemId }) =>
-      isBroken && inventoryItemId === 'item-2'
+    const held = await openRing(({ inventoryItemId }) => {
+      if (inventoryItemId === 'item-1') held.now = withStock(1);
+      return isBroken && inventoryItemId === 'item-2'
         ? HttpResponse.json({ error: 'Update stock: throttled' }, { status: 500 })
-        : HttpResponse.json({ ok: true }),
-    );
-    held.now = { ...ring, variants: [{ ...ring.variants[0], stock: 1 }, ring.variants[1]] };
+        : HttpResponse.json({ ok: true });
+    });
     await fireEvent.changeText(field('In stock'), '1');
     await fireEvent.changeText(field('In stock', 'Silver'), '2');
     await press('Save');

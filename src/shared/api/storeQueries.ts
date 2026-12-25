@@ -11,15 +11,16 @@ export function useReloadable<T>(
   const queryClient = useQueryClient();
   const query = useQuery({ queryKey, queryFn: () => read(false), enabled });
 
+  /** Asks the server now, past its cache, and fails when it cannot be read. */
+  const readNow = () =>
+    queryClient.fetchQuery({ queryKey, queryFn: () => read(true), staleTime: 0, retry: false });
   const reload = () =>
     enabled
-      ? queryClient
-          .fetchQuery({ queryKey, queryFn: () => read(true), staleTime: 0, retry: false })
-          // The failure is kept on the query, where the screen shows it.
-          .catch(() => undefined)
+      ? // The failure is kept on the query, where the screen shows it.
+        readNow().catch(() => undefined)
       : Promise.resolve();
 
-  return { ...query, reload };
+  return { ...query, reload, readNow };
 }
 
 /** The server answers for whichever store the session is on, which may no longer be the one shown. */

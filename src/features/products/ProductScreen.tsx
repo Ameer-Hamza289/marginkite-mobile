@@ -70,16 +70,20 @@ function useEdit(page: Page<Product>, hiding: Saving) {
     leaving,
   );
 
-  const save = () => {
-    const found = problemsOf(page.data, typed);
+  /** What to send of what is typed, given the product; nothing, once what is wrong is shown. */
+  const changesFor = (product: Product) => {
+    const open = stillTyped(typed, product);
+    const found = problemsOf(product, open);
     if (!Object.keys(found).length) {
       setTried(undefined);
-      return saving.run(changesOf(page.data, typed));
+      return changesOf(product, open);
     }
-    const news = withNews(typed, page.data);
+    const news = withNews(open, product);
     setTried({ typed: news, problems: found });
     replace(news);
   };
+  // Checked against what Shopify has right before sending, not this page: stock may have sold since.
+  const save = () => saving.run(changesFor);
   const problems = tried?.typed === typed ? tried.problems : noProblems;
   return { typed, type, problems, save, saving, isChanged };
 }
