@@ -54,7 +54,14 @@ function Loaded<T>({ store, reloadStore, title, read, children }: LoadedProps<T>
     );
   }
   if (data === undefined) {
-    if (error) return <ErrorState title={`Could not load ${title.toLowerCase()}`} message={error.message} onRetry={() => void reload()} />;
+    if (error)
+      return (
+        <ErrorState
+          title={`Could not load ${title.toLowerCase()}`}
+          message={error.message}
+          onRetry={() => void reload()}
+        />
+      );
     return <LoadingState label={`Loading ${title.toLowerCase()}`} />;
   }
   const refresh = () => {

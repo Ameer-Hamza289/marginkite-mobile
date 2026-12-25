@@ -90,5 +90,10 @@ const styles = StyleSheet.create({
     borderTopRightRadius: 3,
   },
   // Wraps, so that long labels in a large font do not run together.
-  ends: { flexDirection: 'row', flexWrap: 'wrap', columnGap: spacing.md, justifyContent: 'space-between' },
+  ends: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    columnGap: spacing.md,
+    justifyContent: 'space-between',
+  },
 });
