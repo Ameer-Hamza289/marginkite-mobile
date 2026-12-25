@@ -123,21 +123,33 @@ export function StoreFrame<T>(props: Props<T>) {
   );
 }
 
-type ScrollingProps<T> = { page: Page<T>; above?: ReactNode; children: ReactNode };
+type ScrollProps = {
+  page: Pick<Page<unknown>, 'refreshControl' | 'outdated'>;
+  above?: ReactNode;
+  /** Stays in place below what scrolls, such as a `BottomBar` with the page's next step. */
+  bar?: ReactNode;
+  children: ReactNode;
+};
 
-function Scrolling<T>({ page, above, children }: ScrollingProps<T>) {
+/** The scrolling body of a page about the business, for a page in a `StoreFrame` that has a bar below it. */
+export function StoreScroll({ page, above, bar, children }: ScrollProps) {
   const { bottom } = useSafeAreaInsets();
+  // A bar keeps clear of the phone's own edge by itself.
+  const end = bar ? spacing.lg : spacing.lg + bottom;
   return (
-    <ScrollView
-      contentContainerStyle={[styles.content, { paddingBottom: spacing.lg + bottom }]}
-      keyboardShouldPersistTaps="handled"
-      automaticallyAdjustKeyboardInsets
-      refreshControl={page.refreshControl}
-    >
-      {above}
-      {page.outdated}
-      {children}
-    </ScrollView>
+    <>
+      <ScrollView
+        contentContainerStyle={[styles.content, { paddingBottom: end }]}
+        keyboardShouldPersistTaps="handled"
+        automaticallyAdjustKeyboardInsets
+        refreshControl={page.refreshControl}
+      >
+        {above}
+        {page.outdated}
+        {children}
+      </ScrollView>
+      {bar}
+    </>
   );
 }
 
@@ -146,9 +158,9 @@ export function StorePage<T>({ children, ...props }: Props<T>) {
   return (
     <StoreFrame {...props}>
       {(page) => (
-        <Scrolling page={page} above={props.above}>
+        <StoreScroll page={page} above={props.above}>
           {children(page)}
-        </Scrolling>
+        </StoreScroll>
       )}
     </StoreFrame>
   );

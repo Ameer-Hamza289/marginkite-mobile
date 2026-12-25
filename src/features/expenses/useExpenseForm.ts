@@ -50,6 +50,18 @@ function useSend({ page, expense }: Input, fields: Fields, scope: Scope, isFille
   });
 }
 
+type Versions = { saved?: Fields; known: Fields; fields: Fields; firstDay?: string };
+
+/** What became of the expense since the person last looked: nothing, their own save, or a change to tell. */
+function changedMeanwhile({ saved, known, fields, firstDay }: Versions) {
+  if (!saved || isSame(saved, known)) return undefined;
+  // Its answer was lost, but the server has what was typed, so there is nothing left to send.
+  if (isSame(saved, fields)) return 'saved';
+  // It may have been split into two by now, of which this is the past.
+  if (firstDay) return 'This expense was changed meanwhile. Open it from the list again.';
+  return 'This expense was changed meanwhile. Save again to replace it with yours.';
+}
+
 /** What is typed about an expense, and sending it. */
 export function useExpenseForm(input: Input) {
   const { page, today, expense } = input;
@@ -66,7 +78,7 @@ export function useExpenseForm(input: Input) {
   const [problems, setProblems] = useState<Problems>({});
   const [news, setNews] = useState<string>();
   const isChanged = !isSame(fields, start);
-  const { run, isPending, problem } = useSend(input, fields, scope, isChanged);
+  const { run, goOn, isPending, problem } = useSend(input, fields, scope, isChanged);
 
   const onChange = (part: Partial<Fields>) => {
     setFields({ ...fields, ...part });
@@ -84,13 +96,11 @@ export function useExpenseForm(input: Input) {
     setProblems(found);
     setNews(undefined);
     if (Object.keys(found).length) return;
-    if (saved && !isSame(saved, known)) {
-      // It may have been split into two by now, of which this is the past.
-      if (firstDay)
-        return setNews('This expense was changed meanwhile. Open it from the list again.');
-      setKnown(saved);
-      return setNews('This expense was changed meanwhile. Save again to replace it with yours.');
-    }
+    const meanwhile = changedMeanwhile({ saved, known, fields, firstDay });
+    if (meanwhile === 'saved') return goOn();
+    // Once told, a second press replaces it. One split in two stays refused.
+    if (meanwhile && saved && !firstDay) setKnown(saved);
+    if (meanwhile) return setNews(meanwhile);
     run('save');
   };
   const isIncomplete = Object.keys(problems).length > 0;

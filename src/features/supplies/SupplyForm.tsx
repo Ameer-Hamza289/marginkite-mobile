@@ -1,9 +1,24 @@
 import type { ComponentProps } from 'react';
 import { useRef, useState } from 'react';
 
-import { StorePage, useSendOnce, useStoreChange } from '@/features/business';
+import {
+  type Page,
+  StoreFrame,
+  StoreScroll,
+  useSendOnce,
+  useStoreChange,
+} from '@/features/business';
 import { amountIn } from '@/shared/format';
-import { Button, Card, ChoiceList, ErrorText, SwitchRow, Text, TextField } from '@/shared/ui';
+import {
+  BottomBar,
+  Button,
+  Card,
+  ChoiceList,
+  ErrorText,
+  SwitchRow,
+  Text,
+  TextField,
+} from '@/shared/ui';
 
 import {
   aboutSupply,
@@ -124,12 +139,14 @@ function HowItIsUsed(card: CardProps) {
   );
 }
 
-type FormProps = { storeId: string; isOutdated: boolean; supply?: Supply };
+type FormPage = Pick<Page<unknown>, 'store' | 'isOutdated' | 'refreshControl' | 'outdated'>;
+type FormProps = { page: FormPage; supply?: Supply };
 
-function SupplyForm({ storeId, isOutdated, supply }: FormProps) {
+function SupplyForm({ page, supply }: FormProps) {
   const [before] = useState(() => fieldsOf(supply));
   const [fields, setFields] = useState(before);
   const [problems, setProblems] = useState<Problems>({});
+  const storeId = page.store.id;
   const { run, isPending, problem } = useSave({ storeId, before, now: fields, supply });
 
   const card = {
@@ -147,35 +164,37 @@ function SupplyForm({ storeId, isOutdated, supply }: FormProps) {
     run(undefined);
   };
   const isIncomplete = Object.keys(problems).length > 0;
-  return (
-    <>
-      <WhatItIs {...card} isNew={!supply} />
-      <HowItIsUsed {...card} />
+  const bar = (
+    <BottomBar>
       <ErrorText message={isIncomplete ? 'Not saved yet. Correct what is marked.' : problem} />
       <Button
         label={supply ? 'Save' : 'Add supply'}
         loading={isPending}
-        disabled={isOutdated}
+        disabled={page.isOutdated}
         onPress={submit}
       />
-    </>
+    </BottomBar>
+  );
+  return (
+    <StoreScroll page={page} bar={bar}>
+      <WhatItIs {...card} isNew={!supply} />
+      <HowItIsUsed {...card} />
+    </StoreScroll>
   );
 }
 
 export function NewSupplyScreen() {
   return (
-    <StorePage title="Add supply" parent="/supplies" read={readSupplies}>
-      {({ store, isOutdated }) => <SupplyForm storeId={store.id} isOutdated={isOutdated} />}
-    </StorePage>
+    <StoreFrame title="Add supply" parent="/supplies" read={readSupplies}>
+      {(page) => <SupplyForm page={page} />}
+    </StoreFrame>
   );
 }
 
 export function EditSupplyScreen() {
   return (
     <SupplyPage title="Edit supply" isForm>
-      {(supply, { store, isOutdated }) => (
-        <SupplyForm storeId={store.id} isOutdated={isOutdated} supply={supply} />
-      )}
+      {(supply, page) => <SupplyForm page={page} supply={supply} />}
     </SupplyPage>
   );
 }

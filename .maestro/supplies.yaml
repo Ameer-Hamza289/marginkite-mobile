@@ -16,10 +16,7 @@ appId: com.marginkite.app
       id: screen-title-supply
     timeout: 180000
 - takeScreenshot: ${SCHEME}-supply
-- scrollUntilVisible:
-    element: Add stock
-    centerElement: true
-    timeout: 180000
+# Stays below the page, so it needs no scrolling.
 - tapOn: Add stock
 - extendedWaitUntil:
     visible:

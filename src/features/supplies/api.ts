@@ -1,5 +1,6 @@
 import { z } from 'zod';
 
+import { mayHaveChanged } from '@/features/business';
 import { request } from '@/shared/api';
 
 const supply = z.object({
@@ -88,9 +89,24 @@ export const restock = (token: string, id: string, body: Restock, requestId: str
 export const saveSupply = (token: string, id: string, body: Partial<SupplyDetails>) =>
   request(pathOf(id), { schema: changed, method: 'PUT', token, body });
 
-/** The count becomes this number, so sending it twice changes nothing more. */
-export const saveCount = (token: string, id: string, body: { count: number; note: string }) =>
-  request(`${pathOf(id)}/count`, { schema: changed, token, body });
+export type Count = { count: number; note: string };
+
+/**
+ * The count becomes this number. Sending it again is not harmless: a parcel booked in between would be put
+ * back. So when nobody knows whether it arrived, a count that the server now has is taken as saved.
+ */
+export async function saveCount(token: string, id: string, body: Count, before: number) {
+  try {
+    return await request(`${pathOf(id)}/count`, { schema: changed, token, body });
+  } catch (error) {
+    // A count that was already right says nothing about whether this one arrived.
+    if (body.count === before || !mayHaveChanged(error)) throw error;
+    const now = await readAll(token).catch(() => undefined);
+    const found = now?.supplies.find((one) => one.id === id);
+    if (found?.onHand !== body.count) throw error;
+    return { id };
+  }
+}
 
 export const removeSupply = (token: string, id: string) =>
   request(pathOf(id), { schema: supplyRemovedReply, method: 'DELETE', token, body: {} });

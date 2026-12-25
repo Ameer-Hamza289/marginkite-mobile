@@ -3,6 +3,7 @@ import { HttpResponse } from 'msw';
 import { type Question, questions } from '@/shared/ui';
 
 import { fireEvent, openApp, screen, waitFor } from './support/app';
+import { staysBelowTheScroll } from './support/layout';
 import { button, press } from './support/orderActions';
 import { savedItems } from './support/secureStore';
 import { get, post, put, remove, server } from './support/server';
@@ -85,6 +86,15 @@ describe('the supplies', () => {
     expect(screen.getByLabelText('Worth: Rs 200')).toBeOnTheScreen();
   });
 
+  it.each([
+    [4.6, 'Lasts about 4 days'],
+    [1.9, 'Lasts about 1 day'],
+  ])('say a stock that lasts %s days in whole days', async (daysLeft, words) => {
+    shop([{ ...bag, daysLeft, low: false }]);
+    await open('/supplies');
+    expect(await button(new RegExp(`^Mailer bag, ${words}, 40`))).toBeOnTheScreen();
+  });
+
   it('offer to add the first one', async () => {
     shop([]);
     await open('/supplies');
@@ -133,10 +143,12 @@ describe('one supply', () => {
     expect(held.sent).toHaveLength(1);
   });
 
-  it('says so when it is gone', async () => {
+  it('says so when it is gone, and leads back to the list', async () => {
     shop([box]);
     await open(`/supplies/${id}`);
     expect(await screen.findByText('Supply not found')).toBeOnTheScreen();
+    await press('Back to supplies');
+    expect(await button(/^Gift box/)).toBeOnTheScreen();
   });
 });
 
@@ -157,6 +169,26 @@ describe('adding stock', () => {
     expect(held.sent).toEqual([
       { body: { qty: 1000, unitCost: 3.25, note: 'From the market' }, id: expect.any(String) },
     ]);
+  });
+
+  it('goes back to the supply at once, while it is read again', async () => {
+    const held = shop();
+    await open(`/supplies/${id}`);
+    await press('Add stock');
+    await type('How many you bought', '100');
+    let answerRead = () => {};
+    const slowRead = () =>
+      new Promise<Response>((done) => {
+        answerRead = () => done(HttpResponse.json({ supplies: held.all }));
+      });
+    server.use(get('/api/supplies', slowRead as never));
+    await fireEvent.press(save());
+
+    await waitFor(() => expect(screen.queryByTestId('restock-save')).not.toBeOnTheScreen());
+    expect(screen.getByLabelText('In stock: 40')).toBeOnTheScreen();
+    held.all = [{ ...bag, onHand: 140 }];
+    answerRead();
+    expect(await screen.findByLabelText('In stock: 140')).toBeOnTheScreen();
   });
 
   it.each([
@@ -239,15 +271,103 @@ describe('adding stock', () => {
   });
 });
 
-it('correcting the count sends what was counted, also none', async () => {
-  const held = shop();
-  await open(`/supplies/${id}/count`);
-  await press('Save count');
-  expect(await screen.findByText('Enter how many you counted, such as 80')).toBeOnTheScreen();
-  await type('How many you counted', '0');
-  await press('Save count');
+const failures = [
+  ['the connection dropped', () => HttpResponse.error()],
+  ['the server broke', broken],
+] as const;
 
-  await waitFor(() => expect(held.sent[0]?.body).toEqual({ count: 0, note: '' }));
+describe('correcting the count', () => {
+  const page = `/supplies/${id}/count`;
+
+  it('sends what was counted, also none', async () => {
+    const held = shop();
+    await open(page);
+    await press('Save count');
+    expect(await screen.findByText('Enter how many you counted, such as 80')).toBeOnTheScreen();
+    await type('How many you counted', '0');
+    await press('Save count');
+
+    await waitFor(() => expect(held.sent[0]?.body).toEqual({ count: 0, note: '' }));
+  });
+
+  it('says how far the typed count is from what MarginKite thinks', async () => {
+    shop();
+    await open(page);
+    expect(await screen.findByLabelText('How many you counted')).toBeOnTheScreen();
+    expect(screen.queryByText(/than MarginKite thinks/)).not.toBeOnTheScreen();
+    await type('How many you counted', '15');
+    expect(screen.getByText('That is 25 fewer than MarginKite thinks.')).toBeOnTheScreen();
+    await type('How many you counted', '42.5');
+    expect(screen.getByText('That is 2.5 more than MarginKite thinks.')).toBeOnTheScreen();
+    await type('How many you counted', '40');
+    expect(screen.getByText('That is what MarginKite thinks too.')).toBeOnTheScreen();
+    await type('How many you counted', 'eighty');
+    expect(screen.queryByText(/MarginKite thinks too|than MarginKite/)).not.toBeOnTheScreen();
+  });
+
+  it.each(failures)('takes it as saved when %s but the count arrived', async (_, fail) => {
+    const held = shop();
+    held.answer = () => {
+      held.all = [{ ...bag, onHand: 80 }];
+      return fail();
+    };
+    await open(`/supplies/${id}`);
+    await press('Correct the count');
+    await type('How many you counted', '80');
+    await press('Save count');
+
+    expect(await screen.findByLabelText('In stock: 80')).toBeOnTheScreen();
+    expect(screen.queryByRole('button', { name: 'Save count' })).not.toBeOnTheScreen();
+    expect(held.sent).toHaveLength(1);
+  });
+
+  it.each(failures)('asks to check the count when %s and it did not arrive', async (_, fail) => {
+    const held = shop();
+    held.answer = fail;
+    await open(page);
+    await type('How many you counted', '80');
+    await press('Save count');
+
+    expect(
+      await screen.findByText(/may still have been saved. Check the count of this supply/),
+    ).toBeOnTheScreen();
+    expect(held.sent).toHaveLength(1);
+  });
+
+  it('cannot tell from a count that was already right', async () => {
+    const held = shop();
+    held.answer = broken;
+    await open(page);
+    await type('How many you counted', '40');
+    await press('Save count');
+
+    expect(await screen.findByText(/may still have been saved/)).toBeOnTheScreen();
+    expect(held.sent).toHaveLength(1);
+  });
+});
+
+it.each(failures)('says to look at the list when removing fails as %s', async (_, fail) => {
+  const held = shop();
+  held.answer = fail;
+  jest.spyOn(questions, 'ask').mockResolvedValue(true);
+  await open(`/supplies/${id}`);
+  await press('Remove');
+
+  expect(
+    await screen.findByText(/may still have been saved. Go back to the list to see whether/),
+  ).toBeOnTheScreen();
+  expect(screen.getByLabelText('In stock: 40')).toBeOnTheScreen();
+  expect(held.sent).toHaveLength(1);
+});
+
+it.each([
+  ['/supplies/new', 'Add supply'],
+  [`/supplies/${id}/edit`, 'Save'],
+  [`/supplies/${id}`, 'Add stock'],
+])('keeps the next step of %s under the thumb', async (path, label) => {
+  shop();
+  await open(path);
+  expect(await staysBelowTheScroll(label)).toBe(true);
 });
 
 describe('the form', () => {
