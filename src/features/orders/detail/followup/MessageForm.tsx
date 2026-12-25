@@ -31,6 +31,8 @@ type Props = {
   contacts: Contacts;
   sending: Sending;
   ready: boolean;
+  /** What the message is about is being read again; until then it cannot be sent. */
+  reading: boolean;
   /** The first way to send is the main step, unless something else on the page is. */
   isMainStep?: boolean;
   /** Shown above the ways to send once the message was handed to another app. */
@@ -46,10 +48,47 @@ function HowToReachPostex() {
   );
 }
 
+type WaysProps = Pick<Props, 'ready' | 'reading' | 'isMainStep' | 'afterwards'> & {
+  ways: Way[];
+  sending: Sending;
+};
+
+/** The ways to send, with what to say once the message was handed to another app. */
+function WaysToSend({ ways, sending, ready, reading, isMainStep, afterwards }: WaysProps) {
+  const { opened, send } = sending;
+  return (
+    <Footer>
+      <BottomBar>
+        <View style={styles.bar}>
+          {opened ? afterwards(opened) : null}
+          <ButtonRow>
+            {ways.map((way, index) => (
+              <Button
+                key={way.channel}
+                label={way.label}
+                variant={index === 0 && !opened && isMainStep ? 'primary' : 'secondary'}
+                disabled={!ready}
+                loading={reading}
+                onPress={() => void send(way)}
+              />
+            ))}
+          </ButtonRow>
+        </View>
+      </BottomBar>
+    </Footer>
+  );
+}
+
 /** A message to a courier, to change and send with another app. The ways to send stay under the thumb. */
-export function MessageForm(props: Props) {
-  const { title, courier, contacts, sending, ready, isMainStep = true, afterwards } = props;
-  const { message, change, opened, send } = sending;
+export function MessageForm({
+  title,
+  courier,
+  contacts,
+  sending,
+  isMainStep = true,
+  ...props
+}: Props) {
+  const { message, change } = sending;
   const ways = waysToSend(courier, contacts);
   const isPostexUnknown = courier === 'postex' && ways.length === 1;
 
@@ -69,24 +108,7 @@ export function MessageForm(props: Props) {
         />
         {isPostexUnknown ? <HowToReachPostex /> : null}
       </Section>
-      <Footer>
-        <BottomBar>
-          <View style={styles.bar}>
-            {opened ? afterwards(opened) : null}
-            <ButtonRow>
-              {ways.map((way, index) => (
-                <Button
-                  key={way.channel}
-                  label={way.label}
-                  variant={index === 0 && !opened && isMainStep ? 'primary' : 'secondary'}
-                  disabled={!ready}
-                  onPress={() => void send(way)}
-                />
-              ))}
-            </ButtonRow>
-          </View>
-        </BottomBar>
-      </Footer>
+      <WaysToSend ways={ways} sending={sending} isMainStep={isMainStep} {...props} />
     </>
   );
 }

@@ -75,7 +75,7 @@ export const useIsChanging = (storeId: string, id: string) =>
  * Makes changes to an order, one at a time. A change runs from the first question until the order has
  * been read again, and keeps running if its screen is closed.
  */
-export function useOrderChange({ storeId, id, order, ready }: OrderContext) {
+export function useOrderChange({ storeId, id, order, ready, refreshing }: OrderContext) {
   const token = useToken();
   const queryClient = useQueryClient();
   const readOrder = useReadOrder(storeId, id);
@@ -114,5 +114,6 @@ export function useOrderChange({ storeId, id, order, ready }: OrderContext) {
     return mutation.mutateAsync(change).catch(() => null);
   };
 
-  return { make, busy: mutation.isPending, disabled: !ready || running };
+  // While the order is read again the buttons cannot be pressed, and say why by showing they are busy.
+  return { make, busy: mutation.isPending || refreshing, disabled: !ready || running };
 }

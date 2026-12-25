@@ -48,6 +48,7 @@ function FollowUpForm({ context, followUp, contacts }: FormProps) {
       contacts={contacts}
       sending={sending}
       ready={context.ready}
+      reading={context.refreshing}
       afterwards={(channel) => <WasItSent what={name} mark={mark} channel={channel} />}
     />
   );

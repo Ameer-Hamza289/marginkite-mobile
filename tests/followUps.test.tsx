@@ -448,3 +448,45 @@ describe('when something goes wrong', () => {
     expect(await screen.findByText('These parcels moved on.')).toBeOnTheScreen();
   });
 });
+
+describe('while the parcels are read again by themselves', () => {
+  const slowly = { hold: null as Promise<void> | null };
+  const list = get('/api/ops/orders', async () => {
+    reads += 1;
+    if (slowly.hold) await slowly.hold;
+    return HttpResponse.json({ rows, counts: {} });
+  });
+  const readAgainSlowly = async () => {
+    let answer = () => {};
+    slowly.hold = new Promise<void>((resolve) => (answer = resolve));
+    const before = reads;
+    await act(() => focusManager.setFocused(false));
+    await act(() => focusManager.setFocused(true));
+    await waitFor(() => expect(reads).toBeGreaterThan(before));
+    return () => {
+      slowly.hold = null;
+      answer();
+    };
+  };
+  const isBusyThenFree = async (name: string, answer: () => void) => {
+    await waitFor(() => expect(screen.getByRole('button', { name })).toBeBusy());
+    answer();
+    await waitFor(() => expect(screen.getByRole('button', { name })).toBeEnabled());
+  };
+  afterEach(() => act(() => focusManager.setFocused(undefined)));
+
+  it('shows the button that writes the message as busy', async () => {
+    await openWith(page, [stuck(1)], {}, list);
+    expect(await button('Write to PostEx about 1 parcel')).toBeEnabled();
+
+    await isBusyThenFree('Write to PostEx about 1 parcel', await readAgainSlowly());
+  });
+
+  it('shows the ways to send the message as busy', async () => {
+    await openWith(page, [stuck(1)], {}, list);
+    await press('Write to PostEx about 1 parcel');
+    expect(await button('Share message')).toBeEnabled();
+
+    await isBusyThenFree('Share message', await readAgainSlowly());
+  });
+});
