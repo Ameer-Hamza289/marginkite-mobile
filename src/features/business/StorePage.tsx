@@ -46,12 +46,13 @@ type Props<T> = {
 type NotLoadedProps = {
   title: string;
   above?: ReactNode;
+  waiting?: string;
   error: Error | null;
   onRetry: () => void;
 };
 
 /** What there is to see before the page has been read. */
-function NotLoaded({ title, above, error, onRetry }: NotLoadedProps) {
+function NotLoaded({ title, above, waiting, error, onRetry }: NotLoadedProps) {
   const name = title.toLowerCase();
   return (
     <>
@@ -59,7 +60,7 @@ function NotLoaded({ title, above, error, onRetry }: NotLoadedProps) {
       {error ? (
         <ErrorState title={`Could not load ${name}`} message={error.message} onRetry={onRetry} />
       ) : (
-        <LoadingState label={`Loading ${name}`} />
+        <LoadingState label={waiting ?? `Loading ${name}`} shape="page" />
       )}
     </>
   );
@@ -67,7 +68,8 @@ function NotLoaded({ title, above, error, onRetry }: NotLoadedProps) {
 
 function Loaded<T>({ store, reloadStore, title, read, above, children }: LoadedProps<T>) {
   const colors = useColors();
-  const query = useStoreRead(store.id, typeof read === 'function' ? read(store) : read);
+  const storeRead = typeof read === 'function' ? read(store) : read;
+  const query = useStoreRead(store.id, storeRead);
   const { data, error, isRefetching, dataUpdatedAt, reload } = query;
 
   if (data === null) {
@@ -80,7 +82,16 @@ function Loaded<T>({ store, reloadStore, title, read, above, children }: LoadedP
     );
   }
   if (data === undefined) {
-    return <NotLoaded title={title} above={above} error={error} onRetry={() => void reload()} />;
+    const retry = () => void reload();
+    return (
+      <NotLoaded
+        title={title}
+        above={above}
+        waiting={storeRead.waiting}
+        error={error}
+        onRetry={retry}
+      />
+    );
   }
   const refresh = () => {
     void reloadStore();

@@ -10,6 +10,8 @@ export type StoreRead<T> = {
   load: (token: string, fresh: boolean) => Promise<T & { storeId?: string }>;
   /** For a reply that tells by itself that it is invented, which saves asking for that first. */
   isSample?: (reply: T) => boolean;
+  /** Said while it is first read, for a read that can take long, instead of "Loading". */
+  waiting?: string;
 };
 
 /**

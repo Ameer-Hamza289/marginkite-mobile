@@ -165,6 +165,30 @@ describe('courier money', () => {
     expect(held.reads).toBe(0);
   });
 
+  it('says that asking the couriers can take a minute', async () => {
+    let answer = () => {};
+    const slow = get(
+      '/api/cod',
+      () => new Promise<Response>((resolve) => (answer = () => resolve(HttpResponse.json(money)))),
+    );
+    await open('/courier-money', slow);
+
+    const waiting = 'Asking your couriers, this can take a minute';
+    expect(await screen.findByRole('progressbar', { name: waiting })).toBeOnTheScreen();
+    await act(() => answer());
+    expect(await screen.findByLabelText(/From 12 delivered/)).toBeOnTheScreen();
+    expect(screen.queryByRole('progressbar', { name: waiting })).not.toBeOnTheScreen();
+  });
+
+  it('names the page that could not be read', async () => {
+    const broken = get('/api/cod', () =>
+      HttpResponse.json({ error: 'No answer' }, { status: 400 }),
+    );
+    await open('/courier-money', broken);
+
+    expect(await screen.findByText('Could not load courier money')).toBeOnTheScreen();
+  });
+
   it('can try again when it could not be read', async () => {
     let works = false;
     const handler = get('/api/cod', () =>
