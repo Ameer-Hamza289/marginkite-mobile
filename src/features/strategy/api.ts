@@ -136,6 +136,7 @@ const READ_TIMEOUT_MS = 90_000;
 export const readStrategy = (days: number): StoreRead<Strategy> => ({
   name: `strategy:${days}`,
   isSample: ({ connections }) => connections.orders === 'demo',
+  waiting: 'The first read of your orders can take a minute. Later ones are quicker.',
   load: (token, fresh) =>
     request(`/api/strategy?days=${days}${fresh ? '&refresh=1' : ''}`, {
       schema: strategyReply,

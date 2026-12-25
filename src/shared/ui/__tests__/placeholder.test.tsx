@@ -15,6 +15,14 @@ describe('loading outlines', () => {
     expect(screen.getByRole('progressbar', { name: 'Loading the order' })).toBeOnTheScreen();
   });
 
+  it('says on screen why a long wait is long', async () => {
+    const note = 'The first read can take a minute.';
+    await render(<LoadingState label={note} note={note} shape="page" />);
+
+    expect(screen.getByRole('progressbar', { name: note })).toBeOnTheScreen();
+    expect(screen.getByText(note)).toBeOnTheScreen();
+  });
+
   it('keeps the spinner for a wait with no fixed shape', async () => {
     await render(<LoadingState label="Preparing the booking" />);
 

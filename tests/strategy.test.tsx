@@ -4,7 +4,7 @@ import { planAfter, profitOf } from '@/features/strategy/plan';
 
 import { strategyReport } from '../e2e/strategy.ts';
 
-import { openApp, screen } from './support/app';
+import { act, openApp, screen } from './support/app';
 import { press } from './support/orderActions';
 import { savedItems } from './support/secureStore';
 import { get, server } from './support/server';
@@ -177,6 +177,21 @@ describe('strategy', () => {
     expect(await screen.findByText(/^Nothing to change right now/)).toBeOnTheScreen();
     expect(screen.queryByText('Where the money went')).not.toBeOnTheScreen();
     expect(screen.queryByText('Try out a change')).not.toBeOnTheScreen();
+  });
+
+  it('says on screen that the first read can take a while', async () => {
+    server.use(
+      get('/api/strategy', async () => {
+        await new Promise((resolve) => setTimeout(resolve, 30_000));
+        return HttpResponse.json(strategyReport);
+      }),
+    );
+    await open();
+    expect(
+      await screen.findByText(/^The first read of your orders can take a minute/),
+    ).toBeOnTheScreen();
+    await act(() => jest.advanceTimersByTimeAsync(31_000));
+    expect(await screen.findByLabelText('Profit: Rs 61,000')).toBeOnTheScreen();
   });
 
   it('says when it could not look back as far as asked', async () => {

@@ -64,7 +64,7 @@ function NotLoaded({ title, above, waiting, error, onRetry }: NotLoadedProps) {
       {error ? (
         <ErrorState title={`Could not load ${name}`} message={error.message} onRetry={onRetry} />
       ) : (
-        <LoadingState label={waiting ?? `Loading ${name}`} shape="page" />
+        <LoadingState label={waiting ?? `Loading ${name}`} note={waiting} shape="page" />
       )}
     </>
   );
