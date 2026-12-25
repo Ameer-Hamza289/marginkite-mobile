@@ -218,6 +218,19 @@ describe('two periods', () => {
     expect(screen.getByLabelText(/^Sales by hour\. Best hour: Rs 1,000/)).toBeOnTheScreen();
   });
 
+  it('read the hour of yesterday from its label, when hours without orders are left out', async () => {
+    const hour = (label: string) => ({ label, revenue: 1000, orders: 1 });
+    // Yesterday sold at 1 AM, 1 PM and 6 PM only: by 2 PM, the first two count.
+    const yesterday = ['01:00', '13:00', '18:00'].map(hour);
+    answer({ series: [hour('10:00')], revenue: 3000 }, { series: yesterday });
+    await open('/stats/today');
+
+    expect(
+      await screen.findByLabelText('Sales, Yesterday by 2:00 PM: Rs 2,000, Rs 3,000, +50%'),
+    ).toBeOnTheScreen();
+    expect(screen.getByLabelText('Orders, Yesterday by 2:00 PM: 2, 10, +400%')).toBeOnTheScreen();
+  });
+
   it('can hold a month against the year before', async () => {
     const asked = answer();
     await open('/stats/2025-12');

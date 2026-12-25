@@ -41,14 +41,17 @@ export const profitName = ({ adsLive }: Figures) => (adsLive ? 'Profit' : 'Profi
 /** What was delivered and returned is only known from the couriers. */
 export const knowsReturns = ({ couriersLive }: Figures) => couriersLive !== false;
 
+/** How much of an hour such as "14:00" had passed by then. The server may leave out an hour without orders. */
+function shareOfHour(label: string, hours: number) {
+  if (!/^\d{2}:/.test(label)) return 0;
+  return Math.min(1, Math.max(0, hours - Number(label.slice(0, 2))));
+}
+
 /** Yesterday up to the time it is now, taking its orders in this hour as spread evenly. */
 function untilSameTime({ series }: PeriodStats, timezone: string, moment: Date) {
   const hours = minutesIntoDay(timezone, moment) / 60;
   const until = (pick: (hour: PeriodStats['series'][number]) => number) =>
-    series.reduce(
-      (total, hour, index) => total + pick(hour) * Math.min(1, Math.max(0, hours - index)),
-      0,
-    );
+    series.reduce((total, hour) => total + pick(hour) * shareOfHour(hour.label, hours), 0);
   return {
     revenue: until(({ revenue }) => revenue),
     orders: Math.round(until(({ orders }) => orders)),
