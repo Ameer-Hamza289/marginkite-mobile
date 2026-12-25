@@ -37,10 +37,20 @@ describe('one message about several parcels', () => {
     const { subject, body } = messageTo([late, notPickedUp], contacts, locale);
 
     expect(subject).toBe('Follow-up: 2 parcels need action - Pearl House');
-    expect(body).toMatch(/\n1\. PX-7 \(order #7, Multan\)\nIt has been at your Multan hub since/);
     expect(body).toMatch(
-      /\n\n2\. PX-8 \(order #8\)\nIt was booked but .*We have asked about this parcel before\.\n\nPlease/,
+      /\n1\. PX-7 \(order #7, Multan\)\nLatest: Booked \(Jan 15, 11:00\sAM\)\nIt has been at your Multan hub since/,
     );
+    expect(body).toMatch(
+      /\n\n2\. PX-8 \(order #8\)\nLatest: .*\nIt was booked but .*We have asked about this parcel before\.\n\nPlease/,
+    );
+  });
+
+  it('gives the amount to collect of each, in the store currency', () => {
+    const withCod = { ...late, cod: 4500 };
+    const { body } = messageTo([withCod, notPickedUp], contacts, locale);
+
+    expect(body).toMatch(/1\. PX-7 .*\nLatest: Booked \(.*\)\. COD: Rs 4,500\n/);
+    expect(body).toMatch(/2\. PX-8 .*\nLatest: Booked \([^)]*\)\n/);
   });
 
   it('names what they have in common', () => {
