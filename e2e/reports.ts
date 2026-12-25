@@ -37,7 +37,10 @@ export const shippingReport = {
     deliveryRate: 71 / 88,
     returnRate: 17 / 88,
     transitAmt: 21_000,
-    transitCount: 8,
+    transitCount: 6,
+    unbookedCount: 2,
+    cogsPct: 0,
+    cogsCoverage: 1,
     fees: 21_560,
   },
   scorecard: {
@@ -99,6 +102,18 @@ export const marketingReport = {
     campaignOf('c-eid', 'Eid gifts, women 25–40', 38, 24_000, 13_400),
     campaignOf('c-watch', 'Watches, retargeting', 16, 15_000, -4_200),
     { ...campaignOf('c-old', 'Winter sale', 6, 3_000, 1_150), status: 'PAUSED' },
+    // Orders of an ad without a tag: the server knows no more of it than their number.
+    {
+      ...campaignOf('__untagged', 'Meta ads (no campaign tag)', 4, 1, 2_900),
+      status: null,
+      spend: 0,
+      ctr: null,
+      cpa: null,
+      roas: null,
+      deliveredRoas: null,
+      metaRoas: null,
+      profitRoas: null,
+    },
   ],
   funnel: [
     { label: 'Impressions', value: 412_300 },

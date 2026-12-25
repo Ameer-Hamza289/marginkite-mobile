@@ -8,23 +8,27 @@ import { useReloadable, useStoreCheck } from '@/shared/api';
 export type StoreRead<T> = {
   name: string;
   load: (token: string, fresh: boolean) => Promise<T & { storeId?: string }>;
+  /** For a reply that tells by itself that it is invented, which saves asking for that first. */
+  isSample?: (reply: T) => boolean;
 };
 
 /**
  * Reads something about the store. Null when Shopify is not connected: the server then answers with invented
  * figures, which must not be taken for the store's own.
  */
-export function useStoreRead<T>(storeId: string, { name, load }: StoreRead<T>) {
+export function useStoreRead<T>(storeId: string, read: StoreRead<T>) {
   const token = useToken();
-  const isSample = useSampleCheck(storeId);
+  const checkSample = useSampleCheck(storeId);
   const ofThisStore = useStoreCheck(storeId);
 
   const queryClient = useQueryClient();
-  const queryKey = [name, storeId];
+  const queryKey = [read.name, storeId];
 
-  const query = useReloadable<T | null>(queryKey, async (fresh) =>
-    (await isSample(fresh)) ? null : ofThisStore(await load(token, fresh)),
-  );
+  const query = useReloadable<T | null>(queryKey, async (fresh) => {
+    if (!read.isSample && (await checkSample(fresh))) return null;
+    const reply = ofThisStore(await read.load(token, fresh));
+    return read.isSample?.(reply) ? null : reply;
+  });
   /** Shows a change that was just saved, before it is read again. */
   const update = (change: (data: T) => T) =>
     queryClient.setQueryData<T | null>(queryKey, (data) => (data ? change(data) : data));

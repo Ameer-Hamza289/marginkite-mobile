@@ -62,6 +62,41 @@ it('opens a campaign, over the same days', async () => {
   expect(screen.getByText(/^The last 7 days\./)).toBeOnTheScreen();
 });
 
+it('claims no profit for orders whose ad is not known', async () => {
+  answer();
+  await open();
+  const row = 'Meta ads (no campaign tag), Ad cost not known · 4 orders, Rs 10,000, Sales';
+  expect(await screen.findByLabelText(row)).toBeOnTheScreen();
+  expect(screen.getByText(/the others can look worse than they are/)).toBeOnTheScreen();
+  await press(row);
+  expect(await screen.findByLabelText('Spent: Not known')).toBeOnTheScreen();
+  expect(screen.queryByText(/expected/)).not.toBeOnTheScreen();
+});
+
+it.each(['/marketing', '/marketing/c-eid'])(
+  'warns that profits are too high without product costs: %s',
+  async (path) => {
+    answer({}, { kpis: { ...marketingReport.kpis, spend: 42_000, cogsPct: 0, cogsCoverage: 0 } });
+    await open(path);
+    expect(await screen.findByText(/no cost saved, so profits look higher/)).toBeOnTheScreen();
+  },
+);
+
+it('opens a campaign whose tag holds a percent code', async () => {
+  const [first] = marketingReport.campaigns;
+  answer({}, { campaigns: [{ ...first, id: 'Eid%20Sale', name: 'Eid sale' }] });
+  await open();
+  await press(/^Eid sale/);
+  expect(await screen.findByLabelText('Profit, expected: Rs 13,400')).toBeOnTheScreen();
+});
+
+it('tells a store without a courier to connect one', async () => {
+  answer({ postex: { status: 'demo' } });
+  await open();
+  expect(await screen.findByText(/^Only sales are known\. Connect your courier/)).toBeOnTheScreen();
+  expect(screen.queryByText(/did not answer/)).not.toBeOnTheScreen();
+});
+
 it('opens Ads Manager', async () => {
   const openURL = jest.spyOn(Linking, 'openURL').mockResolvedValue();
   answer();
@@ -96,6 +131,7 @@ it.each([
   [{ meta: { status: 'demo' } }, {}, /^Connect Meta Ads/],
   [{ meta: { status: 'error', error: 'Token expired' } }, {}, 'Meta did not answer: Token expired'],
   [{}, { metaAccount: { currency: 'USD', fx: 1 } }, /billed in USD\. Set its exchange rate/],
+  [{}, { metaAccount: { currency: null, fx: 1 } }, /^Meta did not say which currency/],
 ])('shows only where orders came from without ad figures: %j %j', async (meta, changes, why) => {
   answer(meta, changes);
   await open();

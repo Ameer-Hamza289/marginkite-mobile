@@ -22,5 +22,9 @@ export const ordersApi = {
       timeoutMs: LIST_TIMEOUT_MS,
     }),
   shopify: (token: string, { fresh }: { fresh?: boolean }) =>
-    request(fresh ? '/api/dashboard?refresh=1' : '/api/dashboard', { schema: shopifyReply, token }),
+    request(fresh ? '/api/dashboard?refresh=1' : '/api/dashboard', {
+      schema: shopifyReply,
+      token,
+      timeoutMs: LIST_TIMEOUT_MS,
+    }),
 };

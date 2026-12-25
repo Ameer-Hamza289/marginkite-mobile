@@ -36,7 +36,7 @@ export function CourierCards({ scorecard, currency, nameOf }: Props) {
       <Text size="label" color="textMuted">
         {[
           parcelsText(result.parcels),
-          result.onTheWay ? `${result.onTheWay} on the way` : null,
+          result.onTheWay ? `${result.onTheWay} still open` : null,
           result.enough ? null : 'too few finished to judge',
         ]
           .filter(Boolean)

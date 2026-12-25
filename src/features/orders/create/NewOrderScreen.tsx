@@ -35,7 +35,15 @@ function NewOrder({ store }: { store: Store }) {
   }, [news]);
 
   if (!setup) {
-    if (error) return <ErrorState message={error.message} onRetry={() => void refetch()} />;
+    if (error) {
+      return (
+        <ErrorState
+          title="Could not load your products"
+          message={error.message}
+          onRetry={() => void refetch()}
+        />
+      );
+    }
     return <LoadingState label="Loading your products" />;
   }
   return (
