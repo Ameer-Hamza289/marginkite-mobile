@@ -92,10 +92,29 @@ describe('orders', () => {
     expect(screen.getByLabelText('Search orders')).toHaveProp('value', '');
   });
 
-  it('says when a stage has no orders', async () => {
+  it('says when a stage has no orders, and offers the rest', async () => {
     await openOrders('/orders?stage=returned');
 
     expect(await screen.findByText('No orders here')).toBeOnTheScreen();
+    await fireEvent.press(screen.getByRole('button', { name: 'Show all orders' }));
+
+    expect(await screen.findByText(/^#1042 /)).toBeOnTheScreen();
+    expect(tab('All: 2')).toBeSelected();
+  });
+
+  it.each([
+    ['to_confirm', 'Nothing to confirm'],
+    ['to_book', 'Nothing to book'],
+    ['flagged', 'Nothing needs attention'],
+  ])('says plainly when nothing is waiting at %s', async (stage, words) => {
+    const nothingWaiting = { ...order, stage: 'delivered' };
+    await openOrders(
+      `/orders?stage=${stage}`,
+      get('/api/ops/orders', reply({ ...orderList, rows: [nothingWaiting] })),
+    );
+
+    expect(await screen.findByText(words)).toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: 'Show all orders' })).toBeOnTheScreen();
   });
 
   it('says Shopify is not connected and shows none of the sample orders', async () => {

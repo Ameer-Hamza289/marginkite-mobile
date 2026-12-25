@@ -1,28 +1,54 @@
 import { StyleSheet, View } from 'react-native';
 
 import { iconSize, spacing, useColors } from '@/shared/theme';
-import { Button, Icon, Text, useAnnounce } from '@/shared/ui';
+import { Button, Icon, type IconName, Text, useAnnounce } from '@/shared/ui';
 
-type Props = { term: string; onSearchAll?: () => void };
+import type { Stage } from './rules';
 
-export function NoOrders({ term, onSearchAll }: Props) {
+type Props = {
+  term: string;
+  stage: Stage;
+  /** Opens every order, when this tab is not already all of them. */
+  onShowAll?: () => void;
+};
+
+/** An empty tab an owner checks every day is good news, so it says so. */
+const nothingWaiting: Partial<Record<Stage, string>> = {
+  to_confirm: 'Nothing to confirm',
+  to_book: 'Nothing to book',
+  flagged: 'Nothing needs attention',
+};
+
+type Look = { icon: IconName; title: string; button: string };
+
+function lookOf(term: string, stage: Stage): Look {
+  const searched = term.trim();
+  if (searched) {
+    return {
+      icon: 'search',
+      title: `No order here matches "${searched}"`,
+      button: 'Search all orders',
+    };
+  }
+  return {
+    icon: 'checkmark-done-outline',
+    title: nothingWaiting[stage] ?? 'No orders here',
+    button: 'Show all orders',
+  };
+}
+
+export function NoOrders({ term, stage, onShowAll }: Props) {
   const colors = useColors();
-  const searching = term.trim() !== '';
-  useAnnounce(searching ? 'No matching orders' : undefined);
+  const look = lookOf(term, stage);
+  useAnnounce(term.trim() ? 'No matching orders' : undefined);
 
   return (
     <View style={styles.block}>
-      <Icon
-        name={searching ? 'search' : 'checkmark-done-outline'}
-        size={iconSize.md}
-        color={colors.textMuted}
-      />
+      <Icon name={look.icon} size={iconSize.md} color={colors.textMuted} />
       <Text color="textMuted" style={styles.title}>
-        {searching ? `No order here matches "${term.trim()}"` : 'No orders here'}
+        {look.title}
       </Text>
-      {searching && onSearchAll ? (
-        <Button label="Search all orders" variant="secondary" onPress={onSearchAll} />
-      ) : null}
+      {onShowAll ? <Button label={look.button} variant="secondary" onPress={onShowAll} /> : null}
     </View>
   );
 }
