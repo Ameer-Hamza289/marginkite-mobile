@@ -57,6 +57,9 @@ describe('app config', () => {
         'android.permission.SYSTEM_ALERT_WINDOW',
         'android.permission.READ_EXTERNAL_STORAGE',
         'android.permission.WRITE_EXTERNAL_STORAGE',
+        // expo-secure-store's biometric library adds these; the app never asks for a fingerprint.
+        'android.permission.USE_BIOMETRIC',
+        'android.permission.USE_FINGERPRINT',
       ]),
     );
     for (const allowed of allowedPermissions) expect(blocked).not.toContain(allowed);
