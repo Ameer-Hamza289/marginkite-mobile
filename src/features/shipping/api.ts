@@ -58,6 +58,8 @@ export const shippingReport = z.object({
 });
 
 export const trackReply = z.object({
+  /** Missing on a server that does not say yet. */
+  storeId: z.string().optional(),
   status: z.string().nullish(),
   city: z.string().nullish(),
   amount: z.number().nullish(),
