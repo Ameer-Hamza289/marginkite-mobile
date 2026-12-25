@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { ScrollView, StyleSheet } from 'react-native';
 
 import { type Me, useMe } from '@/features/auth';
+import { openPhoneSettings } from '@/shared/links';
 import { spacing } from '@/shared/theme';
 import {
   Button,
@@ -17,7 +18,7 @@ import {
 } from '@/shared/ui';
 
 import { type Kind, kindsFor } from './kinds';
-import { canBeTold, openPhoneSettings } from './phone';
+import { canBeTold } from './phone';
 import { useChoice } from './useChoice';
 
 const Blocked = () => (

@@ -1,5 +1,6 @@
 import {
   asHtml,
+  carriedOver,
   emptyFields,
   type Fields,
   hasTooMany,
@@ -31,6 +32,25 @@ describe('what is wrong', () => {
     ['variant//stock', { variants: { '': { stock: '1.5', price: '', sku: '' } } }],
   ])('marks %s for %j', (field, typed) => {
     expect(Object.keys(problemsOf({ ...ring, ...typed }, free))).toEqual([field]);
+  });
+
+  it('says nothing about a stock that is not counted, as its field is gone', () => {
+    const variants = { '': { stock: '1.5', price: '', sku: '' } };
+    expect(problemsOf({ ...ring, isCounted: false, variants }, free)).toEqual({});
+  });
+
+  it('marks two variants that get the same name', () => {
+    const options = [
+      { name: 'Size', values: 'S / M, S' },
+      { name: 'Fit', values: 'L, M / L' },
+    ];
+    expect(Object.keys(problemsOf({ ...ring, options }, free))).toEqual(['options']);
+  });
+
+  it('marks photos that are more than the server takes', () => {
+    const photo = { uri: 'file://1', type: 'jpeg' as const, base64: 'x'.repeat(15_000_000) };
+    expect(problemsOf({ ...ring, photos: [photo] }, free)).toEqual({});
+    expect(Object.keys(problemsOf({ ...ring, photos: [photo, photo] }, free))).toEqual(['photos']);
   });
 
   it('marks an option without a name, without choices, or named twice', () => {
@@ -70,6 +90,32 @@ describe('what is wrong', () => {
     expect(hasTooMany(fields)).toBe(true);
     expect(variantNames(fields)).toEqual([]);
     expect(problemsOf(fields, free)).toHaveProperty('options');
+  });
+});
+
+describe('what was typed about each variant', () => {
+  const small = { stock: '5', price: '', sku: 'S-1' };
+  const medium = { stock: '7', price: '', sku: 'M-1' };
+  const before = inSizes('S, M', { variants: { S: small, M: medium } });
+  const size = (values: string) => ({ name: 'Size', values });
+
+  it('stays with a choice that is renamed, and with the others', () => {
+    expect(carriedOver(before, [size('Sm, M')])).toEqual({ Sm: small, M: medium });
+    expect(carriedOver(before, [size('M, S')])).toEqual({ S: small, M: medium });
+  });
+
+  it('stays when a choice or an option is added', () => {
+    expect(carriedOver(before, [size('S, M, L')])).toEqual({ S: small, M: medium });
+    const gold = [size('S, M'), { name: 'Colour', values: 'Gold' }];
+    expect(carriedOver(before, gold)).toEqual({ 'S / Gold': small, 'M / Gold': medium });
+  });
+
+  it('goes to the first choice when the product had one kind until then', () => {
+    expect(carriedOver({ ...ring, variants: { '': small } }, [size('S')])).toEqual({ S: small });
+  });
+
+  it('goes away with its choice, and does not come back', () => {
+    expect(carriedOver(before, [size('M')])).toEqual({ M: medium });
   });
 });
 
@@ -114,6 +160,14 @@ describe('what is sent', () => {
     const variants = { '': { stock: '4', price: '', sku: '' } };
     const sent = productOf({ ...ring, isCounted: false, isPublished: true, variants });
     expect(sent).toMatchObject({ tracked: false, status: 'ACTIVE', variants: [{ stock: null }] });
+  });
+
+  it('takes the comma of an Urdu keyboard too', () => {
+    expect(productOf(inSizes('S، M')).options).toEqual([{ name: 'Size', values: ['S', 'M'] }]);
+  });
+
+  it('keeps words that the server would take for code', () => {
+    expect(asHtml('Buy two, only one = 500 off')).toBe('<p>Buy two, only one &#61; 500 off</p>');
   });
 
   it('keeps the lines of a description, and nothing in it becomes code', () => {

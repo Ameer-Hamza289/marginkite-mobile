@@ -8,6 +8,8 @@ export type CardProps = {
   fields: Fields;
   problems: Problems;
   currency: string;
+  /** While it is being sent, as what is typed then would be lost. */
+  disabled: boolean;
   onChange: (part: Partial<Fields>) => void;
 };
 type TextName = { [K in keyof Fields]: Fields[K] extends string ? K : never }[keyof Fields];
@@ -17,11 +19,12 @@ type TypedProps = Omit<CardProps, 'currency'> & { name: TextName } & Pick<
   >;
 
 /** One text field of the form, wired to what is typed. */
-function Typed({ name, fields, problems, onChange, ...field }: TypedProps) {
+function Typed({ name, fields, problems, disabled, onChange, ...field }: TypedProps) {
   return (
     <TextField
       {...field}
       testID={`product-${name}`}
+      editable={!disabled}
       value={fields[name]}
       onChangeText={(typed) => onChange({ [name]: typed })}
       error={problems[name]}

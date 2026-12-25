@@ -1,4 +1,5 @@
 import { HttpResponse } from 'msw';
+import { Linking } from 'react-native';
 
 import { fireEvent, openApp, screen, waitFor } from './support/app';
 import { photos } from './support/photos';
@@ -18,7 +19,10 @@ const old = {
 type Sent = { body: Record<string, unknown>; id: string | null };
 
 /** Opens the form. What is sent is kept, and answered with `answer`. */
-async function openForm(answer = () => HttpResponse.json({ id: 'gid://9', title: 'Pearl Ring' })) {
+async function openForm(
+  answer: () => Response | Promise<Response> = () =>
+    HttpResponse.json({ id: 'gid://9', title: 'Pearl Ring' }),
+) {
   const sent: Sent[] = [];
   savedItems.set('marginkite.session', 'tok-1');
   server.use(
@@ -43,6 +47,7 @@ async function fillIn() {
 }
 
 beforeEach(() => photos.reset());
+afterEach(() => jest.restoreAllMocks());
 
 it('adds a draft and goes back to the list', async () => {
   const { sent, app } = await openForm();
@@ -94,29 +99,47 @@ it('asks for the stock of each size once sizes are typed', async () => {
 describe('photos', () => {
   it('are made smaller, can be removed, and are sent', async () => {
     photos.toPick = [
-      { uri: 'file://wide.heic', width: 4000, height: 3000 },
-      { uri: 'file://small.png', width: 800, height: 900 },
+      { uri: 'file://photo.heic', mimeType: 'image/heic' },
+      { uri: 'file://extra.jpg', mimeType: 'image/jpeg' },
+      { uri: 'file://cut-out.png', mimeType: 'image/png' },
     ];
     const { sent } = await openForm();
     await fillIn();
     await press('Choose photos');
     await fireEvent.press(await screen.findByRole('button', { name: 'Remove photo 2' }));
-    expect(screen.queryByLabelText('Photo 2')).toBeNull();
-    expect(photos.resized).toEqual([{ width: 2000, height: null }]);
+    expect(screen.queryByLabelText('Photo 3')).toBeNull();
+    expect(photos.asked).toMatchObject([{ mediaTypes: ['images'], selectionLimit: 8 }]);
+    const limits = { maxWidth: 2000, maxHeight: 2000 };
+    expect(photos.prepared).toEqual([
+      { ...limits, format: 'jpeg' },
+      { ...limits, format: 'jpeg' },
+      // It can be see-through, which a JPEG cannot.
+      { ...limits, format: 'png' },
+    ]);
 
     await press('Add as a draft');
     await waitFor(() => expect(sent).toHaveLength(1));
     expect(sent[0]!.body.media).toEqual([
-      { base64: 'data of file://wide.heic', mimeType: 'image/jpeg', filename: 'photo-1.jpg' },
+      { base64: 'data of file://photo.heic', mimeType: 'image/jpeg', filename: 'photo-1.jpg' },
+      { base64: 'data of file://cut-out.png', mimeType: 'image/png', filename: 'photo-2.png' },
     ]);
   });
 
+  it('hold the product back until they are ready', async () => {
+    let ready = () => {};
+    photos.until = new Promise((resolve) => (ready = resolve));
+    photos.toPick = [{ uri: 'file://1.jpg' }];
+    await openForm();
+    await fillIn();
+    await press('Choose photos');
+    expect(await screen.findByRole('button', { name: 'Preparing photos' })).toBeDisabled();
+    ready();
+    expect(await screen.findByRole('button', { name: 'Add as a draft' })).toBeEnabled();
+    expect(screen.getByLabelText('Photo 1')).toBeOnTheScreen();
+  });
+
   it('stop at eight', async () => {
-    photos.toPick = Array.from({ length: 9 }, (_, index) => ({
-      uri: `file://${index}.jpg`,
-      width: 100,
-      height: 100,
-    }));
+    photos.toPick = Array.from({ length: 9 }, (_, index) => ({ uri: `file://${index}.jpg` }));
     await openForm();
     await press('Choose photos');
     expect(await screen.findByLabelText('Photo 8')).toBeOnTheScreen();
@@ -125,24 +148,59 @@ describe('photos', () => {
   });
 
   it('can be taken, unless the camera is not allowed', async () => {
-    photos.toPick = [{ uri: 'file://taken.jpg', width: 100, height: 100 }];
-    photos.isCameraAllowed = false;
+    photos.toPick = [{ uri: 'file://taken.jpg' }];
+    photos.camera = { granted: false, canAskAgain: true };
     await openForm();
     await press('Take a photo');
     expect(await screen.findByText(/may not use the camera/)).toBeOnTheScreen();
-    photos.isCameraAllowed = true;
+    expect(screen.queryByRole('button', { name: 'Open phone settings' })).toBeNull();
+    photos.camera = { granted: true, canAskAgain: true };
     await press('Take a photo');
     expect(await screen.findByLabelText('Photo 1')).toBeOnTheScreen();
   });
 
-  it('say so when one cannot be read, and change nothing when none is picked', async () => {
+  it('lead to the settings of the phone once the camera was refused for good', async () => {
+    photos.camera = { granted: false, canAskAgain: false };
+    const opened = jest.spyOn(Linking, 'openSettings').mockResolvedValue();
+    await openForm();
+    await press('Take a photo');
+    await press('Open phone settings');
+    expect(opened).toHaveBeenCalledTimes(1);
+  });
+
+  it('are kept when another one cannot be read, which is said', async () => {
+    photos.toPick = [{ uri: 'broken' }, { uri: 'file://good.jpg' }];
     await openForm();
     await press('Choose photos');
-    photos.toPick = [{ uri: 'broken', width: 100, height: 100 }];
-    await press('Choose photos');
-    expect(await screen.findByText(/could not be used/)).toBeOnTheScreen();
-    expect(screen.queryByLabelText('Photo 1')).toBeNull();
+    expect(await screen.findByText(/One photo could not be used/)).toBeOnTheScreen();
+    expect(screen.getByLabelText('Photo 1')).toBeOnTheScreen();
+    expect(screen.queryByLabelText('Photo 2')).toBeNull();
   });
+
+  it('change nothing when none is picked', async () => {
+    await openForm();
+    await press('Choose photos');
+    await waitFor(() => expect(photos.asked).toHaveLength(1));
+    expect(await screen.findByRole('button', { name: 'Choose photos' })).toBeEnabled();
+    expect(screen.queryByLabelText('Photo 1')).toBeNull();
+    expect(screen.queryByText(/could not be used/)).toBeNull();
+  });
+});
+
+it('cannot be changed while it is being sent', async () => {
+  let finish = () => {};
+  const held = new Promise<void>((resolve) => (finish = resolve));
+  const { app } = await openForm(async () => {
+    await held;
+    return HttpResponse.json({ id: 'gid://9', title: 'Pearl Ring' });
+  });
+  await fillIn();
+  await press('Add as a draft');
+  await waitFor(() => expect(screen.getByLabelText('Name')).toHaveProp('editable', false));
+  expect(screen.getByLabelText('How many you have')).toHaveProp('editable', false);
+  expect(screen.getByRole('button', { name: 'Add an option' })).toBeDisabled();
+  finish();
+  await waitFor(() => expect(app.getPathname()).toBe('/products'));
 });
 
 it('keeps what is typed when it is refused', async () => {
@@ -152,17 +210,33 @@ it('keeps what is typed when it is refused', async () => {
   await fillIn();
   await press('Add as a draft');
   expect(await screen.findByText('A title is required')).toBeOnTheScreen();
+  expect(screen.getByLabelText('Name')).toHaveProp('value', 'Pearl Ring');
   await press('Add as a draft');
   await waitFor(() => expect(sent).toHaveLength(2));
+  expect(sent[1]!.body).toEqual(sent[0]!.body);
   expect(sent[1]!.id).not.toBe(sent[0]!.id);
 });
 
-it('says where to look when it may have been added, and tries again as the same product', async () => {
-  const { sent } = await openForm(() => HttpResponse.json({}, { status: 500 }));
-  await fillIn();
-  await press('Add as a draft');
-  expect(await screen.findByText(/Look for it in the list of products/)).toBeOnTheScreen();
-  await press('Add as a draft');
-  await waitFor(() => expect(sent).toHaveLength(2));
-  expect(sent[1]!.id).toBe(sent[0]!.id);
+describe('when it may have been added', () => {
+  const failed = () => HttpResponse.json({}, { status: 500 });
+
+  it('says where to look, and sends the same request id again', async () => {
+    const { sent } = await openForm(failed);
+    await fillIn();
+    await press('Add as a draft');
+    expect(await screen.findByText(/Look for it in the list of products/)).toBeOnTheScreen();
+    await press('Add as a draft');
+    await waitFor(() => expect(sent).toHaveLength(2));
+    expect(sent[1]!.id).toBe(sent[0]!.id);
+  });
+
+  it('says so when the list, read again, has it', async () => {
+    await openForm(() => {
+      server.use(get('/api/products', reply([{ ...old, numericId: '9', title: 'Pearl Ring' }])));
+      return failed();
+    });
+    await fillIn();
+    await press('Add as a draft');
+    expect(await screen.findByText(/with this name is in your list/)).toBeOnTheScreen();
+  });
 });

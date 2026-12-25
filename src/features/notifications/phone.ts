@@ -1,6 +1,6 @@
 import { AndroidImportance } from 'expo-notifications';
 import * as Notifications from 'expo-notifications';
-import { Linking, Platform } from 'react-native';
+import { Platform } from 'react-native';
 
 import { config } from '@/shared/config';
 
@@ -66,8 +66,6 @@ export async function addressOfPhone(): Promise<string> {
     clearTimeout(timer);
   }
 }
-
-export const openPhoneSettings = () => void Linking.openSettings().catch(() => undefined);
 
 /** Shows them also while the app is open, without a sound. */
 export const showWhileOpen = () =>

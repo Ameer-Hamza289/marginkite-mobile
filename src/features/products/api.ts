@@ -119,8 +119,13 @@ export type NewProduct = {
 
 export const addedReply = z.object({ id: z.string(), title: z.string() });
 
-// Several photos over a slow connection, which the server then passes on to Shopify one by one.
-const SENDING_TIMEOUT_MS = 180_000;
+// The server passes the photos on to Shopify one by one.
+const SERVER_NEEDS_MS = 180_000;
+/** On a slow connection, 50 kB in a second. */
+const LETTERS_PER_MS = 50;
+
+const timeToSend = ({ media }: NewProduct) =>
+  SERVER_NEEDS_MS + media.reduce((sum, { base64 }) => sum + base64.length, 0) / LETTERS_PER_MS;
 
 export const addProduct = (token: string, product: NewProduct, requestId: string) =>
   request('/api/products/full', {
@@ -128,5 +133,5 @@ export const addProduct = (token: string, product: NewProduct, requestId: string
     token,
     body: product,
     headers: { 'Idempotency-Key': requestId },
-    timeoutMs: SENDING_TIMEOUT_MS,
+    timeoutMs: timeToSend(product),
   });
