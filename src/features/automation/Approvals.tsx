@@ -3,9 +3,9 @@ import { useState } from 'react';
 
 import { useToken } from '@/features/auth';
 import { type Page, savingProblem } from '@/features/business';
-import { useOneAtATime } from '@/shared/api';
+import { apiError, useOneAtATime } from '@/shared/api';
 import { whenText } from '@/shared/format';
-import { Button, ButtonRow, Card, ErrorText, questions, Text } from '@/shared/ui';
+import { Button, ButtonRow, Card, ErrorText, type Question, questions, Text } from '@/shared/ui';
 
 import {
   ACTIVITY,
@@ -17,35 +17,19 @@ import {
   type Settings,
 } from './api';
 import { type Couriers, newEffects } from './effects';
+import { askedNow, automationNow } from './readFirst';
 import { afterApproval, changesNow } from './requests';
 import { useCouriers } from './useCouriers';
 import { changeText, recentApprovals, statusText } from './words';
 
 type Decided = { id: string; decision: Decision };
 
-function useDecide(storeId: string) {
-  const token = useToken();
-  const queryClient = useQueryClient();
-  return useOneAtATime(async ({ id, decision }: Decided) => {
-    try {
-      await decide(token, id, decision);
-    } finally {
-      // Also after a failure: someone else may have decided it, or it went through all the same.
-      await Promise.all(
-        [AUTOMATION, ACTIVITY, 'follow-up-contacts'].map((read) =>
-          queryClient.invalidateQueries({ queryKey: [read, storeId] }),
-        ),
-      );
-    }
-  });
-}
-
 const questionBefore = (
   decision: Decision,
   approval: Approval,
   settings: Settings,
   couriers: Couriers,
-) => {
+): Question => {
   const { by } = approval;
   const what = changesNow(settings, approval).map(changeText).join('\n');
   if (decision === 'approve') {
@@ -64,6 +48,40 @@ const questionBefore = (
     destructive: true,
   };
 };
+
+/** The request as it stands now, which someone else may have decided meanwhile. */
+function stillWaiting(now: Automation, id: string): Approval {
+  const approval = now.approvals.find((one) => one.id === id);
+  if (approval?.status === 'pending') return approval;
+  throw apiError('refused', 'This was decided meanwhile, or replaced. Look above how it stands.');
+}
+
+/** Reads the settings again, asks with what they are now, and sends the decision. */
+function useDecide({ data, store, readNow }: Page<Automation>) {
+  const token = useToken();
+  const queryClient = useQueryClient();
+  const couriers = useCouriers();
+  return useOneAtATime(async ({ id, decision }: Decided) => {
+    const now = await automationNow(readNow, 'Nothing was decided');
+    const approval = stillWaiting(now, id);
+    const shown = data.approvals.find((one) => one.id === id) ?? approval;
+    const question = askedNow(
+      questionBefore(decision, shown, data.settings, couriers),
+      questionBefore(decision, approval, now.settings, couriers),
+    );
+    if (!(await questions.ask(question))) return;
+    try {
+      await decide(token, id, decision);
+    } finally {
+      // Also after a failure: someone else may have decided it, or it went through all the same.
+      await Promise.all(
+        [AUTOMATION, ACTIVITY, 'follow-up-contacts'].map((read) =>
+          queryClient.invalidateQueries({ queryKey: [read, store.id] }),
+        ),
+      );
+    }
+  });
+}
 
 type OneProps = {
   approval: Approval;
@@ -110,15 +128,14 @@ function OneApproval({ approval, settings, timezone, onDecide, disabled, sending
 }
 
 /** What store managers asked for, which an owner or admin decides. */
-export function Approvals({ data, store, isOutdated, isReading }: Page<Automation>) {
-  const deciding = useDecide(store.id);
-  const couriers = useCouriers();
+export function Approvals(page: Page<Automation>) {
+  const { data, store, isOutdated, isReading } = page;
+  const deciding = useDecide(page);
   const [last, setLast] = useState<Decided>();
   const shown = recentApprovals(data.approvals, new Date().getTime());
   if (!shown.length) return null;
 
-  const ask = async (approval: Approval, decision: Decision) => {
-    if (!(await questions.ask(questionBefore(decision, approval, data.settings, couriers)))) return;
+  const ask = (approval: Approval, decision: Decision) => {
     const decided = { id: approval.id, decision };
     setLast(decided);
     deciding.run(decided);
@@ -138,7 +155,7 @@ export function Approvals({ data, store, isOutdated, isReading }: Page<Automatio
           timezone={store.timezone}
           sending={deciding.isPending && last?.id === approval.id ? last.decision : undefined}
           disabled={isOutdated || isReading || deciding.isPending}
-          onDecide={data.canDecide ? (decision) => void ask(approval, decision) : undefined}
+          onDecide={data.canDecide ? (decision) => ask(approval, decision) : undefined}
         />
       ))}
       <ErrorText

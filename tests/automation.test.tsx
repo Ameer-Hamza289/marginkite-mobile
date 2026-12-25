@@ -132,6 +132,41 @@ describe('a check right now', () => {
     expect(sent.at(-1)!.path).toBe('/api/ops/service/run');
   });
 
+  it('reads the settings again first, and asks with what they are now', async () => {
+    const sent = serve();
+    const asked = answerQuestions(true);
+    await switchOn();
+    server.use(serviceWith({ settings: { autoBook: true, lookbackDays: 45 } }));
+    await press('Check now');
+    await waitFor(() => expect(sent.at(-1)!.path).toBe('/api/ops/service/run'));
+    expect(asked.at(-1)!.text).toMatch(/^The settings were changed meanwhile/);
+    expect(asked.at(-1)!.text).toMatch(/last 45 days/);
+  });
+
+  it('starts nothing when the settings cannot be read first', async () => {
+    const sent = serve();
+    answerQuestions(true);
+    await switchOn();
+    server.use(get('/api/ops/service', reply({ error: 'Server is busy' }, 503)));
+    await press('Check now');
+    expect(
+      await screen.findByText(/^Nothing was started, as the settings could not be checked first/),
+    ).toBeOnTheScreen();
+    expect(sent.map(({ path }) => path)).not.toContain('/api/ops/service/run');
+  });
+
+  it('starts nothing when it was switched off meanwhile', async () => {
+    const sent = serve();
+    const asked = answerQuestions(true);
+    await switchOn();
+    server.use(serviceWith({ settings: { autoBook: false } }));
+    await press('Check now');
+    // The page, read again, says so in the place of the check.
+    expect(await screen.findByText('Nothing is switched on')).toBeOnTheScreen();
+    expect(asked).toHaveLength(1);
+    expect(sent.map(({ path }) => path)).not.toContain('/api/ops/service/run');
+  });
+
   it('says that it may still be going on when the answer does not come', async () => {
     serve();
     answerQuestions(true);
@@ -262,6 +297,43 @@ describe('approvals', () => {
     expect(asked[0]!.text).toContain('Auto-booking: Off → On');
     expect(asked[0]!.text).toMatch(/are booked with PostEx/);
     expect(asked[0]!.text).toMatch(/Up to 25 orders/);
+  });
+
+  it('reads the settings again first, and asks with what they are now', async () => {
+    serve();
+    const asked = answerQuestions(false);
+    const change = { key: 'autoBook', label: 'Auto-booking', from: false, to: true };
+    const { approvals } = createFakeAutomation()('GET', '/api/approvals', {})!.body as {
+      approvals: object[];
+    };
+    const wanted = [{ ...approvals[0], changes: [change] }];
+    server.use(
+      get('/api/approvals', reply({ approvals: wanted, canDecide: true })),
+      serviceWith({ settings: { riskHold: true } }),
+    );
+    await open();
+    await button('Approve');
+    server.use(serviceWith({ settings: { riskHold: false } }));
+    await press('Approve');
+    await waitFor(() => expect(asked).toHaveLength(1));
+    expect(asked[0]!.text).toMatch(/^The settings were changed meanwhile/);
+    expect(asked[0]!.text).toMatch(/likely to come back are booked too/);
+  });
+
+  it('is not sent when it was decided meanwhile', async () => {
+    const sent = serve();
+    const asked = answerQuestions(true);
+    await open();
+    await button('Approve');
+    const { approvals } = createFakeAutomation()('GET', '/api/approvals', {})!.body as {
+      approvals: object[];
+    };
+    const decided = [{ ...approvals[0], status: 'approved', decidedBy: 'Sana Malik' }];
+    server.use(get('/api/approvals', reply({ approvals: decided, canDecide: true })));
+    await press('Approve');
+    expect(await screen.findByText(/^This was decided meanwhile/)).toBeOnTheScreen();
+    expect(asked).toEqual([]);
+    expect(sent).toEqual([]);
   });
 
   it('says so when someone else decided it meanwhile', async () => {
