@@ -151,7 +151,7 @@ describe('the expenses', () => {
     await open('/expenses');
     await press('December 2025, Sales Rs 90,000, Rs 25,000');
     expect(await screen.findByLabelText('Sales less expenses: Rs 65,000')).toBeOnTheScreen();
-    expect(screen.getByText(/The ad spend is missing/)).toBeOnTheScreen();
+    expect(screen.getByText(/Ad spend from Meta is missing for now/)).toBeOnTheScreen();
   });
 
   it('cannot be opened when Meta reports them', async () => {
@@ -169,8 +169,11 @@ describe('the expenses', () => {
     await open('/expenses');
     expect(await screen.findByText('Shopify did not say what was sold.')).toBeOnTheScreen();
     expect(
-      screen.getByText('The ad spend is missing. Meta said: Session has expired'),
+      screen.getByText(
+        'Ad spend from Meta is missing for now. Reconnect Meta on the web dashboard if this stays.',
+      ),
     ).toBeOnTheScreen();
+    expect(screen.queryByText(/Session has expired/)).not.toBeOnTheScreen();
   });
 
   it('offer to add the first one', async () => {

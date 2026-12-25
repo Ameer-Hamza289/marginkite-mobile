@@ -7,6 +7,10 @@ import { aboutMonth } from './words';
 
 type Props = { data: Expenses; month: string; currency: string };
 
+/** Meta's own words are meant for developers, so only what they mean for the owner is said. */
+const metaMissing =
+  'Ad spend from Meta is missing for now. Reconnect Meta on the web dashboard if this stays.';
+
 function Sales({ spent, sales, currency }: SalesProps) {
   if (!sales) return <Text color="textMuted">Shopify did not say what was sold.</Text>;
   const left = sales.amount - spent;
@@ -26,9 +30,7 @@ export function MonthCards({ data, month, currency }: Props) {
   const { metaError } = data;
   return (
     <>
-      {metaError ? (
-        <ErrorText message={`The ad spend is missing. Meta said: ${metaError}`} />
-      ) : null}
+      <ErrorText message={metaError ? metaMissing : undefined} />
       <Card tone="ink" title={monthName(month)}>
         <Stat label="Spent" value={money(spent, currency)} large />
         <Sales spent={spent} sales={sales} currency={currency} />
