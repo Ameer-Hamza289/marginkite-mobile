@@ -6,7 +6,7 @@ import {
 } from '@tanstack/react-query';
 
 import { useToken } from '@/features/auth';
-import { ApiError } from '@/shared/api';
+import { ApiError, readOnceTheOtherReadsEnd } from '@/shared/api';
 import { questions } from '@/shared/ui';
 
 import type { OrderContext } from '../OrderView';
@@ -92,12 +92,9 @@ export function useOrderChange({ storeId, id, order, ready }: OrderContext) {
     },
     mutationFn: async (change: Change): Promise<Outcome | null> => {
       if (!(await isApproved(change, token, lastOutcome))) return null;
+      // A new read: one under way may have started before the order changed, and a pull cannot end it early.
       const readAgain = () =>
-        queryClient.fetchQuery({
-          queryKey: orderKey(storeId, id),
-          queryFn: readOrder,
-          retry: false,
-        });
+        readOnceTheOtherReadsEnd(queryClient, orderKey(storeId, id), readOrder);
       const stop = await reasonToStop(order, readAgain, change.restsOn);
       if (stop) return stop;
       const outcome = await change

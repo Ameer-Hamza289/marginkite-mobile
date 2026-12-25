@@ -1,9 +1,31 @@
-import { type QueryKey, useQuery, useQueryClient } from '@tanstack/react-query';
+import { type QueryClient, type QueryKey, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { apiError } from './errors';
 
 /** Whether what was read under the key before may stay on screen while the new key loads. */
 export type KeepShown = (previousKey: QueryKey) => boolean;
+
+/** Resolves once no read of the key is under way, whether those reads succeed or not. */
+async function readsUnderWay(queryClient: QueryClient, queryKey: QueryKey) {
+  const query = queryClient.getQueryCache().find({ queryKey, exact: true });
+  while (query?.promise && query.state.fetchStatus === 'fetching') {
+    await query.promise.catch(() => undefined);
+  }
+}
+
+/**
+ * Reads now, keeping the answer or the failure on the query. A read under way is waited for, neither
+ * joined nor cancelled: it may have started too early, or be answered from the server's cache, and once
+ * cancelled it hands whoever waits on it, such as the check before a change, the answer from before.
+ */
+export async function readOnceTheOtherReadsEnd<T>(
+  queryClient: QueryClient,
+  queryKey: QueryKey,
+  read: () => Promise<T>,
+) {
+  await readsUnderWay(queryClient, queryKey);
+  return queryClient.fetchQuery({ queryKey, queryFn: read, staleTime: 0, retry: false });
+}
 
 /** A read that can also be asked for again from the server itself, past its cache. */
 export function useReloadable<T>(
@@ -23,16 +45,7 @@ export function useReloadable<T>(
   });
 
   /** Asks the server now, past its cache, and fails when it cannot be read. */
-  const readNow = async () => {
-    // A read that is under way would be joined, and that one may be answered from the server's cache.
-    await queryClient.cancelQueries({ queryKey, exact: true });
-    return queryClient.fetchQuery({
-      queryKey,
-      queryFn: () => read(true),
-      staleTime: 0,
-      retry: false,
-    });
-  };
+  const readNow = () => readOnceTheOtherReadsEnd(queryClient, queryKey, () => read(true));
   const reload = async () => {
     // The failure is kept on the query, where the screen shows it.
     if (enabled) await readNow().catch(() => undefined);

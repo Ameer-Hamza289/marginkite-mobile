@@ -14,6 +14,16 @@ import {
 import { labelDraft } from './support/label';
 import { get, reply } from './support/server';
 
+// React Native's own test stand-in for pull-to-refresh drops the handler, so it could not be pulled.
+jest.mock('react-native/Libraries/Components/RefreshControl/RefreshControl', () => {
+  const { createElement } = jest.requireActual('react');
+  const { View } = jest.requireActual('react-native');
+  return {
+    __esModule: true,
+    default: (props: object) => createElement(View, { ...props, testID: 'pull-to-refresh' }),
+  };
+});
+
 const type = async (label: string, text: string) =>
   fireEvent.changeText(await screen.findByLabelText(label), text);
 const withDraft = (changes: object) => ({ ...toBook, draft: { ...draft, ...changes } });
@@ -227,6 +237,31 @@ describe('booking a courier', () => {
       await press('Book with PostEx');
       await waitFor(() => expect(book.sent[0]).toMatchObject({ afterUnclear: unclearBooking.at }));
       expect(asked[1]).toMatch(/may already be booked/);
+    });
+
+    it('still checks the order when it is pulled down while being checked', async () => {
+      answerQuestions(true);
+      const book = action('book', bookReply, 200, booked);
+      let endCheck = () => {};
+      const read = get('/api/ops/orders/1042', async () => {
+        store.reads += 1;
+        const answer = store.order as object;
+        if (store.reads === 2) await new Promise<void>((resolve) => (endCheck = resolve));
+        return HttpResponse.json(answer);
+      });
+      await open('/order/1042/book', toBook, book.handler, read);
+      await screen.findByRole('button', { name: 'Book with PostEx' });
+      store.order = { ...toBook, unclearBooking };
+
+      await press('Book with PostEx');
+      await waitFor(() => expect(store.reads).toBe(2));
+      await fireEvent(screen.getByTestId('pull-to-refresh'), 'refresh');
+      endCheck();
+
+      expect(
+        await screen.findByText(/changed while you were looking: the last booking/),
+      ).toBeVisible();
+      expect(book.sent).toEqual([]);
     });
 
     it('says it once on the phone that made the try', async () => {

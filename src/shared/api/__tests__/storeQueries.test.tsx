@@ -4,28 +4,66 @@ import type { ReactNode } from 'react';
 
 import { useReloadable } from '../storeQueries';
 
-it('reads from the server itself when asked to while an ordinary read is under way', async () => {
-  const client = new QueryClient();
+type Answer = { resolve: (answer: string) => void; reject: (error: Error) => void };
+
+/** A read whose answers the test gives: one for an ordinary read, one for a read past the server's cache. */
+function readsByHand() {
+  const answers = new Map<boolean, Answer>();
+  const read = (fresh: boolean) =>
+    new Promise<string>((resolve, reject) => {
+      answers.set(fresh, { resolve, reject });
+    });
+  return { answers, read };
+}
+
+async function mount(read: (fresh: boolean) => Promise<string>, client = new QueryClient()) {
   const wrapper = ({ children }: { children: ReactNode }) => (
     <QueryClientProvider client={client}>{children}</QueryClientProvider>
   );
-  const answers = new Map<boolean, (answer: string) => void>();
-  const read = (fresh: boolean) =>
-    new Promise<string>((resolve) => {
-      answers.set(fresh, resolve);
-    });
-  const { result } = await renderHook(() => useReloadable(['orders'], read), { wrapper });
+  const hook = await renderHook(() => useReloadable(['orders'], read), { wrapper });
+  return { client, ...hook };
+}
+
+it('reads from the server itself once the ordinary read under way has ended', async () => {
+  const { answers, read } = readsByHand();
+  const { client, result } = await mount(read);
   await waitFor(() => expect(answers.has(false)).toBe(true));
 
   await act(async () => {
     void result.current.reload();
   });
+  expect(answers.has(true)).toBe(false);
+  await act(async () => answers.get(false)!.resolve('from the cache'));
   await waitFor(() => expect(answers.has(true)).toBe(true));
+  await act(async () => answers.get(true)!.resolve('new'));
+
+  await waitFor(() => expect(result.current.data).toBe('new'));
+  client.clear();
+});
+
+// A change may wait on that read to check the order; ended early, it would be handed the old one.
+it('lets a read that someone waits on finish when reloaded', async () => {
+  const { answers, read } = readsByHand();
+  const client = new QueryClient();
+  client.setQueryData(['orders'], 'old');
+  const { result } = await mount(read, client);
+  let checked: unknown;
   await act(async () => {
-    answers.get(true)!('new');
-    answers.get(false)!('from the cache');
+    void client.refetchQueries({ queryKey: ['orders'] });
+  });
+  await waitFor(() => expect(answers.has(false)).toBe(true));
+  await act(async () => {
+    void client.fetchQuery({ queryKey: ['orders'] }).then((order) => (checked = order));
   });
 
+  await act(async () => {
+    void result.current.reload();
+  });
+  await act(async () => answers.get(false)!.resolve('changed meanwhile'));
+
+  await waitFor(() => expect(checked).toBe('changed meanwhile'));
+  await waitFor(() => expect(answers.has(true)).toBe(true));
+  await act(async () => answers.get(true)!.resolve('new'));
   await waitFor(() => expect(result.current.data).toBe('new'));
   client.clear();
 });
