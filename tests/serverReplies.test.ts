@@ -35,6 +35,7 @@ import { moneyReply, savedReply } from '@/features/courier-money/api';
 import { addedReply, changedReply, productReply, productsReply } from '@/features/products/api';
 import { doneReply, expenseSavedReply, expensesReply } from '@/features/expenses/api';
 import { marketingReport } from '@/features/marketing/api';
+import { doneReply as stoppedReply, savedReply as chosenReply } from '@/features/notifications/api';
 import { shippingReport, trackReply } from '@/features/shipping/api';
 import { monthsReply, periodReply } from '@/features/stats/api';
 import { strategyReply } from '@/features/strategy/api';
@@ -132,6 +133,8 @@ const readers: Record<string, Reader> = {
   rebook: { reads: /^rebook$/, schema: actions.rebookReply },
   reattempt: { reads: /^reattempt$/, schema: actions.reattemptReply },
   cancel: { reads: /^cancel$/, schema: actions.cancelReply },
+  chosen: { reads: /^notifications chosen$/, schema: chosenReply },
+  stopped: { reads: /^notifications stopped$/, schema: stoppedReply },
   refusal: { reads: /^refusal$/, schema: z.object({ error: z.string() }) },
 };
 
@@ -141,16 +144,9 @@ const notRecorded = [
   ...['automation: lastSummary.', 'check: '].flatMap((one) => [`${one}error`, `${one}skipped`]),
   'automation: lastSummary.held',
   'check: held',
-  // Waits for aboubakarch/tehreer-dashboard#28.
-  'months: months[].couriersLive',
-  'months: months[].couriersSilent',
-  'period: couriersLive',
-  'period: couriersSilent',
   // Only when Shopify does not share older orders.
   'period: countedFrom',
   'strategy: countedFrom',
-  // Only sent by newer servers.
-  'strategy: couriersSilent',
   // Only a store with finished orders gets these.
   ...['orders', 'aov', 'deliveryRate', 'productCostPct', 'adPerOrder', 'feeDelivered'].map(
     (field) => `strategy: planner.${field}`,
@@ -160,8 +156,7 @@ const notRecorded = [
   // Only in what was saved before a store could name its own costs.
   'costing: rows[].item.card',
   'costRules: categories[].card',
-  // Only a store with Meta Ads gets these.
-  'expenses: items[].auto',
+  // Only when an expense was typed in for ads that Meta reports as well.
   'expenses: items[].superseded',
   'order: storeId', // The server says it for lists, but not yet for a single order.
   'tracked: storeId', // Nor yet for a tracked parcel.
