@@ -89,7 +89,18 @@ describe('customer support', () => {
   it('is told so when led to a page about figures', async () => {
     const asked = await openAs('support', '/expenses', ['/api/expenses']);
     expect(await screen.findByText('Not open to your role')).toBeOnTheScreen();
+    expect(screen.getByText(/Your role cannot open the store's figures\./)).toBeOnTheScreen();
     expect(asked).toEqual([]);
+  });
+
+  it('is told what it cannot open when led to the pages about the business', async () => {
+    await openAs('support', '/business');
+    expect(await screen.findByText('Not open to your role')).toBeOnTheScreen();
+    expect(
+      screen.getByText(/Your role cannot open the pages about the business\./),
+    ).toBeOnTheScreen();
+    await fireEvent.press(screen.getByRole('button', { name: 'Go to Home' }));
+    expect(await screen.findByLabelText('To confirm: 4')).toBeOnTheScreen();
   });
 
   it('sees what waits on Home without asking for the figures', async () => {

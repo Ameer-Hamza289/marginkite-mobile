@@ -1,9 +1,9 @@
 import { type Href, useRouter } from 'expo-router';
 import { ScrollView, StyleSheet } from 'react-native';
 
-import { type Area, mayOpen, StoreGate } from '@/features/auth';
+import { type Area, type Me, mayOpen, NotForRole, StoreGate } from '@/features/auth';
 import { iconSize, spacing, useColors } from '@/shared/theme';
-import { Card, EmptyState, Icon, type IconName, ListRow, Screen } from '@/shared/ui';
+import { Card, Icon, type IconName, ListRow, Screen } from '@/shared/ui';
 
 type Entry = {
   label: string;
@@ -48,19 +48,17 @@ const groups: { title: string; entries: Entry[] }[] = [
   },
 ];
 
-function Entries({ role }: { role: Parameters<typeof mayOpen>[0] }) {
+function Entries({ store }: { store: NonNullable<Me['store']> }) {
   const router = useRouter();
   const colors = useColors();
   const open = groups
     .map(({ title, entries }) => ({
       title,
-      entries: entries.filter(({ area = 'figures' }) => mayOpen(role, area)),
+      entries: entries.filter(({ area = 'figures' }) => mayOpen(store.role, area)),
     }))
     .filter(({ entries }) => entries.length);
   if (!open.length) {
-    return (
-      <EmptyState title="Not open to your role" message="Ask the store owner if you need this." />
-    );
+    return <NotForRole storeName={store.name} what="the pages about the business" />;
   }
 
   return (
@@ -85,7 +83,7 @@ function Entries({ role }: { role: Parameters<typeof mayOpen>[0] }) {
 export function BusinessScreen() {
   return (
     <Screen title="Business">
-      <StoreGate>{({ role }) => <Entries role={role} />}</StoreGate>
+      <StoreGate>{(store) => <Entries store={store} />}</StoreGate>
     </Screen>
   );
 }
