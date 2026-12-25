@@ -134,6 +134,18 @@ describe('the expenses', () => {
     ).toBeOnTheScreen();
   });
 
+  it('count every entry under what it went to, also in a category no longer listed', async () => {
+    const courier = { ...lunch, id: 'e3', item: 'Rider', category: 'Old courier', amount: 500 };
+    books({ items: [...all.items, courier], categories: ['Packaging', 'Other'] });
+    await open('/expenses');
+
+    expect(await screen.findByLabelText('Spent: Rs 36,000')).toBeOnTheScreen();
+    expect(screen.getByLabelText('Other: Rs 25,000')).toBeOnTheScreen();
+    expect(screen.getByLabelText('Meta Ads: Rs 9,000')).toBeOnTheScreen();
+    expect(screen.getByLabelText('Packaging: Rs 1,500')).toBeOnTheScreen();
+    expect(screen.getByLabelText('Old courier: Rs 500')).toBeOnTheScreen();
+  });
+
   it('lead to an earlier month, which also says when ad spend is missing', async () => {
     books({ metaError: 'Session has expired' });
     await open('/expenses');

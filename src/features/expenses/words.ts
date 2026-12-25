@@ -10,21 +10,28 @@ export const repeats: Record<Repeat['every'], string> = {
 
 export const monthOf = (day: string) => day.slice(0, 7);
 
+const totalOf = (some: Entry[]) => some.reduce((total, { amount }) => total + amount, 0);
+
+/**
+ * What each category took, most first. It goes by the entries' own categories, so that one the server no
+ * longer lists still counts; the list only decides between equal amounts.
+ */
+function spentByCategory(counted: Entry[], categories: string[]) {
+  const named = [...new Set([...categories, ...counted.map(({ category }) => category)])];
+  return named
+    .map((name) => ({ name, spent: totalOf(counted.filter(({ category }) => category === name)) }))
+    .filter(({ spent }) => spent > 0)
+    .sort((one, other) => other.spent - one.spent);
+}
+
 /** What was spent and sold in a month, and the expenses that make it up. */
 export function aboutMonth({ items, categories, sales }: Expenses, month: string) {
   const entries = items.filter(({ date }) => monthOf(date) === month);
   const counted = entries.filter(({ superseded }) => !superseded);
-  const totalOf = (some: Entry[]) => some.reduce((total, { amount }) => total + amount, 0);
   return {
     entries,
     spent: totalOf(counted),
-    byCategory: categories
-      .map((name) => ({
-        name,
-        spent: totalOf(counted.filter(({ category }) => category === name)),
-      }))
-      .filter(({ spent }) => spent > 0)
-      .sort((one, other) => other.spent - one.spent),
+    byCategory: spentByCategory(counted, categories),
     // A month without orders is not in the list. Without any list nobody knows.
     sales: sales ? (sales[month] ?? { amount: 0, orders: 0 }) : null,
   };
