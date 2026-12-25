@@ -149,11 +149,11 @@ const withStock = (stock: number) => ({
 describe('one product', () => {
   it('sends only what was changed, and shows it as saved', async () => {
     const held = await openRing();
-    expect(await button('Save')).toBeDisabled();
+    expect(await button('Save changes')).toBeDisabled();
     await fireEvent.changeText(field('In stock'), '25');
     await fireEvent.changeText(field('Price', 'Silver'), '2,100');
     await fireEvent.changeText(field('Price before the sale (optional)', 'Silver'), '2200');
-    await press('Save');
+    await press('Save changes');
 
     expect(await screen.findByText('Saved in Shopify.')).toBeOnTheScreen();
     expect(held.sent).toEqual([
@@ -169,11 +169,11 @@ describe('one product', () => {
       return saved(body);
     });
     await fireEvent.changeText(field('In stock'), '25');
-    await press('Save');
+    await press('Save changes');
     await waitFor(() => expect(field('In stock')).toHaveDisplayValue('24'));
 
     await fireEvent.changeText(field('Price'), '2600');
-    await press('Save');
+    await press('Save changes');
 
     await waitFor(() => expect(held.sent).toHaveLength(2));
     expect(held.sent[1]).toEqual({ variantId: '1', price: 2600 });
@@ -184,14 +184,14 @@ describe('one product', () => {
     await fireEvent.changeText(field('In stock'), '10');
     held.now = withStock(6);
     await comeBack();
-    await press('Save');
+    await press('Save changes');
 
     expect(
       await screen.findByText('Shopify now has 6. Save again to replace that.'),
     ).toBeOnTheScreen();
     expect(screen.getByText('Not saved yet. Look at Gold.')).toBeOnTheScreen();
     expect(held.sent).toEqual([]);
-    await press('Save');
+    await press('Save changes');
     await waitFor(() => expect(held.sent).toEqual([{ inventoryItemId: 'item-1', stock: 10 }]));
   });
 
@@ -200,13 +200,13 @@ describe('one product', () => {
     await fireEvent.changeText(field('In stock'), '10');
     // Sold in Shopify meanwhile; the page has not read it again.
     held.now = withStock(8);
-    await press('Save');
+    await press('Save changes');
 
     expect(
       await screen.findByText('Shopify now has 8. Save again to replace that.'),
     ).toBeOnTheScreen();
     expect(held.sent).toEqual([]);
-    await press('Save');
+    await press('Save changes');
     await waitFor(() => expect(held.sent).toEqual([{ inventoryItemId: 'item-1', stock: 10 }]));
   });
 
@@ -225,7 +225,7 @@ describe('one product', () => {
     await open('/products/7', read, change, list());
     await fireEvent.changeText(await screen.findByLabelText('In stock, Gold'), '10');
     isReadable = false;
-    await press('Save');
+    await press('Save changes');
 
     expect(
       await screen.findByText(
@@ -244,7 +244,7 @@ describe('one product', () => {
     await comeBack();
 
     await waitFor(() => expect(field('In stock')).toHaveDisplayValue('8'));
-    expect(await button('Save')).toBeDisabled();
+    expect(await button('Save changes')).toBeDisabled();
   });
 
   it.each([
@@ -256,10 +256,12 @@ describe('one product', () => {
       return answer();
     });
     await fireEvent.changeText(field('In stock'), '25');
-    await press('Save');
+    await press('Save changes');
     await waitFor(() => expect(held.sent).toHaveLength(1));
     await screen.findByText(/It may still have been saved/);
-    await waitFor(() => expect(screen.getByRole('button', { name: 'Save' })).toBeDisabled());
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: 'Save changes' })).toBeDisabled(),
+    );
 
     // Never sent again, whatever is sold or changed later.
     held.now = withStock(24);
@@ -273,20 +275,22 @@ describe('one product', () => {
       return HttpResponse.json({ error: 'Broken' }, { status: 500 });
     });
     await fireEvent.changeText(field('In stock'), '25');
-    await press('Save');
+    await press('Save changes');
     await screen.findByText(/It may still have been saved/);
-    await waitFor(() => expect(screen.getByRole('button', { name: 'Save' })).toBeDisabled());
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: 'Save changes' })).toBeDisabled(),
+    );
 
     held.now = ring;
     await comeBack();
-    await waitFor(() => expect(screen.getByRole('button', { name: 'Save' })).toBeEnabled());
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Save changes' })).toBeEnabled());
   });
 
   it('leaves the price before the sale alone when only the price is typed', async () => {
     const zero = { ...ring, variants: [{ ...ring.variants[0], compareAtPrice: 0 }] };
     const held = await openRing(saved, zero);
     await fireEvent.changeText(field('Price'), '2400');
-    await press('Save');
+    await press('Save changes');
     await waitFor(() => expect(held.sent).toEqual([{ variantId: '1', price: 2400 }]));
   });
 
@@ -294,14 +298,14 @@ describe('one product', () => {
     const onSale = { ...ring, variants: [{ ...ring.variants[0], compareAtPrice: 3000 }] };
     const held = await openRing(saved, onSale);
     await fireEvent.changeText(field('Price'), '3200');
-    await press('Save');
+    await press('Save changes');
 
     expect(
       await screen.findByText('Now less than the price: raise it or leave it empty'),
     ).toBeOnTheScreen();
     expect(held.sent).toEqual([]);
     await fireEvent.changeText(field('Price before the sale (optional)'), '');
-    await press('Save');
+    await press('Save changes');
 
     await waitFor(() =>
       expect(held.sent).toEqual([{ variantId: '1', price: 3200, compareAtPrice: null }]),
@@ -311,7 +315,7 @@ describe('one product', () => {
   it('saves once when pressed twice', async () => {
     const held = await openRing();
     await fireEvent.changeText(field('In stock'), '25');
-    const save = await button('Save');
+    const save = await button('Save changes');
     await fireEvent.press(save);
     await fireEvent.press(save);
     expect(await screen.findByText('Saved in Shopify.')).toBeOnTheScreen();
@@ -321,7 +325,7 @@ describe('one product', () => {
   it('counts an amount written another way as no change', async () => {
     await openRing();
     await fireEvent.changeText(field('Price'), '2,500');
-    expect(await button('Save')).toBeDisabled();
+    expect(await button('Save changes')).toBeDisabled();
   });
 
   it.each([
@@ -333,7 +337,7 @@ describe('one product', () => {
   ])('does not send %s "%s"', async (label, typed, problem) => {
     const held = await openRing();
     await fireEvent.changeText(field(label), typed);
-    await press('Save');
+    await press('Save changes');
 
     expect(await screen.findByText(problem)).toBeOnTheScreen();
     expect(held.sent).toEqual([]);
@@ -349,12 +353,12 @@ describe('one product', () => {
     });
     await fireEvent.changeText(field('In stock'), '1');
     await fireEvent.changeText(field('In stock', 'Silver'), '2');
-    await press('Save');
+    await press('Save changes');
     expect(await screen.findByText(/throttled.*It may still have been saved/)).toBeOnTheScreen();
     expect(field('In stock', 'Silver')).toHaveDisplayValue('2');
 
     isBroken = false;
-    await press('Save');
+    await press('Save changes');
 
     expect(await screen.findByText('Saved in Shopify.')).toBeOnTheScreen();
     expect(held.sent.slice(2)).toEqual([{ inventoryItemId: 'item-2', stock: 2 }]);
