@@ -12,7 +12,7 @@ appId: com.marginkite.app
 - takeScreenshot: ${SCHEME}-orders
 - tapOn: '.*#1042.*'
 - extendedWaitUntil:
-    visible: To confirm · placed.*
+    visible: To confirm, placed.*
     timeout: 180000
 - takeScreenshot: ${SCHEME}-order
 - scrollUntilVisible:
@@ -99,5 +99,5 @@ appId: com.marginkite.app
     timeout: 180000
 - takeScreenshot: ${SCHEME}-order-cancelled
 - scrollUntilVisible:
-    element: Cancelled · placed.*
+    element: Cancelled, placed.*
     timeout: 180000

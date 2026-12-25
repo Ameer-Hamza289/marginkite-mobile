@@ -38,15 +38,20 @@ function Amount({ total, payment }: { total: string; payment: string }) {
   );
 }
 
-/** Wraps, so with large text the amount moves below the name instead of squeezing it. */
+/**
+ * Wraps, so with large text the amount moves below the name instead of squeezing it. Long text is cut
+ * short to keep rows the same rhythm; the row's spoken label still says them in full.
+ */
 function Heading({ order, total }: { order: OrderRow; total: string }) {
   const { fontScale } = useWindowDimensions();
   return (
     <View style={styles.top}>
       <ProductPicture url={order.image} />
       <View style={[styles.who, { flexBasis: 100 * fontScale }]}>
-        <Text strong>{order.customer || 'No name'}</Text>
-        <Text size="label" color="textMuted">
+        <Text strong numberOfLines={2}>
+          {order.customer || 'No name'}
+        </Text>
+        <Text size="label" color="textMuted" numberOfLines={1}>
           {[order.name, order.city].filter(Boolean).join(' · ')}
         </Text>
       </View>
@@ -61,7 +66,8 @@ function OrderSummary({ order, currency, timezone, onOpen }: Props) {
   const warnings = warningsOf(order);
   const stage = stageName(order.stage);
   const who = [order.customer, order.city].filter(Boolean).join(', ');
-  const facts = [who, total, order.payment, order.items, stage, placed, ...warnings];
+  // What an owner looks for first, then what can wait.
+  const facts = [who, total, order.payment, stage, `placed ${placed}`, ...warnings, order.items];
   const spoken = [`Order ${order.name}`, ...facts].filter(Boolean).join(', ');
   const { android_ripple, pressedStyle } = usePressFeedback();
 
@@ -75,7 +81,9 @@ function OrderSummary({ order, currency, timezone, onOpen }: Props) {
     >
       <Card>
         <Heading order={order} total={total} />
-        <Text size="label">{order.items}</Text>
+        <Text size="label" numberOfLines={2}>
+          {order.items}
+        </Text>
         {warnings.map((warning) => (
           <Warning key={warning}>{warning}</Warning>
         ))}

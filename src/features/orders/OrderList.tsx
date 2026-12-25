@@ -124,7 +124,12 @@ export function OrderList(props: Props) {
           />
         }
         ListEmptyComponent={
-          <NoOrders term={term} onSearchAll={stage === 'all' ? undefined : () => select('all')} />
+          <NoOrders
+            term={term}
+            stage={stage}
+            anyOrders={rows.length > 0}
+            onShowAll={stage === 'all' ? undefined : () => select('all')}
+          />
         }
         refreshControl={<PullToRefresh refreshing={refreshing} onRefresh={onRefresh} />}
       />

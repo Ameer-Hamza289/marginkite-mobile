@@ -43,7 +43,7 @@ describe('an order is described truthfully', () => {
     await open('/order/1042');
 
     expect(await screen.findByText('#1042')).toBeOnTheScreen();
-    const standing = screen.getByLabelText(/^In transit · placed Jan 15/);
+    const standing = screen.getByLabelText(/^In transit, placed Jan 15/);
     expect(within(standing).getByText('In transit')).toBeOnTheScreen();
     expect(within(standing).getByText(/^Placed Jan 15/)).toBeOnTheScreen();
     expect(screen.getByLabelText('Total Rs 4,500')).toBeOnTheScreen();
@@ -53,7 +53,7 @@ describe('an order is described truthfully', () => {
     const order = { ...orderDetail.order, cancelled: true };
     await open('/order/1042', detail({ order, stage: 'cancelled' }));
 
-    expect(await screen.findByLabelText(/^Cancelled · placed/)).toBeOnTheScreen();
+    expect(await screen.findByLabelText(/^Cancelled, placed/)).toBeOnTheScreen();
     expect(screen.queryByLabelText(/^Collect on delivery/)).not.toBeOnTheScreen();
   });
 

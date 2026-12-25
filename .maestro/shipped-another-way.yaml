@@ -11,7 +11,7 @@ appId: com.marginkite.app
     timeout: 180000
 - tapOn: '.*#1039.*'
 - extendedWaitUntil:
-    visible: To confirm · placed.*
+    visible: To confirm, placed.*
     timeout: 180000
 # The next part of the page first, so the button is clear of the bar at the bottom.
 - scrollUntilVisible:
