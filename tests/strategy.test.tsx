@@ -162,6 +162,8 @@ describe('strategy', () => {
     answer({ plays: [] });
     await open('/strategy/campaigns-pause');
     expect(await screen.findByText('Nothing to do here any more')).toBeOnTheScreen();
+    await press('Back to Strategy');
+    expect(await screen.findByTestId('screen-title-strategy')).toBeOnTheScreen();
   });
 
   it('is calm when there is nothing to change', async () => {
@@ -352,5 +354,7 @@ describe('trying out a change', () => {
     answer({ planner: null });
     await open('/strategy/planner');
     expect(await screen.findByText('Not enough orders yet')).toBeOnTheScreen();
+    await press('Back to Strategy');
+    expect(await screen.findByTestId('screen-title-strategy')).toBeOnTheScreen();
   });
 });

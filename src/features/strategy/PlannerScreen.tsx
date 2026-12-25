@@ -1,4 +1,4 @@
-import { useLocalSearchParams } from 'expo-router';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
 
 import { money, signedMoney } from '@/shared/format';
@@ -103,6 +103,7 @@ function Planner({ own, currency, hasAds }: Props) {
 
 /** What a change would do to the profit of an average month. Nothing is saved. */
 export function PlannerScreen() {
+  const router = useRouter();
   const { days } = useLocalSearchParams<{ days?: string }>();
   return (
     <StrategyPage title="Planner" parent="/strategy" days={daysOf(days)}>
@@ -113,6 +114,8 @@ export function PlannerScreen() {
           <EmptyState
             title="Not enough orders yet"
             message="Come back when some orders have been delivered."
+            icon="hourglass-outline"
+            action={{ label: 'Back to Strategy', onPress: () => router.dismissTo('/strategy') }}
           />
         )
       }

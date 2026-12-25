@@ -106,6 +106,7 @@ function AdviceCards({ advice, currency }: Props) {
 
 /** One piece of advice, with its steps and the numbers behind it. */
 export function AdviceScreen() {
+  const router = useRouter();
   const params = useLocalSearchParams<{ advice: string; days?: string }>();
   return (
     <StrategyPage title="Advice" parent="/strategy" days={daysOf(params.days)}>
@@ -116,6 +117,8 @@ export function AdviceScreen() {
           <EmptyState
             title="Nothing to do here any more"
             message="The newest orders no longer call for this. Go back for what they do call for."
+            icon="checkmark-done-outline"
+            action={{ label: 'Back to Strategy', onPress: () => router.dismissTo('/strategy') }}
           />
         );
       }}
