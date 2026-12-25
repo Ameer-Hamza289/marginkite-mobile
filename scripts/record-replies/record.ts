@@ -126,6 +126,7 @@ async function connectStore() {
     SHOPIFY_ADMIN_TOKEN: 'shpat_invented',
   });
   await connect('postex', { POSTEX_TOKEN: 'invented' });
+  await connect('meta', { META_ACCESS_TOKEN: 'invented', META_AD_ACCOUNT_ID: 'act_1234567890' });
 }
 
 async function prepareOrder(order: string, tell: (event: Event) => Promise<void>) {
@@ -449,6 +450,14 @@ async function buyLabel(order: string) {
   });
 }
 
+/** Last, so that nothing happens afterwards that the server would tell this made-up phone about. */
+async function chooseNotifications() {
+  const device = { token: 'ExponentPushToken[made-up-phone]' };
+  const kinds = ['orders', 'approvals'];
+  await record('notifications chosen', '/api/push/device', { ...device, kinds }, { method: 'PUT' });
+  await record('notifications stopped', '/api/push/device', device, { method: 'DELETE' });
+}
+
 const { stop, tell } = await startServer(resolve(process.argv[2] ?? ''));
 try {
   await logIn();
@@ -475,6 +484,7 @@ try {
   await readStats();
   const today = new Date().toISOString().slice(0, 10);
   await recordDashboard('dashboard', `?from=${today}&to=${today}&refresh=1`);
+  await chooseNotifications();
   await record('log out', '/auth/logout', {});
   writeFileSync(FILE, JSON.stringify(replies, null, 2) + '\n');
   console.log(`Recorded ${Object.keys(replies).length} replies`);

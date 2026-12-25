@@ -2,8 +2,8 @@ import { z } from 'zod';
 
 import { ApiError, apiError, request } from '@/shared/api';
 
-const savedReply = z.object({ kinds: z.array(z.string()) });
-const doneReply = z.object({ ok: z.literal(true) });
+export const savedReply = z.object({ kinds: z.array(z.string()) });
+export const doneReply = z.object({ ok: z.literal(true) });
 
 /** A server from before this answers that there is no such thing. */
 const explain = (error: unknown): never => {
