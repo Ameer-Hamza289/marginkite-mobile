@@ -160,6 +160,22 @@ describe('shipping', () => {
     expect(await screen.findByText('Last 30 days')).toBeOnTheScreen();
   });
 
+  it('keeps the days in reach while other days take long', async () => {
+    const asked = answer();
+    server.use(
+      get('/api/dashboard', ({ request }) =>
+        request.url.includes('from=2025-11-17') ? new Promise<Response>(() => {}) : undefined,
+      ),
+    );
+    await open();
+    expect(await screen.findByText('Last 30 days')).toBeOnTheScreen();
+    await press('60 days');
+    expect(await screen.findByLabelText('Loading shipping')).toBeOnTheScreen();
+    await press('7 days');
+    expect(await screen.findByText('Last 7 days')).toBeOnTheScreen();
+    expect(asked).toEqual(['2025-12-17 2026-01-15', '2026-01-09 2026-01-15']);
+  });
+
   it('shows nothing of the sample store', async () => {
     answer({}, { orders: { status: 'demo' } });
     await open();
@@ -175,13 +191,20 @@ describe('shipping', () => {
   });
 
   it.each([
-    [{ postex: { status: 'error', error: 'PostEx: HTTP 503' } }, /PostEx: HTTP 503/],
-    [{ orders: { status: 'error', error: 'Shopify said 500' } }, /Shopify said 500/],
-  ])('shows no zeros when a source failed: %j', async (connections, reason) => {
+    [{ postex: { status: 'error', error: 'PostEx: HTTP 503' } }, /^Your courier did not answer/],
+    [{ orders: { status: 'error', error: 'Shopify said 500' } }, /^Your orders did not come/],
+  ])('shows no zeros when a source failed, and can ask again: %j', async (connections, reason) => {
     answer({}, connections);
     await open();
-    expect(await screen.findByText(reason)).toBeOnTheScreen();
+    expect(await screen.findByText('Parcels could not be read')).toBeOnTheScreen();
+    expect(screen.getByText(reason)).toBeOnTheScreen();
+    expect(screen.queryByText(/HTTP 503|said 500/)).not.toBeOnTheScreen();
     expect(screen.queryByText(/Rs/)).not.toBeOnTheScreen();
+
+    const asked = answer();
+    await press('Try again');
+    expect(await screen.findByText('Last 30 days')).toBeOnTheScreen();
+    expect(asked).toEqual(['2025-12-17 2026-01-15']);
   });
 
   it('says which courier is missing', async () => {

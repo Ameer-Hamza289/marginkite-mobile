@@ -24,7 +24,7 @@ export type Page<T> = {
   isPlaceholder: boolean;
   /** Shows a change that was just saved, before it is read again. */
   update: (change: (data: T) => T) => void;
-  /** Reads this page again, without the rest of the store that pulling down also renews. */
+  /** Reads this page again past every cache, without the rest of the store that pulling down also renews. */
   readAgain: () => Promise<unknown>;
   /** For a page that scrolls by itself, such as a long list. */
   refreshControl: ReactElement<ComponentProps<typeof RefreshControl>>;
@@ -96,7 +96,7 @@ function Loaded<T>({ store, reloadStore, title, read, above, children }: LoadedP
     isReading: isRefetching,
     isPlaceholder: query.isPlaceholderData,
     update: query.update,
-    readAgain: query.refetch,
+    readAgain: reload,
     refreshControl: (
       <RefreshControl refreshing={isRefetching} onRefresh={refresh} tintColor={colors.brand} />
     ),
