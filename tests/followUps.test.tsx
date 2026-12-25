@@ -4,6 +4,8 @@ import { HttpResponse } from 'msw';
 
 import { act, fireEvent, openApp, screen, waitFor, within } from './support/app';
 import { button, press } from './support/orderActions';
+import { lightColors } from '@/shared/theme/colors';
+
 import { savedItems } from './support/secureStore';
 import { get, order, post, reply, server } from './support/server';
 
@@ -244,6 +246,68 @@ describe('news about the parcels', () => {
 
     await press('Start again with the latest');
     expect(await tick(1)).toBeOnTheScreen();
+  });
+
+  it('makes starting again the one thing to do', async () => {
+    await writeThenHear([stuck(1), asked(stuck(2))]);
+
+    expect(await button('Start again with the latest')).toHaveStyle({
+      backgroundColor: lightColors.brand,
+    });
+    expect(screen.getByRole('button', { name: 'Share message' })).not.toHaveStyle({
+      backgroundColor: lightColors.brand,
+    });
+  });
+
+  describe('once the message went out', () => {
+    const sendThenHear = async (news: Row[], ...handlers: Parameters<typeof server.use>) => {
+      await openWith(page, [stuck(1), stuck(2), stuck(3)], {}, ...handlers);
+      await press('Write to PostEx about 3 parcels');
+      await press('Share message');
+      await button(mark);
+      rows = news;
+      await lookAgain();
+    };
+
+    it('still marks the parcels that have no other news', async () => {
+      await sendThenHear([stuck(1), stuck(2, {}, { kind: 'hub' }), stuck(3)]);
+
+      expect(
+        await screen.findByText('There is other news about #2, so it is left out.'),
+      ).toBeOnTheScreen();
+      expect(screen.getByText(/Then mark 2 parcels/)).toBeOnTheScreen();
+      expect(screen.queryByText('There is other news now')).not.toBeOnTheScreen();
+      expect(screen.getByRole('button', { name: 'Share message' })).toBeDisabled();
+      await press(mark);
+
+      await waitFor(() => expect(sent).toHaveLength(1));
+      expect(sent[0]?.items.map(({ tracking }) => tracking)).toEqual(['PX-1', 'PX-3']);
+      expect(share).toHaveBeenCalledTimes(1);
+    });
+
+    it('says the others are marked when only the answer got lost', async () => {
+      const lost = post('/api/ops/followups', async ({ request }) => {
+        const told = ((await request.json()) as (typeof sent)[number]).items.map((i) => i.tracking);
+        rows = rows.map((row) => (told.includes(row.tracking) ? asked(row) : row));
+        return HttpResponse.error();
+      });
+      await sendThenHear([stuck(1), stuck(2, {}, { kind: 'hub' }), stuck(3)], lost);
+      await screen.findByText(/so it is left out/);
+      await press(mark);
+
+      expect(await screen.findByText('Marked 2 parcels as followed up.')).toBeOnTheScreen();
+      expect(screen.queryByText(/may not have worked/)).not.toBeOnTheScreen();
+    });
+
+    it('marks nothing when every parcel has other news', async () => {
+      await sendThenHear([asked(stuck(1)), stuck(2, { followup: null }), asked(stuck(3))]);
+
+      expect(await screen.findByText('About #1, #2, #3.')).toBeOnTheScreen();
+      expect(screen.queryByRole('button', { name: mark })).not.toBeOnTheScreen();
+      await press('Start again with the latest');
+      expect(await screen.findByText('Nothing to ask about now')).toBeOnTheScreen();
+      expect(sent).toEqual([]);
+    });
   });
 
   it('is not taken from a courier that did not answer', async () => {
