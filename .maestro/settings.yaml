@@ -1,0 +1,108 @@
+# The store's settings: its name, someone invited, and someone taken off the team.
+appId: com.marginkite.app
+---
+- runFlow: shared/log-in.yaml
+- runFlow:
+    file: shared/open-business.yaml
+    env:
+      PAGE: Settings
+- extendedWaitUntil:
+    visible:
+      id: screen-title-settings
+    timeout: 180000
+- scrollUntilVisible:
+    element: Edit store
+    centerElement: true
+    timeout: 180000
+- takeScreenshot: ${SCHEME}-settings
+- tapOn: Edit store
+- extendedWaitUntil:
+    visible:
+      id: store-name
+    timeout: 180000
+- takeScreenshot: ${SCHEME}-settings-store
+- tapOn:
+    id: store-name
+- eraseText
+- inputText: 'Pearl Palace'
+- scrollUntilVisible:
+    element:
+      text: Save
+      enabled: true
+    centerElement: true
+    timeout: 180000
+- tapOn:
+    text: Save
+    enabled: true
+- extendedWaitUntil:
+    visible:
+      id: screen-title-settings
+    timeout: 180000
+- scrollUntilVisible:
+    element: 'Name: Pearl Palace'
+    direction: UP
+    timeout: 180000
+- scrollUntilVisible:
+    element: Bilal Raza.*
+    centerElement: true
+    timeout: 180000
+- tapOn: Bilal Raza.*
+- extendedWaitUntil:
+    visible:
+      id: screen-title-team member
+    timeout: 180000
+- takeScreenshot: ${SCHEME}-settings-member
+- scrollUntilVisible:
+    element: Remove from the team
+    centerElement: true
+    timeout: 180000
+- tapOn: Remove from the team
+- extendedWaitUntil:
+    visible: Remove Bilal Raza\?
+    timeout: 180000
+- tapOn:
+    id: question-yes
+    # A press right after the question opens is ignored on purpose.
+    retryTapIfNoChange: true
+- extendedWaitUntil:
+    visible:
+      id: screen-title-settings
+    timeout: 180000
+- scrollUntilVisible:
+    element: Invite someone
+    centerElement: true
+    timeout: 180000
+- assertNotVisible: Bilal Raza.*
+- tapOn: Invite someone
+- extendedWaitUntil:
+    visible:
+      id: screen-title-invite someone
+    timeout: 180000
+- scrollUntilVisible:
+    element: Customer support
+    centerElement: true
+    timeout: 180000
+- tapOn: Customer support
+- scrollUntilVisible:
+    element:
+      text: Create link
+      enabled: true
+    centerElement: true
+    timeout: 180000
+- tapOn:
+    text: Create link
+    enabled: true
+- extendedWaitUntil:
+    visible: .*invite=made-up
+    timeout: 180000
+- takeScreenshot: ${SCHEME}-settings-invite
+- tapOn:
+    id: back
+- extendedWaitUntil:
+    visible:
+      id: screen-title-settings
+    timeout: 180000
+- scrollUntilVisible:
+    element: Customer support, Ends.*
+    timeout: 180000
+- takeScreenshot: ${SCHEME}-settings-team

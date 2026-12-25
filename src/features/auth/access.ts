@@ -14,6 +14,9 @@ export const mayOpen = (role: Role, area: Area): boolean => limited[role]?.inclu
 /** Those who run the store: they see what money reached the bank, and may change how it works. */
 export const isManager = (role: Role): boolean => ['owner', 'admin', 'manager'].includes(role);
 
+/** Those who may change the store itself, its team and its connections. */
+export const mayManageStore = (role: Role): boolean => ['owner', 'admin'].includes(role);
+
 /** `mayOpen` for whoever is logged in. Until the store is read, everything is offered. */
 export function useMayOpen(...areas: Area[]): boolean {
   const role = useMe().data?.store?.role;

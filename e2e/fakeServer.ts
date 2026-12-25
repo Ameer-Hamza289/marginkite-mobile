@@ -1,4 +1,5 @@
 import { createFakeBusiness } from './business.ts';
+import { createFakeSettings } from './settings.ts';
 import { fakeTracking, marketingReport, shippingReport } from './reports.ts';
 import { fakeStrategy } from './strategy.ts';
 import { fakeStock } from './stock.ts';
@@ -56,23 +57,6 @@ const waitingForRider = (orders: FakeOrder[]) =>
         ]
       : [],
   );
-
-const me = {
-  user: { id: 'u1', email: 'sana@example.com', name: 'Sana Iqbal' },
-  stores: [
-    { id: storeId, name: 'Pearl House', role: 'owner' },
-    { id: 's2', name: 'Second Shop', role: 'staff' },
-  ],
-  store: {
-    id: storeId,
-    name: 'Pearl House',
-    role: 'owner',
-    currency: 'PKR',
-    timezone: 'Asia/Karachi',
-  },
-  connections: { shopify: { connected: true } },
-  couriers: [{ id: 'postex', name: 'PostEx', connected: true, caps: { loadSheet: true } }],
-};
 
 function rowOf(fake: FakeOrder) {
   const { id, order, stage, flags, tracking, courier, courierName, followup, px } = fake;
@@ -291,7 +275,7 @@ const withoutCosts = (body: unknown): unknown =>
 
 /** What an inventory manager may open: counts, without costs. */
 function forStock(method: string, path: string, business: ReturnType<typeof createFakeBusiness>) {
-  if (path === '/api/me') return ok({ ...me, store: { ...me.store, role: 'inventory' } });
+  if (path === '/api/me') return createFakeSettings('inventory')(method, path, {})!;
   if (path === '/api/desk/stock') return ok(fakeStock);
   const isOpen = method === 'GET' && path.startsWith('/api/supplies');
   const answer = isOpen && business(method, path, {});
@@ -355,7 +339,6 @@ export function createFakeServer() {
 
   function read(path: string, query: URLSearchParams): Answer {
     const search = (query.get('q') ?? '').toLowerCase();
-    if (path === '/api/me') return ok(me);
     if (path === '/api/dashboard') return ok(dashboard(query));
     if (path === '/api/ops/orders') return ok(listOf(orders));
     if (path === '/api/ops/new-order') return ok(newOrderSetup);

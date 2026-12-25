@@ -7,6 +7,13 @@ import {
   decidedReply,
   settingsSavedReply,
 } from '@/features/automation/api';
+import {
+  doneReply as teamDoneReply,
+  inviteReply,
+  storeReply,
+  storeSavedReply,
+  teamReply,
+} from '@/features/settings/api';
 import { stockReply } from '@/features/stock/api';
 import {
   costingReply,
@@ -92,6 +99,11 @@ const readers: Record<string, Reader> = {
   addresses: { reads: /^addresses$/, schema: addressesReply },
   check: { reads: /^check$/, schema: checkReply },
   activity: { reads: /^activity$/, schema: activityReply },
+  store: { reads: /^me as the store$/, schema: storeReply },
+  'store saved': { reads: /^store saved$/, schema: storeSavedReply },
+  team: { reads: /^team$/, schema: teamReply },
+  invite: { reads: /^invite$/, schema: inviteReply },
+  done: { reads: /^(invite cancelled|role changed|member removed)$/, schema: teamDoneReply },
   stock: { reads: /^stock$/, schema: stockReply },
   supplies: { reads: /^supplies/, schema: suppliesReply },
   supplyMoves: { reads: /^supply history/, schema: movesReply },

@@ -344,6 +344,21 @@ async function automate() {
   replies.activity = { status: 200, body: [...kinds.values()] };
 }
 
+/** The store itself and who works in it. */
+async function runStore() {
+  const currency = { name: 'Phone Shop', currency: 'PKR', timezone: 'Asia/Karachi' };
+  await record('store saved', '/api/store', currency, { method: 'PUT' });
+  await record('invite', '/api/team/invites', { role: 'staff' });
+  replies.invite = { status: 200, body: { link: 'https://example.com/login?invite=made-up' } };
+  const { members, invites } = await record('team', '/api/team');
+  const member = members.find(({ role }: { role: string }) => role !== 'owner');
+  await record('invite cancelled', `/api/team/invites/${invites[0].id}`, {}, { method: 'DELETE' });
+  const path = `/api/team/members/${member.id}`;
+  await record('role changed', path, { role: 'staff' }, { method: 'PUT' });
+  await record('member removed', path, {}, { method: 'DELETE' });
+  await record('me as the store', '/api/me');
+}
+
 async function keepCosts() {
   const cost = '/api/costing/items/RING-G';
   const gift = { key: 'gift', label: 'Gift box', lostOnReturn: false };
@@ -419,6 +434,7 @@ try {
   await changeProduct();
   await keepCosts();
   await automate();
+  await runStore();
   await noteExpenses();
   await readStats();
   const today = new Date().toISOString().slice(0, 10);

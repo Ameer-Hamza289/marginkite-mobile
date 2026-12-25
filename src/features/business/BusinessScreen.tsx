@@ -41,7 +41,10 @@ const groups: { title: string; entries: Entry[] }[] = [
   },
   {
     title: 'How it runs',
-    entries: [{ label: 'Automation', icon: 'flash-outline', href: '/automation' }],
+    entries: [
+      { label: 'Automation', icon: 'flash-outline', href: '/automation' },
+      { label: 'Settings', icon: 'settings-outline', href: '/settings' },
+    ],
   },
 ];
 

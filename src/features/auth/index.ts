@@ -1,4 +1,4 @@
-export { type Area, isManager, mayOpen, useMayOpen } from './access';
+export { type Area, isManager, mayManageStore, mayOpen, useMayOpen } from './access';
 export { authApi } from './api';
 export { LoginScreen } from './LoginScreen';
 export type { Me } from './schemas';
