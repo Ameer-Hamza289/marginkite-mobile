@@ -117,6 +117,17 @@ describe('orders', () => {
     expect(screen.getByRole('button', { name: 'Show all orders' })).toBeOnTheScreen();
   });
 
+  it('welcomes a store with no orders yet and offers to add one', async () => {
+    await openOrders('/orders', get('/api/ops/orders', reply({ ...orderList, rows: [] })));
+
+    expect(await screen.findByText('No orders yet')).toBeOnTheScreen();
+    expect(screen.getByText(/New orders from Shopify show up here/)).toBeOnTheScreen();
+    expect(screen.queryByRole('button', { name: 'Show all orders' })).not.toBeOnTheScreen();
+    await fireEvent.press(screen.getByRole('button', { name: 'Add an order' }));
+
+    await waitFor(() => expect(screen).toHavePathname('/new-order'));
+  });
+
   it('says Shopify is not connected and shows none of the sample orders', async () => {
     const connections = { shopify: notConnected, meta: notConnected, postex: notConnected };
     let asked = false;

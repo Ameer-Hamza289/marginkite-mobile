@@ -128,6 +128,7 @@ export function OrderList(props: Props) {
           <NoOrders
             term={term}
             stage={stage}
+            anyOrders={rows.length > 0}
             onShowAll={stage === 'all' ? undefined : () => select('all')}
           />
         }
