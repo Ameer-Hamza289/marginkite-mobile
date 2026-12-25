@@ -26,7 +26,7 @@ import { z } from 'zod';
 
 import { loginReply, meReply, okReply } from '@/features/auth/schemas';
 import { moneyReply, savedReply } from '@/features/courier-money/api';
-import { changedReply, productReply, productsReply } from '@/features/products/api';
+import { addedReply, changedReply, productReply, productsReply } from '@/features/products/api';
 import { doneReply, expenseSavedReply, expensesReply } from '@/features/expenses/api';
 import { marketingReport } from '@/features/marketing/api';
 import { shippingReport, trackReply } from '@/features/shipping/api';
@@ -114,6 +114,7 @@ const readers: Record<string, Reader> = {
   supplyRemoval: { reads: /^supply removed$/, schema: supplyRemovedReply },
   products: { reads: /^products$/, schema: productsReply },
   product: { reads: /^product( after its changes)?$/, schema: productReply },
+  productAdded: { reads: /^product added$/, schema: addedReply },
   productChange: { reads: /^product (changed|hidden)$/, schema: changedReply },
   money: { reads: /^courier money/, schema: moneyReply },
   received: { reads: /^payout received$/, schema: savedReply },

@@ -2,7 +2,7 @@ import { useRouter } from 'expo-router';
 import { useCallback } from 'react';
 
 import { type Page, SearchList, StoreFrame } from '@/features/business';
-import { Text } from '@/shared/ui';
+import { Button, Text } from '@/shared/ui';
 
 import { type ListedProduct, MOST_PRODUCTS, readProducts } from './api';
 import { ProductRow } from './ProductRow';
@@ -33,7 +33,11 @@ function ProductList(page: Page<{ products: ListedProduct[] }>) {
           ? `No product matches among the ${MOST_PRODUCTS} changed last. Look for older ones in Shopify.`
           : undefined
       }
-      ifNone={{ title: 'No products yet', message: 'Products you add in Shopify show here.' }}
+      header={<Button label="Add product" onPress={() => router.push('/products/new')} />}
+      ifNone={{
+        title: 'No products yet',
+        message: 'Products you add here or in Shopify show here.',
+      }}
       footer={
         products.length >= MOST_PRODUCTS ? (
           <Text size="label" color="textMuted">

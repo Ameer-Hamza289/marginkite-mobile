@@ -10,3 +10,6 @@ export async function openLink(url: string): Promise<boolean> {
     return false;
   }
 }
+
+/** Where the person can allow what they refused before. */
+export const openPhoneSettings = () => void Linking.openSettings().catch(() => undefined);

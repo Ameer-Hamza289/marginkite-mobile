@@ -66,6 +66,7 @@ const signedInPages = [
   'marketing/index',
   'marketing/[campaign]',
   'products/index',
+  'products/new',
   'products/[id]',
   'courier-money/index',
   'courier-money/[courier]/[date]',

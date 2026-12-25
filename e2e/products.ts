@@ -78,12 +78,34 @@ function change(product: Product, body: Body) {
   }
 }
 
+type Added = {
+  title: string;
+  status: string;
+  variants: { values: string[]; price: number; sku: string; stock: number | null }[];
+};
+
+const nextId = 7004;
+
+const added = ({ title, status, variants }: Added): Product => ({
+  numericId: String(nextId),
+  title,
+  status,
+  variants: variants.map(({ values, sku, price, stock }, index) =>
+    variant(`74${index}`, values.join(' / ') || 'Default Title', sku, price, stock ?? 0),
+  ),
+});
+
 /** What the store sells. Null when the request is about something else. */
 export function createFakeProducts() {
   const products = freshProducts();
 
   return function answer(method: string, path: string, body: Body): Answer | null {
     if (method === 'GET' && path === '/api/products') return ok(products.map(listed));
+    if (method === 'POST' && path === '/api/products/full') {
+      const product = added(body as Added);
+      products.unshift(product);
+      return ok({ id: `gid://shopify/Product/${nextId}`, title: product.title });
+    }
     const product = products.find(({ numericId }) => path === `/api/products/${numericId}`);
     if (!product) return null;
     if (method === 'PATCH') {

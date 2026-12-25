@@ -263,6 +263,25 @@ async function checkMoney(tell: (event: Event) => Promise<void>) {
   await record('courier money with a payout checked', '/api/cod');
 }
 
+async function addProduct() {
+  // As the app's form sends it. Photos are left out, as they go to another address of Shopify's.
+  const price = { price: 1800, compareAtPrice: null, cost: 700, sku: '' };
+  await record('product added', '/api/products/full', {
+    title: 'Moon Ring',
+    descriptionHtml: '<p>Real silver</p>',
+    productType: 'Rings',
+    tags: ['new'],
+    status: 'DRAFT',
+    tracked: true,
+    options: [{ name: 'Size', values: ['Small', 'Large'] }],
+    variants: [
+      { ...price, values: ['Small'], stock: 0 },
+      { ...price, values: ['Large'], stock: 7 },
+    ],
+    media: [],
+  });
+}
+
 async function changeProduct() {
   const [{ numericId }] = await record('products', '/api/products');
   const path = `/api/products/${numericId}`;
@@ -431,6 +450,7 @@ try {
   await buyLabel(unclear);
   // Before the product is hidden, which takes it out of the stock too.
   await countSupplies();
+  await addProduct();
   await changeProduct();
   await keepCosts();
   await automate();
