@@ -48,7 +48,7 @@ export function WriteFollowUpScreen() {
 
   return (
     <Screen title="Follow up" onBack={toParcels}>
-      <StoreGate>
+      <StoreGate area="orders">
         {(store) => (
           <WriteFollowUp
             key={`${store.id} ${chosen}`}

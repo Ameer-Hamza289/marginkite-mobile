@@ -12,7 +12,7 @@ type Props<T> = {
   title: string;
   tone?: CardTone;
   icon?: IconName;
-  query: { data?: T; error: Error | null; reload: () => unknown };
+  query: { data?: T; error: Error | null; isRefetching?: boolean; reload: () => unknown };
   /** When what is shown was made, in words. Shown once it can no longer be refreshed. */
   age?: string;
   /** The screen already says what is wrong (offline), so a card with data need not repeat it. */
@@ -38,6 +38,7 @@ function Failure({ title, query, age, quiet }: FailureProps) {
         label="Try again"
         accessibilityLabel={`Try again: ${title}`}
         variant="secondary"
+        loading={query.isRefetching}
         onPress={() => void query.reload()}
       />
     </>

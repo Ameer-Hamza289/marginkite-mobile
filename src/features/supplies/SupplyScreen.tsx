@@ -1,5 +1,6 @@
 import { useRouter } from 'expo-router';
 
+import { mayOpen } from '@/features/auth';
 import { StoreScroll, useStoreChange } from '@/features/business';
 import { exactMoney, quantity, whenText } from '@/shared/format';
 import {
@@ -124,10 +125,13 @@ export function SupplyScreen() {
     <SupplyPage title="Supply">
       {(supply, page) => {
         const { data, store, isOutdated } = page;
+        const mayChange = mayOpen(store.role, 'stockChanges');
         return (
-          <StoreScroll page={page} bar={<AddStock id={supply.id} />}>
+          <StoreScroll page={page} bar={mayChange ? <AddStock id={supply.id} /> : undefined}>
             <InStock supply={supply} currency={store.currency} />
-            <Actions supply={supply} storeId={store.id} isOutdated={isOutdated} />
+            {mayChange ? (
+              <Actions supply={supply} storeId={store.id} isOutdated={isOutdated} />
+            ) : null}
             <History moves={data.moves} currency={store.currency} timezone={store.timezone} />
           </StoreScroll>
         );

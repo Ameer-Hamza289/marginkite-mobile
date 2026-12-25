@@ -91,6 +91,12 @@ export function momentIn(timezone: string, instant: Date, now: Date): string {
   return dateTimeIn(timezone, instant);
 }
 
+/** The same zone can have an old and a new name, such as Asia/Calcutta and Asia/Kolkata. */
+export function isSameTimezone(one: string, other: string): boolean {
+  const nameOf = (timeZone: string) => formatter({ timeZone }).resolvedOptions().timeZone;
+  return one === other || (isKnownTimezone(other) && nameOf(one) === nameOf(other));
+}
+
 /** Whether this phone can tell the time in a zone. The server may know zones an older phone does not. */
 export function isKnownTimezone(timezone: string): boolean {
   try {

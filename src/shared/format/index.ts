@@ -5,6 +5,7 @@ export {
   fullDay,
   fullDayIn,
   isKnownTimezone,
+  isSameTimezone,
   minutesIntoDay,
   momentIn,
   monthName,

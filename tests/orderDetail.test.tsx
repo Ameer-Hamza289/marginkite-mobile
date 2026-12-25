@@ -3,7 +3,7 @@ import { Linking } from 'react-native';
 
 import { fireEvent, openApp, screen } from './support/app';
 import { savedItems } from './support/secureStore';
-import { answerDashboard, get, orderDetail, reply, server } from './support/server';
+import { get, meWithoutShopify, orderDetail, reply, server } from './support/server';
 
 const openURL = jest.spyOn(Linking, 'openURL').mockResolvedValue(undefined);
 beforeEach(() => openURL.mockClear());
@@ -112,12 +112,10 @@ describe('an order', () => {
   });
 
   it('never asks for or shows a sample order', async () => {
-    const source = { status: 'demo', error: null };
-    const connections = { shopify: source, meta: source, postex: source };
     let asked = false;
     await open(
       '/order/1042',
-      get('/api/dashboard', answerDashboard({ connections })),
+      get('/api/me', reply(meWithoutShopify)),
       get('/api/ops/orders/1042', () => {
         asked = true;
         return HttpResponse.json(orderDetail);

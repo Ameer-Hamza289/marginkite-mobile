@@ -1,9 +1,10 @@
-import { RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
+import { useRouter } from 'expo-router';
+import { ScrollView, StyleSheet, View } from 'react-native';
 
 import { PickupCard } from '@/features/pickup';
 import { fullDayIn } from '@/shared/format';
-import { spacing, useColors } from '@/shared/theme';
-import { OfflineBanner, QueryCard, Text } from '@/shared/ui';
+import { spacing } from '@/shared/theme';
+import { LinkCard, OfflineBanner, PullToRefresh, QueryCard, Text } from '@/shared/ui';
 
 import { MonthFigures, TodayFigures } from './FiguresCards';
 import type { Store } from './queries';
@@ -22,10 +23,42 @@ function StoreLine({ store }: { store: Store }) {
   );
 }
 
+type CardProps = { home: ReturnType<typeof useHome>; currency: string };
+
+function TodayCard({ home: { today, age, offline }, currency }: CardProps) {
+  return (
+    <QueryCard
+      title="Today"
+      tone="ink"
+      query={today}
+      age={age(today.data?.generatedAt)}
+      quiet={offline}
+      loadingHeight={136}
+    >
+      {(data) => <TodayFigures dashboard={data} currency={currency} />}
+    </QueryCard>
+  );
+}
+
+function MonthCard({ home: { month, age, offline }, currency }: CardProps) {
+  return (
+    <QueryCard
+      title="Last 30 days"
+      query={month}
+      age={age(month.data?.generatedAt)}
+      quiet={offline}
+      loadingHeight={208}
+    >
+      {(data) => <MonthFigures dashboard={data} currency={currency} />}
+    </QueryCard>
+  );
+}
+
 /** `reloadStore` re-reads the store itself: its currency and time zone can change on the web. */
 export function StoreHome({ store, reloadStore }: { store: Store; reloadStore: () => unknown }) {
-  const colors = useColors();
-  const { today, month, tasks, sample, offline, refreshing, reload, age } = useHome(store);
+  const router = useRouter();
+  const home = useHome(store);
+  const { hasFigures, today, tasks, sample, offline, refreshing, reload, age } = home;
   const refresh = () => {
     void reloadStore();
     void reload();
@@ -34,39 +67,29 @@ export function StoreHome({ store, reloadStore }: { store: Store; reloadStore: (
   return (
     <ScrollView
       contentContainerStyle={styles.content}
-      refreshControl={
-        <RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={colors.brand} />
-      }
+      refreshControl={<PullToRefresh refreshing={refreshing} onRefresh={refresh} />}
     >
       <StoreLine store={store} />
       {offline ? <OfflineBanner /> : null}
-      <QueryCard
-        title="Today"
-        tone="ink"
-        query={today}
-        age={age(today.data?.generatedAt)}
-        quiet={offline}
-        loadingHeight={136}
-      >
-        {(data) => <TodayFigures dashboard={data} currency={store.currency} />}
-      </QueryCard>
+      {hasFigures ? <TodayCard home={home} currency={store.currency} /> : null}
       <WaitingCard
         today={today}
         tasks={tasks}
         sample={sample}
         age={age(tasks.data?.generatedAt)}
         quiet={offline}
+        isMain={!hasFigures}
       />
       <PickupCard />
-      <QueryCard
-        title="Last 30 days"
-        query={month}
-        age={age(month.data?.generatedAt)}
-        quiet={offline}
-        loadingHeight={208}
-      >
-        {(data) => <MonthFigures dashboard={data} currency={store.currency} />}
-      </QueryCard>
+      {hasFigures ? null : (
+        // The others find it on the page about shipping.
+        <LinkCard
+          label="Track a parcel"
+          icon="locate-outline"
+          onPress={() => router.push('/shipping/track')}
+        />
+      )}
+      {hasFigures ? <MonthCard home={home} currency={store.currency} /> : null}
     </ScrollView>
   );
 }

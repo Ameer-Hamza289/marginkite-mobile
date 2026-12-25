@@ -1,9 +1,9 @@
 import { type ComponentRef, type ReactNode, useEffect, useRef } from 'react';
-import { RefreshControl, ScrollView, StyleSheet } from 'react-native';
+import { ScrollView, StyleSheet } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { spacing, useColors } from '@/shared/theme';
-import { WithFooter } from '@/shared/ui';
+import { spacing } from '@/shared/theme';
+import { PullToRefresh, WithFooter } from '@/shared/ui';
 
 import { OutcomeNotice } from './actions/OutcomeNotice';
 import { useLastOutcome } from './actions/useOutcome';
@@ -20,7 +20,6 @@ type Props = {
 
 /** The scrolling body the order's screens share; pulling it reads the order again. */
 export function OrderScroll({ context, showsDone, footer, children }: Props) {
-  const colors = useColors();
   const { bottom } = useSafeAreaInsets();
   const body = useRef<ComponentRef<typeof ScrollView>>(null);
   const { outcome, dismiss } = useLastOutcome(context.storeId, context.id);
@@ -38,13 +37,11 @@ export function OrderScroll({ context, showsDone, footer, children }: Props) {
         ref={body}
         contentContainerStyle={[styles.content, { paddingBottom: spacing.lg + bottom }]}
         keyboardShouldPersistTaps="handled"
+        // An iPhone's number keyboard has no key that closes it, and covers the bar.
+        keyboardDismissMode="on-drag"
         automaticallyAdjustKeyboardInsets
         refreshControl={
-          <RefreshControl
-            refreshing={context.refreshing}
-            onRefresh={context.onRefresh}
-            tintColor={colors.brand}
-          />
+          <PullToRefresh refreshing={context.refreshing} onRefresh={context.onRefresh} />
         }
       >
         {/* Scrolls with the page, as a long one would cover all of it at a large font size. */}
