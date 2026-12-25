@@ -1,17 +1,15 @@
 import { ApiError, apiError } from '@/shared/api';
 import type { Question } from '@/shared/ui';
 
-import type { Automation } from './api';
-
 /**
  * The page as the server has it right now, which can be newer than what is shown: someone may have changed
  * the settings on the web meanwhile. `nothingDone` says what was not done when it cannot be read.
  */
-export async function automationNow(
-  readNow: () => Promise<Automation | null>,
+export async function automationNow<T>(
+  readNow: () => Promise<T | null>,
   nothingDone: string,
-): Promise<Automation> {
-  let now: Automation | null;
+): Promise<T> {
+  let now: T | null;
   try {
     now = await readNow();
   } catch (error) {

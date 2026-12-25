@@ -5,6 +5,7 @@ import { questions } from '@/shared/ui';
 
 import {
   ACTIVITY,
+  APPROVALS,
   type Automation,
   AUTOMATION,
   saveSettings,
@@ -14,6 +15,7 @@ import {
 import { questionBeforeSaving } from './effects';
 import { changesOf, type Fields, fieldsOf, type Problems, problemsOf } from './fields';
 import { withStillWaiting } from './requests';
+import type { ApprovalsRead } from './useApprovals';
 import { useCouriers } from './useCouriers';
 import { useTyped } from './useTyped';
 
@@ -36,6 +38,7 @@ function sentText({ pendingApproval }: SettingsSaved, changes: Partial<Settings>
 
 const CHANGED = [
   AUTOMATION,
+  APPROVALS,
   ACTIVITY,
   'follow-up-contacts',
   'courier-money',
@@ -61,7 +64,11 @@ const useSaving = (storeId: string, isFilledIn: boolean, onWaiting: (sent: strin
     },
   });
 
-export function useSettingsForm({ data, store }: Page<Automation>) {
+/** Said when a store manager's save could replace what they still wait for, which could not be read. */
+const UNCHECKED =
+  'Nothing was saved, as the app could not check the changes still waiting for approval.';
+
+export function useSettingsForm({ data, store }: Page<Automation>, approvals: ApprovalsRead) {
   const { settings } = data;
   const needsApproval = store.role === 'manager';
   const couriers = useCouriers();
@@ -69,6 +76,9 @@ export function useSettingsForm({ data, store }: Page<Automation>) {
   const { fields, isFilledIn } = draft;
   const [problems, setProblems] = useState<Problems>({});
   const [news, setNews] = useState<string>();
+  const [isStopped, setStopped] = useState(false);
+  // Once they are read, nothing stands in the way any more.
+  const isUnchecked = isStopped && !approvals.known;
   const saving = useSaving(store.id, isFilledIn, (sent) => {
     draft.forget();
     setNews(sent);
@@ -78,13 +88,16 @@ export function useSettingsForm({ data, store }: Page<Automation>) {
     const found = problemsOf(fields, settings);
     setProblems(found);
     setNews(undefined);
+    setStopped(false);
     if (Object.keys(found).length) return setNews('Not saved yet. Correct what is marked.');
     if (draft.isOvertaken) {
       draft.goOn();
       return setNews('Someone else changed this meanwhile. Save again to replace it with yours.');
     }
-    const typed = changesOf(fields, settings);
-    const changes = needsApproval ? withStillWaiting(typed, data.approvals) : typed;
+    // A store manager's request replaces the one before it, so what still waits in that one is asked again.
+    const stillWaiting = needsApproval ? approvals.known?.approvals : [];
+    if (!stillWaiting) return setStopped(true);
+    const changes = withStillWaiting(changesOf(fields, settings), stillWaiting);
     const saver = { needsApproval, couriers };
     const question = questionBeforeSaving(settings, { ...settings, ...changes }, saver);
     if (!question || (await questions.ask(question))) saving.run(changes);
@@ -95,5 +108,14 @@ export function useSettingsForm({ data, store }: Page<Automation>) {
     setNews(undefined);
   };
   const form: Form = { fields, problems, onChange };
-  return { form, save, isFilledIn, isPending: saving.isPending, message: news ?? saving.problem };
+  return {
+    form,
+    save,
+    isFilledIn,
+    isPending: saving.isPending,
+    message: news ?? (isUnchecked ? UNCHECKED : saving.problem),
+    /** Reads the approvals again, offered once a store manager's save was stopped for want of them. */
+    readApprovals: isUnchecked ? approvals.reload : undefined,
+    isReadingApprovals: approvals.isFetching,
+  };
 }

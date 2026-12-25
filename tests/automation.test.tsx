@@ -414,6 +414,101 @@ describe('approvals', () => {
   });
 });
 
+describe('approvals that cannot be read', () => {
+  const busy = () => get('/api/approvals', reply({ error: 'Server is busy' }, 503));
+  const failed = 'Could not load the changes waiting for approval';
+  const unchecked =
+    'Nothing was saved, as the app could not check the changes still waiting for approval.';
+  const waitingOf = (changes: object[]) => {
+    const { approvals } = createFakeAutomation()('GET', '/api/approvals', {})!.body as {
+      approvals: object[];
+    };
+    const mine = [{ ...approvals[0], changes }];
+    return get('/api/approvals', reply({ approvals: mine, canDecide: false }));
+  };
+
+  it('leave the page and its settings to see, and say so in their own place', async () => {
+    serve();
+    server.use(busy());
+    await open();
+    expect(await screen.findByText(failed)).toBeOnTheScreen();
+    expect(screen.getByText('Nothing is switched on')).toBeOnTheScreen();
+    expect(screen.getByLabelText(/^Parcels and tracking/)).toBeOnTheScreen();
+
+    server.use(
+      get(
+        '/api/approvals',
+        reply(createFakeAutomation()('GET', '/api/approvals', {})!.body as JsonBodyType),
+      ),
+    );
+    await press('Try again: changes waiting for approval');
+    expect(
+      await screen.findByText('Courier follow-up email: Empty → help@postex.pk'),
+    ).toBeOnTheScreen();
+    expect(screen.queryByText(failed)).not.toBeOnTheScreen();
+  });
+
+  it('stop a store manager from saving, which could drop what waits, and offer to read them again', async () => {
+    const sent = serve('manager');
+    server.use(busy());
+    await open('/automation/contacts');
+    expect(await screen.findByText(failed)).toBeOnTheScreen();
+    await type('Phone', '0300 1');
+    await press('Save');
+    expect(await screen.findByText(unchecked)).toBeOnTheScreen();
+    expect(sent).toEqual([]);
+
+    const waiting = [
+      { key: 'senderName', label: 'Sender name', from: '', to: 'Pearl Desk' },
+      { key: 'senderPhone', label: 'Sender phone', from: '', to: '0300' },
+    ];
+    server.use(waitingOf(waiting));
+    await press('Try again');
+    expect(await screen.findByText(/Sender name: Empty → Pearl Desk/)).toBeOnTheScreen();
+    expect(screen.queryByText(unchecked)).not.toBeOnTheScreen();
+    await press('Save');
+    await waitFor(() => expect(sent).toHaveLength(1));
+    expect(sent[0]!.body).toEqual({ senderName: 'Pearl Desk', senderPhone: '0300 1' });
+  });
+
+  it('stop a store manager again when reading them again fails too', async () => {
+    const sent = serve('manager');
+    server.use(busy());
+    await open('/automation/money');
+    await type('Days after delivery until cash is late', '7');
+    await press('Save');
+    expect(await screen.findByText(unchecked)).toBeOnTheScreen();
+    await press('Try again');
+    await press('Save');
+    expect(await screen.findByText(unchecked)).toBeOnTheScreen();
+    expect(sent).toEqual([]);
+  });
+
+  it('do not stop the owner, whose changes need no approval', async () => {
+    const sent = serve();
+    server.use(busy());
+    await open('/automation/money');
+    await type('Days after delivery until cash is late', '7');
+    await press('Save');
+    await waitFor(() => expect(sent).toHaveLength(1));
+    expect(sent[0]!.body).toEqual({ codLateDays: 7 });
+    expect(screen.queryByText(unchecked)).not.toBeOnTheScreen();
+  });
+
+  it('let nothing be approved before they can be read', async () => {
+    const sent = serve();
+    answerQuestions(true);
+    await open();
+    await button('Approve');
+    server.use(busy());
+    await press('Approve');
+    expect(
+      await screen.findByText(/^Nothing was decided, as the settings could not be checked first/),
+    ).toBeOnTheScreen();
+    expect(sent).toEqual([]);
+  });
+});
+
 describe('for staff', () => {
   const onlyThem = 'Only the owner, an admin or a store manager can change this.';
 
