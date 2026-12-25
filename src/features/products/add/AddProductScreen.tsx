@@ -34,6 +34,11 @@ const ownerOf = (products: ListedProduct[]) => {
   return (sku: string) => owners.get(sku.trim().toUpperCase());
 };
 
+// The photos are megabytes, too much to go through at each letter typed.
+const typedText = (fields: Fields) => JSON.stringify({ ...fields, photos: [] });
+const isFilledIn = (fields: Fields) =>
+  fields.photos.length > 0 || typedText(fields) !== typedText(emptyFields);
+
 function useAdding(page: Page<Products>, fields: Fields) {
   const once = useSendOnce();
   return useStoreChange({
@@ -47,7 +52,7 @@ function useAdding(page: Page<Products>, fields: Fields) {
     stale: [readProducts.name],
     next: '/products',
     ifUnclear: 'Look for it in the list of products before you try again.',
-    isFilledIn: JSON.stringify(fields) !== JSON.stringify(emptyFields),
+    isFilledIn: isFilledIn(fields),
   });
 }
 

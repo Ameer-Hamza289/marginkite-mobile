@@ -1,0 +1,79 @@
+# A new product in two sizes, added as a draft. The test's device has no photos to choose.
+appId: com.marginkite.app
+---
+- runFlow: shared/log-in.yaml
+- runFlow:
+    file: shared/open-business.yaml
+    env:
+      PAGE: Products
+- extendedWaitUntil:
+    visible: Add product
+    timeout: 180000
+- tapOn: Add product
+- extendedWaitUntil:
+    visible:
+      id: product-title
+    timeout: 180000
+- takeScreenshot: ${SCHEME}-product-add
+- tapOn:
+    id: product-title
+- inputText: 'Moon Ring'
+- scrollUntilVisible:
+    element: Choose photos
+    centerElement: true
+    timeout: 180000
+- takeScreenshot: ${SCHEME}-product-add-photos
+- scrollUntilVisible:
+    element:
+      id: product-price
+    centerElement: true
+    timeout: 180000
+- tapOn:
+    id: product-price
+- inputText: '1800'
+- scrollUntilVisible:
+    element: Add an option
+    centerElement: true
+    timeout: 180000
+- tapOn: Add an option
+- scrollUntilVisible:
+    element:
+      id: option-0-name
+    centerElement: true
+    timeout: 180000
+- tapOn:
+    id: option-0-name
+- inputText: 'Size'
+- scrollUntilVisible:
+    element:
+      id: option-0-values
+    centerElement: true
+    timeout: 180000
+- tapOn:
+    id: option-0-values
+- inputText: 'Small, Large'
+- scrollUntilVisible:
+    element:
+      id: variant-Large-stock
+    centerElement: true
+    timeout: 180000
+- tapOn:
+    id: variant-Large-stock
+- inputText: '7'
+- takeScreenshot: ${SCHEME}-product-add-sizes
+- scrollUntilVisible:
+    element: Publish it now
+    timeout: 180000
+- takeScreenshot: ${SCHEME}-product-add-end
+- scrollUntilVisible:
+    element:
+      text: Add as a draft
+      enabled: true
+    timeout: 180000
+- tapOn:
+    text: Add as a draft
+    enabled: true
+- extendedWaitUntil:
+    visible: Moon Ring, Rs 1,800, 7 in stock, Draft
+    timeout: 180000
+- takeScreenshot: ${SCHEME}-product-added

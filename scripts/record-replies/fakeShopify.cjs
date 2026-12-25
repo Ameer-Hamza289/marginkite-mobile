@@ -232,6 +232,13 @@ const shop = { name: 'Phone Shop', currencyCode: 'PKR', ianaTimezone: 'Asia/Kara
 /** Answers one GraphQL request. What is not listed here gets an error, as a wrong query would. */
 module.exports.answer = function answerShopify({ query, variables }) {
   if (query.includes('orderCreate(')) return { data: createOrder(variables) };
+  if (query.includes('productSet(')) {
+    const { title, status, variants } = variables.input;
+    const isWhole = title && variants.length === 2 && variants.every(({ price }) => price);
+    const added = { id: 'gid://shopify/Product/11', title, handle: 'moon-ring', status };
+    const userErrors = isWhole ? [] : [{ field: null, message: 'A part is missing' }];
+    return { data: { productSet: { product: added, userErrors } } };
+  }
   const change = Object.keys(changes).find((name) => query.includes(`${name}(`));
   if (change) {
     const refusal = changes[change](variables);
