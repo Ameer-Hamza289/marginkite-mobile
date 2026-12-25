@@ -47,6 +47,14 @@ appId: com.marginkite.app
 - tapOn:
     id: password
 - inputText: right-password
+# Along the margin, as the middle of the screen is the password here, and dragging in it moves its cursor.
+- repeat:
+    times: 2
+    commands:
+      - swipe:
+          start: 97%, 45%
+          end: 97%, 20%
+          duration: 500
 - scrollUntilVisible:
     element: Make account and join
     centerElement: true
