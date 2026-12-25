@@ -40,7 +40,12 @@ function SettingsForm({ page, id }: { page: Page<Automation>; id: SectionId }) {
   const waiting = approval ? waitingChanges(settings, approvals).map(changeText) : [];
   return (
     <>
-      <Content form={form} data={page.data} storeId={page.store.id} />
+      <Content
+        form={form}
+        data={page.data}
+        storeId={page.store.id}
+        currency={page.store.currency}
+      />
       {approval ? <Text color="textMuted">{approval}</Text> : null}
       {waiting.length ? (
         <Text color="textMuted">{`Already waiting for approval:\n${waiting.join('\n')}`}</Text>

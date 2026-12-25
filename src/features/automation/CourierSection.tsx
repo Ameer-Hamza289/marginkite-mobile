@@ -14,21 +14,30 @@ const ways = [
   { id: 'off', name: 'Leave it to me' },
 ] as const;
 
-const kinds: { id: CourierRule['when']; label: string; asks: string; example: string }[] = [
+type Kind = { id: CourierRule['when']; label: string; asks: string; example: string };
+
+/** An amount is typed in the store's currency, which the field says. */
+const kindsIn = (currency: string): Kind[] => [
   { id: 'city', label: 'City', asks: 'City', example: 'Quetta' },
   { id: 'province', label: 'Province', asks: 'Province', example: 'Balochistan' },
-  { id: 'codOver', label: 'Cash over', asks: 'Cash on delivery over', example: '15000' },
+  {
+    id: 'codOver',
+    label: 'Cash over',
+    asks: `Cash on delivery over, in ${currency}`,
+    example: '15000',
+  },
 ];
 
 type RuleProps = {
   rule: RuleFields;
+  kinds: Kind[];
   index: number;
   problem?: string;
   onChange: (part: Partial<RuleFields>) => void;
   onRemove: () => void;
 };
 
-function Rule({ rule, index, problem, onChange, onRemove }: RuleProps) {
+function Rule({ rule, kinds, index, problem, onChange, onRemove }: RuleProps) {
   const kind = kinds.find(({ id }) => id === rule.when)!;
   const couriers = useCouriers();
   const name = useCourierName(rule.courier);
@@ -75,8 +84,15 @@ function Rule({ rule, index, problem, onChange, onRemove }: RuleProps) {
 
 const MOST_RULES = 50;
 
-function Rules({ form: { fields, problems, onChange } }: { form: Form }) {
+function Rules({
+  form: { fields, problems, onChange },
+  currency,
+}: {
+  form: Form;
+  currency: string;
+}) {
   const rules = fields.courierRules;
+  const kinds = kindsIn(currency);
   const first = useCouriers()[0]?.id ?? '';
   const replace = (courierRules: RuleFields[]) => onChange({ courierRules });
   return (
@@ -89,6 +105,7 @@ function Rules({ form: { fields, problems, onChange } }: { form: Form }) {
           // They have no id, and never change places.
           key={index}
           rule={rule}
+          kinds={kinds}
           index={index}
           problem={problems[`rule-${index}`]}
           onChange={(part) =>
@@ -109,7 +126,7 @@ function Rules({ form: { fields, problems, onChange } }: { form: Form }) {
 }
 
 /** For stores with more than one courier: which of them an order goes with. */
-export function CourierSection({ form }: { form: Form }) {
+export function CourierSection({ form, currency }: { form: Form; currency: string }) {
   const { fields, onChange } = form;
   const couriers = useCouriers();
   const usual = couriers.find(({ id }) => id === fields.defaultCourier) ?? couriers[0];
@@ -132,7 +149,7 @@ export function CourierSection({ form }: { form: Form }) {
           onChoose={(courierChoice) => onChange({ courierChoice })}
         />
       </Card>
-      <Rules form={form} />
+      <Rules form={form} currency={currency} />
     </>
   );
 }

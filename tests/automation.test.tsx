@@ -485,7 +485,7 @@ describe('the settings', () => {
     await open('/automation/couriers');
     await press('Add a rule');
     await fireEvent.press((await screen.findAllByRole('button', { name: 'Cash over' })).at(-1)!);
-    await type('Cash on delivery over, rule 2', '15,000');
+    await type('Cash on delivery over, in PKR, rule 2', '15,000');
     await press('Save');
     await waitFor(() => expect(sent).toHaveLength(1));
     expect(sent[0]!.body).toEqual({
