@@ -95,3 +95,38 @@ export const changeProduct = (token: string, id: string, change: ProductChange) 
     body: change,
     timeoutMs: TIMEOUT_MS,
   });
+
+export type NewProduct = {
+  title: string;
+  descriptionHtml: string;
+  productType: string;
+  tags: string[];
+  status: 'ACTIVE' | 'DRAFT';
+  /** Whether Shopify counts its stock. */
+  tracked: boolean;
+  options: { name: string; values: string[] }[];
+  /** One for each combination of the values, or a single one without values. */
+  variants: {
+    values: string[];
+    price: number;
+    compareAtPrice: number | null;
+    cost: number | null;
+    stock: number | null;
+    sku: string;
+  }[];
+  media: { base64: string; mimeType: string; filename: string }[];
+};
+
+export const addedReply = z.object({ id: z.string(), title: z.string() });
+
+// Several photos over a slow connection, which the server then passes on to Shopify one by one.
+const SENDING_TIMEOUT_MS = 180_000;
+
+export const addProduct = (token: string, product: NewProduct, requestId: string) =>
+  request('/api/products/full', {
+    schema: addedReply,
+    token,
+    body: product,
+    headers: { 'Idempotency-Key': requestId },
+    timeoutMs: SENDING_TIMEOUT_MS,
+  });

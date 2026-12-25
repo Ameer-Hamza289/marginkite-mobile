@@ -73,6 +73,14 @@
       ],
       "expo-asset",
       [
+        "expo-image-picker",
+        {
+          "photosPermission": "MarginKite adds the photos you choose to your products.",
+          "cameraPermission": "MarginKite adds the photos you take to your products.",
+          "microphonePermission": false
+        }
+      ],
+      [
         "expo-notifications",
         {
           "icon": "./assets/notification-icon.png",
