@@ -1,11 +1,11 @@
 import { useLocalSearchParams } from 'expo-router';
 
-import { recentDays, StorePage } from '@/features/business';
+import { costsWarning, recentDays, StorePage } from '@/features/business';
 import { money, percent, signedMoney } from '@/shared/format';
-import { Card, EmptyState, FigureRow, Stat, Text } from '@/shared/ui';
+import { Card, EmptyState, ErrorText, FigureRow, Stat, Text } from '@/shared/ui';
 
 import { type Campaign, readMarketing } from './api';
-import { adsProblem, fineShare, knowsOutcomes, ordersProblem, times } from './words';
+import { adsProblem, fineShare, isUnnamed, knowsOutcomes, ordersProblem, times } from './words';
 
 type Props = { campaign: Campaign; currency: string };
 
@@ -39,7 +39,7 @@ function Sales({ campaign, currency, hasOutcomes }: Props & { hasOutcomes: boole
   const { spend, shopOrders, shopRevenue, cpa, ctr, roas, deliveredRoas, metaRoas } = campaign;
   return (
     <Card title={hasOutcomes ? 'Cost and sales' : campaign.name} icon="cash-outline">
-      <FigureRow label="Spent" value={money(spend, currency)} />
+      <FigureRow label="Spent" value={isUnnamed(campaign) ? 'Not known' : money(spend, currency)} />
       <FigureRow label="Orders" value={String(shopOrders)} />
       <FigureRow label="Sales" value={money(shopRevenue, currency)} />
       {cpa === null ? null : <FigureRow label="Cost of an order" value={money(cpa, currency)} />}
@@ -53,6 +53,16 @@ function Sales({ campaign, currency, hasOutcomes }: Props & { hasOutcomes: boole
   );
 }
 
+/** An id can be any text of a link's tag. The router decodes one that holds a percent code once too often. */
+function isSameId(id: string, param: string) {
+  if (id === param) return true;
+  try {
+    return decodeURIComponent(id) === param;
+  } catch {
+    return false;
+  }
+}
+
 /** One campaign of the marketing page, over the same days. */
 export function CampaignScreen() {
   const params = useLocalSearchParams<{ campaign: string; days?: string }>();
@@ -64,7 +74,7 @@ export function CampaignScreen() {
       read={({ timezone }) => readMarketing(days, timezone)}
     >
       {({ data, store: { currency } }) => {
-        const campaign = data.campaigns.find(({ id }) => id === params.campaign);
+        const campaign = data.campaigns.find(({ id }) => isSameId(id, params.campaign));
         const problem = ordersProblem(data) ?? adsProblem(data, currency);
         if (!campaign || problem) {
           return (
@@ -74,10 +84,12 @@ export function CampaignScreen() {
             />
           );
         }
-        const hasOutcomes = knowsOutcomes(data);
+        const hasOutcomes = knowsOutcomes(data) && !isUnnamed(campaign);
+        const warning = hasOutcomes ? costsWarning(data.kpis) : undefined;
         return (
           <>
             {hasOutcomes ? <Outcome campaign={campaign} currency={currency} /> : null}
+            {warning ? <ErrorText message={warning} /> : null}
             <Sales campaign={campaign} currency={currency} hasOutcomes={hasOutcomes} />
             <Text size="label" color="textMuted">
               {`The last ${days} days. Orders are the ones in your store; Meta often claims more.`}

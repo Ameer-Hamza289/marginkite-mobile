@@ -21,6 +21,7 @@ function Pickup({ store, reloadStore }: Props) {
     return (
       <EmptyState
         title="No load sheets"
+        icon="document-text-outline"
         message="Connect PostEx or Leopards on the web dashboard to make load sheets."
       />
     );

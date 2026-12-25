@@ -2,7 +2,14 @@ import { useRouter } from 'expo-router';
 import { useState } from 'react';
 
 import { useMe } from '@/features/auth';
-import { DaysChips, type Page, readRecent, recentDays, StorePage } from '@/features/business';
+import {
+  costsWarning,
+  DaysChips,
+  type Page,
+  readRecent,
+  recentDays,
+  StorePage,
+} from '@/features/business';
 import { money, percent } from '@/shared/format';
 import {
   Button,
@@ -18,7 +25,7 @@ import {
 
 import { type ShippingReport, shippingReport } from './api';
 import { CourierCards, Places } from './CourierCards';
-import { parcelsText } from './words';
+import { parcelsText, statusText } from './words';
 
 type CardProps = { data: ShippingReport; currency: string };
 type ReportProps = { page: Page<ShippingReport>; days: number };
@@ -36,14 +43,17 @@ function Totals({ data: { kpis }, currency, days }: CardProps & { days: number }
         label="On the way"
         value={`${parcelsText(kpis.transitCount)} · ${money(kpis.transitAmt, currency)}`}
       />
+      {kpis.unbookedCount ? (
+        <FigureRow label="Waiting for pickup" value={parcelsText(kpis.unbookedCount)} />
+      ) : null}
       <FigureRow label="Courier fees" value={money(kpis.fees, currency)} />
     </Card>
   );
 }
 
-/** What the server read out of the figures. Its remarks on how the web page looks are left out. */
+/** What the server read out of the figures. Its remark on what is greyed out on the web page is left out. */
 function StandsOut({ data }: CardProps) {
-  const callouts = data.scorecard.callouts.filter(({ tone }) => tone !== 'info');
+  const callouts = data.scorecard.callouts.filter(({ text }) => !text.includes('greyed out'));
   if (!callouts.length) return null;
   return (
     <Card title="What stands out" icon="bulb-outline">
@@ -59,10 +69,10 @@ function Statuses({ data: { statuses }, currency }: CardProps) {
   return (
     <Card title="Where the parcels are" icon="cube-outline">
       <ShortList items={statuses} first={6}>
-        {({ status, count, amount }) => (
+        {({ status, group, count, amount }) => (
           <DetailRow
             key={status}
-            title={status}
+            title={statusText({ status, group })}
             value={parcelsText(count)}
             note={amount > 0 ? money(amount, currency) : undefined}
           />
@@ -90,6 +100,7 @@ function Report({ page: { data, store }, days }: ReportProps) {
   if (failed) return <ErrorText message={`These figures could not be read: ${failed.error}`} />;
 
   const { scorecard } = data;
+  const warning = costsWarning(data.kpis);
   return (
     <>
       {postex.partial?.length ? (
@@ -99,6 +110,7 @@ function Report({ page: { data, store }, days }: ReportProps) {
       ) : null}
       <Totals data={data} currency={currency} days={days} />
       <StandsOut data={data} currency={currency} />
+      {warning ? <ErrorText message={warning} /> : null}
       <CourierCards scorecard={scorecard} currency={currency} nameOf={nameOf} />
       <Places scorecard={scorecard} currency={currency} nameOf={nameOf} />
       <Statuses data={data} currency={currency} />
@@ -117,18 +129,16 @@ export function ShippingScreen() {
       read={({ timezone }) =>
         readRecent({ name: 'shipping', schema: shippingReport }, days, timezone)
       }
+      action={
+        <Button
+          label="Track a parcel"
+          variant="quiet"
+          onPress={() => router.push('/shipping/track')}
+        />
+      }
+      above={<DaysChips choices={recentDays} selected={days} onSelect={setDays} />}
     >
-      {(page) => (
-        <>
-          <DaysChips choices={recentDays} selected={days} onSelect={setDays} />
-          <Report page={page} days={days} />
-          <Button
-            label="Track a parcel"
-            variant="secondary"
-            onPress={() => router.push('/shipping/track')}
-          />
-        </>
-      )}
+      {(page) => <Report page={page} days={days} />}
     </StorePage>
   );
 }

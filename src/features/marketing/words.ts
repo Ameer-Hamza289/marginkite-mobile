@@ -28,12 +28,16 @@ export function adsProblem(report: MarketingReport, currency: string): string | 
     return 'Connect Meta Ads on the web dashboard to see what your ads bring in.';
   if (status === 'error') return `Meta did not answer: ${error}`;
   // Without a rate the server passes the amounts on as they are.
-  const billedIn = metaAccount?.currency;
-  if (billedIn && billedIn !== currency && metaAccount?.fx === 1) {
+  if (!metaAccount || metaAccount.fx !== 1 || metaAccount.currency === currency) return undefined;
+  const billedIn = metaAccount.currency;
+  if (billedIn) {
     return `Your ads are billed in ${billedIn}. Set its exchange rate on the web dashboard to see them in ${currency}.`;
   }
-  return undefined;
+  return 'Meta did not say which currency your ads are billed in. Try again in a few minutes.';
 }
+
+/** Orders came from it, but Meta does not know it, so what it cost is within the other campaigns. */
+export const isUnnamed = ({ status, spend }: Campaign) => status === null && spend === 0;
 
 const statusText = (status: string | null) => {
   if (!status) return null;
@@ -43,8 +47,10 @@ const statusText = (status: string | null) => {
 /** A campaign in one line: what it cost, and what it left. */
 export function campaignLine(campaign: Campaign, currency: string, hasOutcomes: boolean) {
   const { status, spend, shopOrders, shopRevenue, expectedProfit, roas } = campaign;
-  const details = [statusText(status), `${money(spend, currency)} spent`, ordersText(shopOrders)];
+  const cost = isUnnamed(campaign) ? 'Ad cost not known' : `${money(spend, currency)} spent`;
+  const details = [statusText(status), cost, ordersText(shopOrders)];
   const shared = { details: details.filter(Boolean).join(' · ') };
+  if (isUnnamed(campaign)) return { ...shared, value: money(shopRevenue, currency), note: 'Sales' };
   if (!hasOutcomes) {
     return { ...shared, value: money(shopRevenue, currency), note: `Sales, ${times(roas)}` };
   }

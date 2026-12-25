@@ -3,10 +3,9 @@ appId: com.marginkite.app
 ---
 - runFlow: shared/log-in.yaml
 - runFlow:
-    file: shared/open-tab.yaml
+    file: shared/open-business.yaml
     env:
-      TAB: business
-- tapOn: Shipping
+      PAGE: Shipping
 - extendedWaitUntil:
     visible: Last 30 days
     timeout: 180000
@@ -25,8 +24,8 @@ appId: com.marginkite.app
     element: Punjab.*
     timeout: 180000
 - scrollUntilVisible:
-    element: Track a parcel
-    centerElement: true
+    element: Last 30 days
+    direction: UP
     timeout: 180000
 - tapOn: Track a parcel
 - extendedWaitUntil:

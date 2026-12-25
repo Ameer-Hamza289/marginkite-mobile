@@ -1,12 +1,13 @@
 import { z } from 'zod';
 
-import { courierState, sourceState } from '@/features/business';
+import { costFigures, courierState, sourceState } from '@/features/business';
 import { request } from '@/shared/api';
 
 /** How the parcels of one courier turned out: all of them, or those to one city or province. */
 const result = z.object({
   courier: z.string(),
   parcels: z.number(),
+  /** Not delivered or returned yet, whether picked up or not. */
   onTheWay: z.number(),
   finished: z.number(),
   deliveryRate: z.number().nullable(),
@@ -27,6 +28,7 @@ export const shippingReport = z.object({
     postex: courierState,
   }),
   kpis: z.object({
+    ...costFigures,
     deliveredAmt: z.number(),
     deliveredCount: z.number(),
     returnedCount: z.number(),
@@ -34,6 +36,8 @@ export const shippingReport = z.object({
     deliveryRate: z.number().nullable(),
     transitAmt: z.number(),
     transitCount: z.number(),
+    /** Booked, but not picked up yet. */
+    unbookedCount: z.number().default(0),
     fees: z.number(),
   }),
   scorecard: z.object({
@@ -43,7 +47,14 @@ export const shippingReport = z.object({
     callouts: z.array(z.object({ tone: z.string(), text: z.string() })),
   }),
   /** The couriers' own words for where parcels are. */
-  statuses: z.array(z.object({ status: z.string(), count: z.number(), amount: z.number() })),
+  statuses: z.array(
+    z.object({
+      status: z.string(),
+      group: z.string().nullish(),
+      count: z.number(),
+      amount: z.number(),
+    }),
+  ),
 });
 
 export const trackReply = z.object({

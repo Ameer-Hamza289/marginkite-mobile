@@ -1,7 +1,7 @@
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
 
-import { DaysChips, type Page, recentDays, StorePage } from '@/features/business';
+import { costsWarning, DaysChips, type Page, recentDays, StorePage } from '@/features/business';
 import { money, percent, quantity } from '@/shared/format';
 import { openLink } from '@/shared/links';
 import { Button, Card, DetailRow, ErrorText, FigureRow, ShortList, Stat, Text } from '@/shared/ui';
@@ -11,6 +11,7 @@ import {
   adsProblem,
   campaignLine,
   fineShare,
+  isUnnamed,
   knowsOutcomes,
   ordersProblem,
   ordersText,
@@ -39,6 +40,22 @@ function Totals({ report, currency, days }: CardProps) {
   );
 }
 
+/** What the figures beside the campaigns are. */
+function aboutCampaigns(report: MarketingReport) {
+  if (report.connections.postex.status === 'demo') {
+    return 'Only sales are known. Connect your courier on the web dashboard to see what is left of them.';
+  }
+  if (!knowsOutcomes(report)) {
+    return 'A courier did not answer, so only sales are known, not what was left of them.';
+  }
+  const profit =
+    'What each one leaves after product cost, couriers, returns and its ads. Orders on the way are counted at your usual delivery rate.';
+  // Such orders are missing from the campaign that brought them.
+  return report.campaigns.some(isUnnamed)
+    ? `${profit} Some orders do not say which campaign brought them, so the others can look worse than they are.`
+    : profit;
+}
+
 function Campaigns({ report, currency, days }: CardProps) {
   const router = useRouter();
   const hasOutcomes = knowsOutcomes(report);
@@ -55,9 +72,7 @@ function Campaigns({ report, currency, days }: CardProps) {
   return (
     <Card title="Campaigns" icon="megaphone-outline">
       <Text size="label" color="textMuted">
-        {hasOutcomes
-          ? 'What each one leaves after product cost, couriers, returns and its ads. Orders on the way are counted at your usual delivery rate.'
-          : 'A courier did not answer, so only sales are known, not what was left of them.'}
+        {aboutCampaigns(report)}
       </Text>
       <ShortList items={campaigns} first={6}>
         {(campaign) => (
@@ -134,9 +149,11 @@ function Report({ page: { data, store }, days }: { page: Page<MarketingReport>; 
     );
   }
   const adsManager = data.links?.adsManager;
+  const warning = knowsOutcomes(data) ? costsWarning(data.kpis) : undefined;
   return (
     <>
       <Totals {...cards} />
+      {warning ? <ErrorText message={warning} /> : null}
       <Campaigns {...cards} />
       <Funnel {...cards} />
       <Sources {...cards} />
@@ -159,13 +176,9 @@ export function MarketingScreen() {
       title="Marketing"
       parent="/business"
       read={({ timezone }) => readMarketing(days, timezone)}
+      above={<DaysChips choices={recentDays} selected={days} onSelect={setDays} />}
     >
-      {(page) => (
-        <>
-          <DaysChips choices={recentDays} selected={days} onSelect={setDays} />
-          <Report page={page} days={days} />
-        </>
-      )}
+      {(page) => <Report page={page} days={days} />}
     </StorePage>
   );
 }

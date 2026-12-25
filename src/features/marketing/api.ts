@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-import { courierState, readRecent, sourceState } from '@/features/business';
+import { costFigures, courierState, readRecent, sourceState } from '@/features/business';
 
 /** A campaign: what Meta counted, and what became of its orders in the store. */
 const campaign = z.object({
@@ -36,8 +36,10 @@ export const marketingReport = z.object({
     meta: sourceState,
     postex: courierState,
   }),
+  /** The account's currency is null when Meta did not say it. */
   metaAccount: z.object({ currency: z.string().nullable(), fx: z.number() }).nullish(),
   kpis: z.object({
+    ...costFigures,
     spend: z.number(),
     metaOrders: z.number(),
     metaRevenue: z.number(),

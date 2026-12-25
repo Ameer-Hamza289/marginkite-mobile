@@ -3,10 +3,9 @@ appId: com.marginkite.app
 ---
 - runFlow: shared/log-in.yaml
 - runFlow:
-    file: shared/open-tab.yaml
+    file: shared/open-business.yaml
     env:
-      TAB: business
-- tapOn: Products
+      PAGE: Products
 - extendedWaitUntil:
     visible: Pearl Ring, .*
     timeout: 180000
@@ -56,8 +55,9 @@ appId: com.marginkite.app
     id: question-yes
     # A press right after the question opens is ignored on purpose.
     retryTapIfNoChange: true
-- extendedWaitUntil:
-    visible: Publish
+- scrollUntilVisible:
+    element: Publish
+    direction: UP
     timeout: 180000
 - tapOn:
     id: back
