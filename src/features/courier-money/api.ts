@@ -64,6 +64,7 @@ export type Payout = CourierMoney['payouts'][number];
 
 export const readMoney = {
   name: 'courier-money',
+  waiting: 'Asking your couriers, this can take a minute',
   load: (token: string) =>
     request('/api/cod', { schema: moneyReply, token, timeoutMs: TIMEOUT_MS }),
 };

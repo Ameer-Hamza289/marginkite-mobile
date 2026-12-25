@@ -24,6 +24,8 @@ export type Page<T> = {
   update: (change: (data: T) => T) => void;
   /** Reads this page again, without the rest of the store that pulling down also renews. */
   readAgain: () => Promise<unknown>;
+  /** Reads it from the server right now, such as just before a change. Fails when it cannot be read. */
+  readNow: () => Promise<T | null>;
   /** For a page that scrolls by itself, such as a long list. */
   refreshControl: ReactElement<ComponentProps<typeof RefreshControl>>;
   /** Said above the rest when the newest read failed. */
@@ -46,12 +48,13 @@ type Props<T> = {
 type NotLoadedProps = {
   title: string;
   above?: ReactNode;
+  waiting?: string;
   error: Error | null;
   onRetry: () => void;
 };
 
 /** What there is to see before the page has been read. */
-function NotLoaded({ title, above, error, onRetry }: NotLoadedProps) {
+function NotLoaded({ title, above, waiting, error, onRetry }: NotLoadedProps) {
   const name = title.toLowerCase();
   return (
     <>
@@ -59,28 +62,42 @@ function NotLoaded({ title, above, error, onRetry }: NotLoadedProps) {
       {error ? (
         <ErrorState title={`Could not load ${name}`} message={error.message} onRetry={onRetry} />
       ) : (
-        <LoadingState label={`Loading ${name}`} />
+        <LoadingState label={waiting ?? `Loading ${name}`} shape="page" />
       )}
     </>
   );
 }
 
+/** The server answers with an invented store then, which must not be taken for this one. */
+function NotConnected({ title, onCheck }: { title: string; onCheck: () => void }) {
+  return (
+    <EmptyState
+      title="Shopify is not connected"
+      message={`Connect Shopify on the web dashboard to see ${title.toLowerCase()}.`}
+      action={{ label: 'Check again', onPress: onCheck }}
+    />
+  );
+}
+
 function Loaded<T>({ store, reloadStore, title, read, above, children }: LoadedProps<T>) {
   const colors = useColors();
-  const query = useStoreRead(store.id, typeof read === 'function' ? read(store) : read);
+  const storeRead = typeof read === 'function' ? read(store) : read;
+  const query = useStoreRead(store.id, storeRead);
   const { data, error, isRefetching, dataUpdatedAt, reload } = query;
 
-  if (data === null) {
+  const retry = () => void reload();
+
+  if (data === null) return <NotConnected title={title} onCheck={retry} />;
+  if (data === undefined) {
     return (
-      <EmptyState
-        title="Shopify is not connected"
-        message={`Connect Shopify on the web dashboard to see ${title.toLowerCase()}.`}
-        action={{ label: 'Check again', onPress: () => void reload() }}
+      <NotLoaded
+        title={title}
+        above={above}
+        waiting={storeRead.waiting}
+        error={error}
+        onRetry={retry}
       />
     );
-  }
-  if (data === undefined) {
-    return <NotLoaded title={title} above={above} error={error} onRetry={() => void reload()} />;
   }
   const refresh = () => {
     void reloadStore();
@@ -94,6 +111,7 @@ function Loaded<T>({ store, reloadStore, title, read, above, children }: LoadedP
     isReading: isRefetching,
     update: query.update,
     readAgain: query.refetch,
+    readNow: query.readNow,
     refreshControl: (
       <RefreshControl refreshing={isRefetching} onRefresh={refresh} tintColor={colors.brand} />
     ),

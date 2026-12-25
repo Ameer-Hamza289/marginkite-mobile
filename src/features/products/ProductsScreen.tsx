@@ -54,12 +54,16 @@ function SearchBox({ typed, onType }: { typed: string; onType: (typed: string) =
   );
 }
 
-function NoProducts({ hasAny }: { hasAny: boolean }) {
-  return hasAny ? (
-    <EmptyState title="Nothing found" message="No product matches. Try another word or filter." />
-  ) : (
-    <EmptyState title="No products yet" message="Products you add in Shopify show here." />
-  );
+function NoProducts({ count }: { count: number }) {
+  if (!count) {
+    return <EmptyState title="No products yet" message="Products you add in Shopify show here." />;
+  }
+  // Only the products changed last came, so one that exists can be missing from them.
+  const message =
+    count >= MOST_PRODUCTS
+      ? `No product matches among the ${MOST_PRODUCTS} changed last. Look for older ones in Shopify.`
+      : 'No product matches. Try another word or filter.';
+  return <EmptyState title="Nothing found" message={message} />;
 }
 
 function ProductList({ data, store, refreshControl, outdated }: Page<Listed>) {
@@ -93,7 +97,7 @@ function ProductList({ data, store, refreshControl, outdated }: Page<Listed>) {
         contentContainerStyle={[styles.list, { paddingBottom: spacing.lg + bottom }]}
         refreshControl={refreshControl}
         ListHeaderComponent={<View>{outdated}</View>}
-        ListEmptyComponent={<NoProducts hasAny={products.length > 0} />}
+        ListEmptyComponent={<NoProducts count={products.length} />}
         ListFooterComponent={
           products.length >= MOST_PRODUCTS ? (
             <Text size="label" color="textMuted">
