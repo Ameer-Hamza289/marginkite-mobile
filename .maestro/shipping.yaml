@@ -25,8 +25,8 @@ appId: com.marginkite.app
     element: Punjab.*
     timeout: 180000
 - scrollUntilVisible:
-    element: Track a parcel
-    centerElement: true
+    element: Last 30 days
+    direction: UP
     timeout: 180000
 - tapOn: Track a parcel
 - extendedWaitUntil:

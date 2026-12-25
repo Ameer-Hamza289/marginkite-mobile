@@ -37,7 +37,10 @@ export const shippingReport = {
     deliveryRate: 71 / 88,
     returnRate: 17 / 88,
     transitAmt: 21_000,
-    transitCount: 8,
+    transitCount: 6,
+    unbookedCount: 2,
+    cogsPct: 0,
+    cogsCoverage: 1,
     fees: 21_560,
   },
   scorecard: {

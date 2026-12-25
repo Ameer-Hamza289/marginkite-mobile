@@ -1,5 +1,6 @@
 import { z } from 'zod';
 
+import { costFigures } from '@/features/business';
 import { request } from '@/shared/api';
 
 /** `demo` when it is not connected: its figures are then invented, and must not be shown. */
@@ -12,6 +13,7 @@ const source = z.object({
 const result = z.object({
   courier: z.string(),
   parcels: z.number(),
+  /** Not delivered or returned yet, whether picked up or not. */
   onTheWay: z.number(),
   finished: z.number(),
   deliveryRate: z.number().nullable(),
@@ -32,6 +34,7 @@ export const shippingReport = z.object({
     postex: source.extend({ partial: z.array(z.string()).optional() }),
   }),
   kpis: z.object({
+    ...costFigures,
     deliveredAmt: z.number(),
     deliveredCount: z.number(),
     returnedCount: z.number(),
@@ -39,6 +42,8 @@ export const shippingReport = z.object({
     deliveryRate: z.number().nullable(),
     transitAmt: z.number(),
     transitCount: z.number(),
+    /** Booked, but not picked up yet. */
+    unbookedCount: z.number().default(0),
     fees: z.number(),
   }),
   scorecard: z.object({
@@ -48,7 +53,14 @@ export const shippingReport = z.object({
     callouts: z.array(z.object({ tone: z.string(), text: z.string() })),
   }),
   /** The couriers' own words for where parcels are. */
-  statuses: z.array(z.object({ status: z.string(), count: z.number(), amount: z.number() })),
+  statuses: z.array(
+    z.object({
+      status: z.string(),
+      group: z.string().nullish(),
+      count: z.number(),
+      amount: z.number(),
+    }),
+  ),
 });
 
 export const trackReply = z.object({

@@ -44,7 +44,9 @@ describe('shipping', () => {
       await screen.findByLabelText('Cash from delivered parcels: Rs 183,500'),
     ).toBeOnTheScreen();
     expect(screen.getByLabelText('Returned: 17 parcels · 19%')).toBeOnTheScreen();
-    expect(screen.getByLabelText('On the way: 8 parcels · Rs 21,000')).toBeOnTheScreen();
+    expect(screen.getByLabelText('On the way: 6 parcels · Rs 21,000')).toBeOnTheScreen();
+    expect(screen.getByLabelText('Waiting for pickup: 2 parcels')).toBeOnTheScreen();
+    expect(screen.getByText('96 parcels · 8 still open')).toBeOnTheScreen();
     expect(screen.getByText(/^Orders to Quetta lose Rs 180 each/)).toBeOnTheScreen();
     // It is about how the web page looks.
     expect(screen.queryByText(/greyed out/)).not.toBeOnTheScreen();
@@ -103,6 +105,68 @@ describe('shipping', () => {
     expect(screen.queryByText('What stands out')).not.toBeOnTheScreen();
   });
 
+  it('passes on how provinces compare', async () => {
+    const text = 'By province: Punjab earns Rs 700 per order (85% delivered), Sindh Rs 400.';
+    const callouts = [{ tone: 'info', text }];
+    answer({ scorecard: { ...shippingReport.scorecard, callouts } });
+    await open();
+    expect(await screen.findByText(text)).toBeOnTheScreen();
+  });
+
+  it('puts the codes of a courier in words', async () => {
+    answer({
+      statuses: [
+        { status: 'OK', group: 'delivered', count: 3, amount: 0 },
+        { status: '', group: 'transit', count: 2, amount: 0 },
+        { status: 'HQ', count: 1, amount: 0 },
+      ],
+    });
+    await open();
+    expect(await screen.findByLabelText('Delivered, 3 parcels')).toBeOnTheScreen();
+    expect(screen.getByLabelText('On the way, 2 parcels')).toBeOnTheScreen();
+    expect(screen.getByLabelText('HQ, 1 parcel')).toBeOnTheScreen();
+  });
+
+  it.each([
+    [{ cogsCoverage: 0 }, /^Your products have no cost saved, so profits look higher/],
+    [{ cogsCoverage: 0.75 }, /^25% of what was delivered has no product cost saved/],
+  ])('warns that profits are too high without product costs: %j', async (figures, warning) => {
+    answer({ kpis: { ...shippingReport.kpis, ...figures } });
+    await open();
+    expect(await screen.findByText(warning)).toBeOnTheScreen();
+  });
+
+  it('takes a set share of the price for a cost', async () => {
+    answer({ kpis: { ...shippingReport.kpis, cogsPct: 40, cogsCoverage: 0 } });
+    await open();
+    expect(await screen.findByText('Average fee')).toBeOnTheScreen();
+    expect(screen.queryByText(/no cost saved/)).not.toBeOnTheScreen();
+  });
+
+  it('can go back to fewer days, and track, when many days fail', async () => {
+    answer();
+    server.use(
+      get('/api/dashboard', ({ request }) =>
+        request.url.includes('from=2025-11-17')
+          ? HttpResponse.json({ error: 'Too much' }, { status: 400 })
+          : undefined,
+      ),
+    );
+    await open();
+    await press('60 days');
+    expect(await screen.findByText('Too much')).toBeOnTheScreen();
+    expect(await button('Track a parcel')).toBeOnTheScreen();
+    await press('30 days');
+    expect(await screen.findByText('Last 30 days')).toBeOnTheScreen();
+  });
+
+  it('shows nothing of the sample store', async () => {
+    answer({}, { orders: { status: 'demo' } });
+    await open();
+    expect(await screen.findByText('Shopify is not connected')).toBeOnTheScreen();
+    expect(screen.queryByText(/Rs/)).not.toBeOnTheScreen();
+  });
+
   it('shows no invented parcels without a courier', async () => {
     answer({}, { postex: { status: 'demo' } });
     await open();
@@ -155,6 +219,32 @@ describe('tracking a parcel', () => {
     const texts = screen.getAllByText(/^(Picked up|Arrived in Lahore)$/);
     expect(texts[0]).toHaveTextContent('Arrived in Lahore');
     expect(asked).toEqual(['PX-10001']);
+  });
+
+  it('asks again when the same number is searched again', async () => {
+    let scans = 0;
+    const names = { couriers: [{ id: 'postex', name: 'PostEx', connected: true, caps: {} }] };
+    server.use(
+      get('/api/me', reply({ ...me, ...names })),
+      get('/api/couriers/track/:number', () => {
+        scans += 1;
+        if (scans > 2) return HttpResponse.json({ error: 'PostEx is down' }, { status: 500 });
+        return HttpResponse.json({ status: `Scan ${scans}`, courier: 'postex' });
+      }),
+    );
+    await open('/shipping/track');
+    await screen.findByTestId('tracking-number');
+    await type('PX-10001');
+    await press('Track');
+    expect(await screen.findByText('Scan 1')).toBeOnTheScreen();
+    expect(screen.getByLabelText('Courier: PostEx')).toBeOnTheScreen();
+    await press('Track');
+    expect(await screen.findByText('Scan 2')).toBeOnTheScreen();
+    await press('Track');
+    expect(await screen.findByText(/PostEx is down/)).toBeOnTheScreen();
+    // Old scans do not pass for the news, and the couriers are not asked over and over.
+    expect(screen.queryByText('Scan 2')).not.toBeOnTheScreen();
+    expect(scans).toBe(3);
   });
 
   it('asks no courier about what is no tracking number', async () => {
