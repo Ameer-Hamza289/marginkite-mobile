@@ -18,7 +18,14 @@ export function StoreGate({ children }: Props) {
   const me = useMe();
 
   if (me.isPending) return <LoadingState label="Loading your store" />;
-  if (!me.data) return <ErrorState message={me.error.message} onRetry={() => void me.refetch()} />;
+  if (!me.data)
+    return (
+      <ErrorState
+        title="Could not load your store"
+        message={me.error.message}
+        onRetry={() => void me.refetch()}
+      />
+    );
   const { store } = me.data;
   if (!store) {
     return (
@@ -32,6 +39,7 @@ export function StoreGate({ children }: Props) {
     return (
       <EmptyState
         title="Cannot show this store"
+        icon="globe-outline"
         message={`This phone does not know the time zone ${store.timezone}. Update the phone, or change the time zone on the web.`}
       />
     );

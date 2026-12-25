@@ -3,10 +3,9 @@ appId: com.marginkite.app
 ---
 - runFlow: shared/log-in.yaml
 - runFlow:
-    file: shared/open-tab.yaml
+    file: shared/open-business.yaml
     env:
-      TAB: business
-- tapOn: Products
+      PAGE: Products
 - extendedWaitUntil:
     visible: Pearl Ring, .*
     timeout: 180000

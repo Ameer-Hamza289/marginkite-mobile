@@ -71,7 +71,11 @@ function Loaded<T>({ store, reloadStore, title, read, above, children }: LoadedP
     return (
       <NotLoaded above={above}>
         {error ? (
-          <ErrorState message={error.message} onRetry={() => void reload()} />
+          <ErrorState
+            title={`Could not load ${title.toLowerCase()}`}
+            message={error.message}
+            onRetry={() => void reload()}
+          />
         ) : (
           <LoadingState label={`Loading ${title.toLowerCase()}`} />
         )}
