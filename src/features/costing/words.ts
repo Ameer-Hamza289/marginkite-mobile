@@ -36,6 +36,14 @@ export function pricesOf({ price, priceMax }: CostRow, currency: string) {
   return `${(priceMax ?? price) > price ? 'From ' : ''}${money(price, currency)}`;
 }
 
+/** What Shopify asks now, with every price that one for all variants would replace. */
+export function pricesNow({ price, priceMax, compareAt }: CostRow, currency: string) {
+  if (price === null) return undefined;
+  const highest = priceMax !== null && priceMax > price ? ` to ${money(priceMax, currency)}` : '';
+  const before = compareAt ? `, reduced from ${money(compareAt, currency)}` : '';
+  return `${money(price, currency)}${highest}${before}`;
+}
+
 /** What a product costs and leaves, in one line. */
 export function costLine({ calc, margin }: CostRow, currency: string): string | undefined {
   if (!calc) return undefined;

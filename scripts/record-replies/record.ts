@@ -297,6 +297,10 @@ async function keepCosts() {
   await record('cost saved', cost, { ...priced, compareAtPrice: null }, { method: 'PUT' });
   await record('costing', '/api/costing');
   await record('costs sent', '/api/costing/sync-costs', {});
+  // A markup of its own, and a cost that the rules no longer name.
+  await ask('/api/costing/rules', rules, { method: 'PUT' });
+  await ask(cost, { ...details, purchase: 1999.99, markup: 2.2 }, { method: 'PUT' });
+  await record('costing with its own markup', '/api/costing');
   await record('cost removed', cost, {}, { method: 'DELETE' });
 }
 

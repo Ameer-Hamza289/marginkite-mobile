@@ -4,26 +4,31 @@ import { StorePage } from '@/features/business';
 import { amountIn } from '@/shared/format';
 import { Card, ChoiceList } from '@/shared/ui';
 
-import { type Costing, readCosting } from './api';
+import { type Category, type Costing, readCosting, type Rules } from './api';
 import { AmountField } from './CostFields';
 import { CostSum } from './CostSum';
 import { extrasOf } from './price';
+
+const usualCosts = (purchase: number | undefined, kind: Category | undefined, rules: Rules) =>
+  purchase === undefined
+    ? undefined
+    : {
+        purchase,
+        packaging: kind?.packaging ?? 0,
+        shipping: kind?.shipping ?? 0,
+        extras: extrasOf(kind ?? {}, rules),
+        markup: null,
+      };
 
 function Calculator({ costing: { rules }, currency }: { costing: Costing; currency: string }) {
   const [typed, setTyped] = useState('');
   const [prefix, setPrefix] = useState(rules.categories[0]?.prefix);
   const kind = rules.categories.find((one) => one.prefix === prefix);
-  const costs = {
-    purchase: amountIn(typed) ?? 0,
-    packaging: kind?.packaging ?? 0,
-    shipping: kind?.shipping ?? 0,
-    extras: extrasOf(kind ?? {}, rules),
-    markup: null,
-  };
-  const isWrong = typed.trim() !== '' && amountIn(typed) === undefined;
+  const purchase = amountIn(typed);
+  const isWrong = typed.trim() !== '' && purchase === undefined;
   return (
     <>
-      <CostSum costs={costs} rules={rules} currency={currency} />
+      <CostSum costs={usualCosts(purchase, kind, rules)} rules={rules} currency={currency} />
       <Card>
         <AmountField
           name="purchase"

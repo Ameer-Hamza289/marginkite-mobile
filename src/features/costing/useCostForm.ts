@@ -1,78 +1,99 @@
 import { useRef, useState } from 'react';
 
-import { type Page, useStoreChange } from '@/features/business';
+import { type Page, useDraft, useStoreChange } from '@/features/business';
+import { apiError } from '@/shared/api';
 import { money } from '@/shared/format';
 import { questions } from '@/shared/ui';
 
-import { COSTING, type Costing, type CostRow, removeCost, saveCost } from './api';
+import { COSTING, type CostDetails, type Costing, type CostRow, removeCost, saveCost } from './api';
 import { detailsOf, type Fields, fieldsOf, type Problems, problemsOf, skuOf } from './fields';
-import { nameOf } from './words';
+import { nameOf, pricesNow } from './words';
 
-const stale = [COSTING, 'products'];
-const next = '/costing';
+type Action = { sku: string; details: CostDetails } | 'remove';
 
-/** The price is what customers pay, so it is said once more before it changes. */
-function askAboutPrice(fields: Fields, row: CostRow, { data, store }: Page<Costing>) {
-  const { price = 0, compareAtPrice } = detailsOf(fields, row, data);
+/** One hook for all the page can send, so that leaving after one does not ask about another. */
+function useSend(row: CostRow, storeId: string, isFilledIn: boolean) {
+  const sentSku = useRef<string>(undefined);
+
+  const change = async (token: string, action: Action) => {
+    if (action === 'remove') return removeCost(token, row.sku ?? '');
+    sentSku.current = action.sku;
+    const { updatedVariants } = await saveCost(token, action.sku, action.details);
+    if (row.inShopify && !updatedVariants) {
+      const message =
+        'The cost is saved here, but Shopify was not changed: it has no product with this SKU now.';
+      throw apiError('refused', message);
+    }
+  };
+  const sending = useStoreChange({
+    storeId,
+    change,
+    stale: [COSTING, 'products'],
+    next: '/costing',
+    isFilledIn,
+  });
+  return { ...sending, sentSku };
+}
+
+/** The price is what customers pay, so it is said once more, with what it replaces. */
+function askAboutPrice(row: CostRow, { price = 0, compareAtPrice }: CostDetails, currency: string) {
   const many = row.variants.length > 1 ? ` for all ${row.variants.length} variants` : '';
-  const before = compareAtPrice
-    ? ` It is shown as reduced from ${money(compareAtPrice, store.currency)}.`
-    : '';
+  const before = compareAtPrice ? `, shown as reduced from ${money(compareAtPrice, currency)}` : '';
+  const now = pricesNow(row, currency);
   return questions.ask({
-    title: `Sell ${nameOf(row)} at ${money(price, store.currency)}?`,
-    text: `Customers pay this from now on${many}.${before}`,
+    title: `Sell ${nameOf(row)} at ${money(price, currency)}?`,
+    text: `Customers pay this from now on${many}${before}.${now ? ` It replaces ${now}.` : ''}`,
     yes: 'Change the price',
   });
 }
 
-/** What is typed about the cost of one product, and saving it. */
+const askAboutRemoval = (row: CostRow) =>
+  questions.ask({
+    title: `Remove the cost of ${nameOf(row)}?`,
+    text: 'Profit is then counted without what it costs. Shopify keeps its price and its cost.',
+    yes: 'Remove',
+    destructive: true,
+  });
+
+/** What is typed about the cost of one product, and sending it. */
 export function useCostForm(row: CostRow, page: Page<Costing>) {
   const { data: costing, store } = page;
-  const [before] = useState(() => fieldsOf(row, costing));
-  const [fields, setFields] = useState(before);
+  const saved = fieldsOf(row, costing);
+  // The server replaces the whole cost, and forgets nothing only while it names the same costs.
+  const version = JSON.stringify([row.item, costing.rules.costFields.map(({ key }) => key)]);
+  const { fields, type, isFilledIn, isOvertaken, goOnWith } = useDraft(saved, version);
   const [problems, setProblems] = useState<Problems>({});
-  const sentSku = useRef<string>(undefined);
+  const [news, setNews] = useState<string>();
+  const sending = useSend(row, store.id, isFilledIn);
 
-  const saving = useStoreChange({
-    storeId: store.id,
-    stale,
-    next,
-    isFilledIn: JSON.stringify(fields) !== JSON.stringify(before),
-    change: (token) => {
-      sentSku.current = skuOf(fields);
-      return saveCost(token, skuOf(fields), detailsOf(fields, row, costing));
-    },
-  });
   const save = async () => {
-    const found = problemsOf(fields, row, costing, sentSku.current);
+    const found = problemsOf(fields, row, costing, sending.sentSku.current);
     setProblems(found);
+    setNews(undefined);
     if (Object.keys(found).length) return;
-    if (!fields.setsPrice || (await askAboutPrice(fields, row, page))) saving.run(undefined);
+    if (isOvertaken) {
+      goOnWith({ ...fields, extras: { ...saved.extras, ...fields.extras } });
+      return setNews('This cost was changed meanwhile. Save again to replace it with yours.');
+    }
+    // Worked out once, so that what is sent is what the question said.
+    const details = detailsOf(fields, row, costing);
+    if (!details.applyPrice || (await askAboutPrice(row, details, store.currency)))
+      sending.run({ sku: skuOf(fields), details });
+  };
+  const remove = async () => {
+    if (await askAboutRemoval(row)) sending.run('remove');
   };
   const onChange = (part: Partial<Fields>) => {
-    setFields((now) => ({ ...now, ...part }));
+    type(part);
     setProblems({});
+    setNews(undefined);
   };
-  return { fields, problems, onChange, save, saving };
-}
-
-/** Forgets the cost that is kept here. Shopify keeps what it has. */
-export function useCostRemoval(row: CostRow, storeId: string) {
-  const removal = useStoreChange({
-    storeId,
-    stale,
-    next,
-    change: (token) => removeCost(token, row.sku ?? ''),
-    ifUnclear: 'Go back to the list to see whether it is still there.',
-  });
-  const remove = async () => {
-    const isSure = await questions.ask({
-      title: `Remove the cost of ${nameOf(row)}?`,
-      text: 'Profit is then counted without what it costs. Shopify keeps its price and its cost.',
-      yes: 'Remove',
-      destructive: true,
-    });
-    if (isSure) removal.run(undefined);
+  const isIncomplete = Object.keys(problems).length > 0;
+  return {
+    card: { row, costing, fields, problems, onChange },
+    save,
+    remove,
+    isPending: sending.isPending,
+    message: isIncomplete ? 'Not saved yet. Correct what is marked.' : (news ?? sending.problem),
   };
-  return { ...removal, remove };
 }

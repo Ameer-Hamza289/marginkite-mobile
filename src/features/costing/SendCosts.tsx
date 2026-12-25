@@ -36,7 +36,6 @@ export function SendCosts({ page }: { page: Page<Costing> }) {
     });
     if (isSure) sending.run(undefined, ({ updated }) => setSent(updated));
   };
-  if (!page.canChange) return null;
   return (
     <>
       <ErrorText message={savingProblem(sending.error)} />
