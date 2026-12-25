@@ -59,7 +59,9 @@ appId: com.marginkite.app
     element: PostEx delivers to Lahore
     timeout: 180000
 - takeScreenshot: ${SCHEME}-new-order-customer
-# Without a phone number it is refused. The button, and what is missing, stay under the thumb.
+# Without a phone number it is refused. The bar with the button steps aside while typing, and a drag
+# of the page closes the keyboard and brings it back.
+- scroll
 - tapOn: Create and book
 - extendedWaitUntil:
     visible: Not created yet.*

@@ -167,6 +167,17 @@ describe('filling in a new order', () => {
     expect(screen.getByLabelText('Total: Rs 1,000')).toBeOnTheScreen();
   });
 
+  it('closes the keyboard once a product is picked, so the rest of the order can be seen', async () => {
+    shop();
+    await open();
+    const dismiss = jest.spyOn(Keyboard, 'dismiss');
+
+    await addRing();
+
+    expect(dismiss).toHaveBeenCalled();
+    dismiss.mockRestore();
+  });
+
   it('closes the keyboard, so that the page stays where it says what is missing', async () => {
     const dismiss = jest.spyOn(Keyboard, 'dismiss');
     shop();

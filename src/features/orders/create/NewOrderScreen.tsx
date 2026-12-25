@@ -44,13 +44,15 @@ function NewOrder({ store }: { store: Store }) {
     }
     return <LoadingState label="Loading your products" />;
   }
-  // The form keeps its total and button below what scrolls, under the thumb.
+  // The form keeps its total and button below what scrolls, under the thumb. While typing, the room
+  // goes to the field; a drag or the keyboard's own key brings the button back.
   return (
-    <WithFooter>
+    <WithFooter hideWhileTyping>
       <ScrollView
         ref={body}
         contentContainerStyle={styles.content}
         keyboardShouldPersistTaps="handled"
+        keyboardDismissMode="on-drag"
         automaticallyAdjustKeyboardInsets
       >
         <NewOrderNotices store={store} />
