@@ -1,29 +1,57 @@
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
 
-import { Button, Card, ErrorText, Text, TextField } from '@/shared/ui';
+import {
+  Button,
+  Card,
+  ErrorText,
+  type Question,
+  Text,
+  TextField,
+  useLeaveGuard,
+} from '@/shared/ui';
 
 import type { NewAccount } from '../api';
 import { PasswordField } from '../PasswordField';
 import { type Problems, problemsOf } from './fields';
-import { AccountReady, useJoin } from './useJoin';
+import { LogInInstead, useJoin } from './useJoin';
 
-/** The account is there, and all that is left is to log in with it. */
-function Ready({ message }: { message: string }) {
+type Props = {
+  invite: string;
+  /** They were logged in a moment ago. */
+  hasAccount: boolean;
+  /** Why they are not anymore. */
+  notice?: string;
+  onJoined: () => void;
+};
+
+/** All that is left is to log in. */
+function Ready({ title, message }: Pick<LogInInstead, 'title' | 'message'>) {
   const router = useRouter();
   return (
-    <Card title="You are in the team" icon="checkmark-circle-outline">
+    <Card title={title} icon="log-in-outline">
       <Text>{message}</Text>
-      <Button label="Log in" onPress={() => router.replace('/login')} />
+      <Button label="Log in" onPress={() => router.dismissTo('/login')} />
     </Card>
   );
 }
 
-function useAccountForm(invite: string, onJoined: () => void) {
-  const [isNew, setNew] = useState(true);
+const stayWhileJoining: Question = {
+  title: 'Leave while you are joining?',
+  text: 'It goes on without this page, and you are logged in once it is done.',
+  yes: 'Leave',
+  no: 'Stay',
+};
+
+function useAccountForm({ invite, hasAccount, onJoined }: Props) {
+  const [isNew, setNew] = useState(!hasAccount);
   const [account, setAccount] = useState<NewAccount>({ name: '', email: '', password: '' });
   const [problems, setProblems] = useState<Problems>({});
-  const { run, forgetError, isPending, error } = useJoin(invite);
+  const { run, forgetError, isPending, isBusy, error } = useJoin(invite);
+  const leave = useLeaveGuard(
+    { filledIn: false, busy: isPending, isBusy },
+    { discard: stayWhileJoining, leaveIt: stayWhileJoining },
+  );
 
   const field = (key: keyof NewAccount) => ({
     value: account[key],
@@ -37,7 +65,7 @@ function useAccountForm(invite: string, onJoined: () => void) {
   const submit = () => {
     const found = problemsOf(account, isNew);
     setProblems(found);
-    if (!Object.keys(found).length) run({ account, isNew }, onJoined);
+    if (!Object.keys(found).length) run({ account, isNew }, () => leave(onJoined));
   };
   const swap = () => {
     setNew(!isNew);
@@ -47,13 +75,11 @@ function useAccountForm(invite: string, onJoined: () => void) {
   return { isNew, field, submit, swap, isPending, error };
 }
 
-type Props = { invite: string; onJoined: () => void };
-
 /** For someone who is not logged in: a new account, or the one they have. */
-export function AccountForm({ invite, onJoined }: Props) {
-  const { isNew, field, submit, swap, isPending, error } = useAccountForm(invite, onJoined);
+export function AccountForm(props: Props) {
+  const { isNew, field, submit, swap, isPending, error } = useAccountForm(props);
 
-  if (error instanceof AccountReady) return <Ready message={error.message} />;
+  if (error instanceof LogInInstead) return <Ready title={error.title} message={error.message} />;
   return (
     <>
       <Card title={isNew ? 'Your new account' : 'Your account'} icon="person-outline">
@@ -75,7 +101,7 @@ export function AccountForm({ invite, onJoined }: Props) {
           onSubmitEditing={submit}
         />
       </Card>
-      <ErrorText message={error?.message} />
+      <ErrorText message={error?.message ?? props.notice} />
       <Button
         label={isNew ? 'Make account and join' : 'Log in and join'}
         loading={isPending}

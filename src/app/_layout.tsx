@@ -88,7 +88,7 @@ function Navigator() {
   return (
     <>
       <Stack screenOptions={{ headerShown: false }}>
-        <Stack.Protected guard={signedIn} redirectTo="/login">
+        <Stack.Protected guard={signedIn} redirectTo="login">
           {signedInPages.map((name) => (
             <Stack.Screen key={name} name={name} />
           ))}

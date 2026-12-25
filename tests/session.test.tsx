@@ -1,6 +1,7 @@
+import { router } from 'expo-router';
 import { HttpResponse } from 'msw';
 
-import { fireEvent, openApp, screen, waitFor } from './support/app';
+import { act, fireEvent, openApp, screen, waitFor } from './support/app';
 import { brokenOperations, savedItems } from './support/secureStore';
 import { get, me, post, reply, server } from './support/server';
 
@@ -41,6 +42,22 @@ describe('session races', () => {
 
     expect(screen.getByTestId('screen-title-home')).toBeOnTheScreen();
     expect(savedItems.get(TOKEN_KEY)).toBe('tok-2');
+  });
+
+  it('starts the next login on Home, with nothing of the last session behind it', async () => {
+    savedItems.set(TOKEN_KEY, 'tok-1');
+    const app = await openApp('/account');
+    await act(() => router.push('/stats'));
+    await act(() => router.push('/expenses'));
+    server.use(get('/api/me', reply({ error: 'Please log in again' }, 401)));
+    await act(() => router.push('/supplies'));
+    server.use(get('/api/me', reply(me)));
+    await waitFor(() => expect(app.getPathname()).toBe('/login'));
+    expect(router.canGoBack()).toBe(false);
+
+    await logInAgain();
+    await waitFor(() => expect(app.getPathname()).toBe('/'));
+    expect(router.canGoBack()).toBe(false);
   });
 
   it('logs out at once, without waiting for a slow server', async () => {

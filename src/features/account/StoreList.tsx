@@ -7,7 +7,10 @@ export function StoreList({ me, switchStore }: Props) {
   if (!me.store) {
     return (
       <Card>
-        <Text>This account has no store yet. You can create one on the MarginKite website.</Text>
+        <Text>
+          This account has no store yet. Join one with an invite link, or create one on the
+          MarginKite website.
+        </Text>
       </Card>
     );
   }

@@ -40,7 +40,12 @@ export function LoginForm() {
       />
       <ErrorText message={message} />
       <Button label="Log in" onPress={form.submit} loading={form.busy} testID="log-in" />
-      <Button label="I have an invite link" variant="quiet" onPress={() => router.push('/join')} />
+      <Button
+        label="I have an invite link"
+        variant="quiet"
+        disabled={form.busy}
+        onPress={() => router.push('/join')}
+      />
     </View>
   );
 }

@@ -17,11 +17,7 @@ export function AccountScreen() {
     <Screen title="Account">
       <ScrollView contentContainerStyle={styles.content}>
         <AccountDetails />
-        <LinkCard
-          label="Join another store"
-          icon="link-outline"
-          onPress={() => router.push('/join')}
-        />
+        <LinkCard label="Join a store" icon="link-outline" onPress={() => router.push('/join')} />
         {canBeTold() ? (
           <LinkCard
             label="Notifications"

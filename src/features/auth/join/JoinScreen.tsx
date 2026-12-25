@@ -5,14 +5,25 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ApiError, useOneAtATime } from '@/shared/api';
 import { spacing } from '@/shared/theme';
-import { Button, Card, DetailRow, ErrorText, Screen, Text, TextField } from '@/shared/ui';
+import {
+  Button,
+  Card,
+  DetailRow,
+  ErrorState,
+  ErrorText,
+  LoadingState,
+  Screen,
+  Text,
+  TextField,
+  useAnnounce,
+} from '@/shared/ui';
 
 import { roleNames } from '../access';
 import { authApi } from '../api';
 import type { Invitation } from '../schemas';
+import { useSession } from '../SessionProvider';
 import { useMe } from '../useMe';
 import { useOpenAnotherStore } from '../useSwitchStore';
-import { useToken } from '../useToken';
 import { AccountForm } from './AccountForm';
 import { inviteIn } from './fields';
 
@@ -59,22 +70,41 @@ const didNothing = (error: Error) =>
   error instanceof ApiError && ['refused', 'forbidden', 'rate-limited'].includes(error.kind);
 
 /** For someone who is logged in already. */
-function JoinAsMe({ invite, onJoined }: { invite: string; onJoined: () => void }) {
+function JoinAsMe({ found, onJoined }: { found: Found; onJoined: () => void }) {
   const me = useMe();
   const { mutate, isPending, error } = useOpenAnotherStore(authApi.acceptInvite);
   const problem =
     error && !didNothing(error)
       ? `${error.message} You may have joined all the same. Look at your stores under Account.`
       : error?.message;
+
+  // The link works once, so nobody should use it before they see whose account joins.
+  if (me.isPending) return <LoadingState label="Loading your account" />;
+  if (!me.data) {
+    return (
+      <ErrorState
+        title="Could not load your account"
+        message={me.error.message}
+        onRetry={() => void me.refetch()}
+      />
+    );
+  }
+  const isInAlready = me.data.stores.some(({ name }) => name === found.store);
   return (
     <>
-      {me.data ? <Text color="textMuted">{`You join as ${me.data.user.email}.`}</Text> : null}
+      <Text color="textMuted">{`You join as ${me.data.user.email}.`}</Text>
+      {isInAlready ? (
+        <Text>
+          You are in a store with this name already. If it is the same one, leave the link to the
+          person it is for: it works once.
+        </Text>
+      ) : null}
       <ErrorText message={problem} />
       <Button
         label="Join"
         loading={isPending}
         onPress={() => {
-          if (!isPending) mutate(invite, { onSuccess: onJoined });
+          if (!isPending) mutate(found.invite, { onSuccess: onJoined });
         }}
       />
     </>
@@ -84,11 +114,13 @@ function JoinAsMe({ invite, onJoined }: { invite: string; onJoined: () => void }
 /** Takes the link that the owner of a store sent, for people with and without an account. */
 export function JoinScreen() {
   const router = useRouter();
-  const token = useToken();
+  const { state } = useSession();
+  const isLoggedIn = state.status === 'signedIn';
   const { bottom } = useSafeAreaInsets();
   // Remembered from when the link was read: the form that logs someone in must stay until it has finished.
   const [found, setFound] = useState<Found & { wasLoggedIn: boolean }>();
-  const goHome = () => router.replace('/');
+  useAnnounce(found && `You are invited to ${found.store} as ${roleNames[found.role]}`);
+  const goHome = () => router.dismissTo('/');
   const back = () => (router.canGoBack() ? router.back() : goHome());
 
   return (
@@ -103,14 +135,19 @@ export function JoinScreen() {
             <Card title="You are invited" icon="storefront-outline">
               <DetailRow title={found.store} value={roleNames[found.role]} />
             </Card>
-            {found.wasLoggedIn && token ? (
-              <JoinAsMe invite={found.invite} onJoined={goHome} />
+            {found.wasLoggedIn && isLoggedIn ? (
+              <JoinAsMe found={found} onJoined={goHome} />
             ) : (
-              <AccountForm invite={found.invite} onJoined={goHome} />
+              <AccountForm
+                invite={found.invite}
+                hasAccount={found.wasLoggedIn}
+                notice={state.status === 'signedOut' ? state.notice : undefined}
+                onJoined={goHome}
+              />
             )}
           </>
         ) : (
-          <LinkForm onFound={(read) => setFound({ ...read, wasLoggedIn: token !== '' })} />
+          <LinkForm onFound={(read) => setFound({ ...read, wasLoggedIn: isLoggedIn })} />
         )}
       </ScrollView>
     </Screen>
