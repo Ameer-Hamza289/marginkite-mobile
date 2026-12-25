@@ -22,6 +22,7 @@ export const phoneNotifications = {
   /** What the person answers when the phone asks. */
   answer: { granted: true, canAskAgain: false } as Permission,
   timesAsked: 0,
+  timesStopped: 0,
   /** Undefined for a phone that cannot get one. */
   address: 'ExponentPushToken[phone-1]' as string | undefined,
   /** Builds without a project cannot get notifications, as is the case in every other test. */
@@ -36,6 +37,7 @@ export const phoneNotifications = {
     this.permission = undecided;
     this.answer = { granted: true, canAskAgain: false };
     this.timesAsked = 0;
+    this.timesStopped = 0;
     this.address = 'ExponentPushToken[phone-1]';
     pressed = null;
   },
@@ -54,6 +56,9 @@ export const notificationsMock = {
   getExpoPushTokenAsync: async () => {
     if (!phoneNotifications.address) throw new Error('ERR_NOTIFICATIONS_NETWORK_ERROR');
     return { type: 'expo', data: phoneNotifications.address };
+  },
+  unregisterForNotificationsAsync: async () => {
+    phoneNotifications.timesStopped += 1;
   },
   addNotificationReceivedListener: (receiver: () => void) => {
     receivers.add(receiver);

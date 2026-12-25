@@ -35,6 +35,15 @@ function Choices({ me }: { me: Me }) {
   const [last, setLast] = useState<{ kind: Kind; isOn: boolean }>();
   if (choice.isLoading) return <LoadingState label="Loading notifications" />;
   if (choice.isBlocked) return <Blocked />;
+  if (choice.failure) {
+    return (
+      <ErrorState
+        title="Nothing may arrive on this phone"
+        message={choice.failure.message}
+        onRetry={choice.retry}
+      />
+    );
+  }
 
   // The switch moves at once, and moves back when it could not be saved.
   const isOn = (kind: Kind) =>

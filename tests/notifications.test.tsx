@@ -2,6 +2,8 @@ import { HttpResponse } from 'msw';
 import { Linking } from 'react-native';
 import { focusManager } from '@tanstack/react-query';
 
+import { questions } from '@/shared/ui';
+
 import { act, fireEvent, openApp, screen, waitFor } from './support/app';
 import { phoneNotifications as phone } from './support/phoneNotifications';
 import { savedItems } from './support/secureStore';
@@ -15,6 +17,8 @@ const savedKinds = () => JSON.parse(savedItems.get(CHOICE) ?? '{}').kinds;
 const toggle = (name: string) => screen.findByRole('switch', { name });
 const turn = async (name: string, isOn: boolean) =>
   fireEvent(await toggle(name), 'valueChange', isOn);
+
+const answerQuestion = (yes: boolean) => act(() => questions.current()?.answer(yes));
 
 /** Collects what the server is asked to send to this phone. */
 function answerDevice() {
@@ -181,6 +185,66 @@ describe('at the next start', () => {
   });
 });
 
+describe('until the server knows what this phone wants', () => {
+  const comeBack = async () => {
+    await act(() => focusManager.setFocused(false));
+    await act(() => focusManager.setFocused(true));
+  };
+
+  it('says that nothing may arrive, and tries again when the app comes back', async () => {
+    phone.permission = { granted: true, canAskAgain: false };
+    chosen(['orders']);
+    server.use(put('/api/push/device', reply({}, 500)));
+    await openApp('/notifications');
+    expect(await screen.findByText('Nothing may arrive on this phone')).toBeOnTheScreen();
+
+    const asked = answerDevice();
+    await comeBack();
+    await waitFor(() => expect(asked).toHaveLength(1));
+    expect(await toggle('New orders')).toBeChecked();
+  });
+
+  it('is told once the person allows it in the phone settings', async () => {
+    const asked = answerDevice();
+    phone.permission = { granted: false, canAskAgain: false };
+    chosen(['orders']);
+    await openApp('/notifications');
+    await screen.findByRole('button', { name: 'Open phone settings' });
+    expect(asked).toEqual([]);
+
+    phone.permission = { granted: true, canAskAgain: false };
+    await comeBack();
+    expect(await toggle('New orders')).toBeChecked();
+    expect(asked).toHaveLength(1);
+  });
+
+  it('is told the choice before once more after a change that failed', async () => {
+    phone.permission = { granted: true, canAskAgain: false };
+    chosen(['orders']);
+    const asked: string[][] = [];
+    server.use(
+      put('/api/push/device', async ({ request }) => {
+        const { kinds } = (await request.json()) as { kinds: string[] };
+        asked.push(kinds);
+        return kinds.length > 1 ? HttpResponse.error() : HttpResponse.json({ kinds });
+      }),
+    );
+    await openApp('/notifications');
+    await turn('Orders that need you', true);
+    await waitFor(() => expect(asked).toEqual([['orders'], ['orders', 'attention'], ['orders']]));
+    await waitFor(() => expect(screen.getByLabelText('Orders that need you')).not.toBeChecked());
+  });
+});
+
+it('stops on the phone itself after logging out, which the server may not hear of', async () => {
+  server.use(post('/auth/logout', () => HttpResponse.error()));
+  await openApp('/account');
+  await screen.findByText('sana@example.com');
+  expect(phone.timesStopped).toBe(0);
+  await fireEvent.press(screen.getByRole('button', { name: 'Log out' }));
+  await waitFor(() => expect(phone.timesStopped).toBe(1));
+});
+
 describe('pressing a notification', () => {
   const orders = () => server.use(get('/api/ops/orders', reply(orderList)));
 
@@ -214,8 +278,21 @@ describe('pressing a notification', () => {
     const app = await openApp('/account');
     await screen.findByText('sana@example.com');
     await phone.press({ kind: 'attention', storeId: 's2' });
+    expect(await screen.findByText('Open Second Shop?')).toBeOnTheScreen();
+    expect(current.store.id).toBe('s1');
+    await answerQuestion(true);
     await waitFor(() => expect(app.getPathname()).toBe('/orders'));
     expect(current.store.id).toBe('s2');
+  });
+
+  it('stays in the open store when the person says no', async () => {
+    const app = await openApp('/account');
+    await screen.findByText('sana@example.com');
+    await phone.press({ kind: 'attention', storeId: 's2' });
+    await screen.findByText('Open Second Shop?');
+    await answerQuestion(false);
+    await waitFor(() => expect(screen.queryByText('Open Second Shop?')).toBeNull());
+    expect(app.getPathname()).toBe('/account');
   });
 
   it.each([

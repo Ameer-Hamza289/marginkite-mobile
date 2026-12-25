@@ -16,7 +16,10 @@ export function useSwitchStore() {
     // any other failure the server may have switched anyway, so everything is loaded again.
     onSettled: (_reply, error) => {
       const refused = error instanceof ApiError && ['refused', 'forbidden'].includes(error.kind);
-      if (!refused) return queryClient.resetQueries();
+      if (refused) return;
+      void queryClient.resetQueries();
+      // Only who and where they are is waited for. A whole store's figures can take long.
+      return queryClient.refetchQueries({ queryKey: ['me'] }, { cancelRefetch: false });
     },
   });
 }

@@ -3,21 +3,12 @@ import * as Notifications from 'expo-notifications';
 import { useRouter } from 'expo-router';
 import { useEffect, useEffectEvent } from 'react';
 
-import { type Me, useMe, useSwitchStore, useToken } from '@/features/auth';
-import { notificationChoice } from '@/shared/session';
+import { type Me, useMe, useSession, useSwitchStore } from '@/features/auth';
+import { questions } from '@/shared/ui';
 
-import { deviceApi } from './api';
 import { type About, pageOf, readAbout } from './opened';
-import { addressOfPhone, canBeTold, readPermission, showWhileOpen } from './phone';
-
-/** Each login has to say again what this phone wants, and the phone's address can have changed. */
-async function register(token: string, userId: string) {
-  const choice = await notificationChoice.read(userId);
-  if (!choice?.kinds.length || (await readPermission()) !== 'allowed') return;
-  const address = await addressOfPhone();
-  await deviceApi.save(token, address, choice.kinds);
-  await notificationChoice.save({ ...choice, address });
-}
+import { canBeTold, showWhileOpen, stopOnThisPhone } from './phone';
+import { useRegistered } from './useChoice';
 
 /** Opens the page a pressed notification is about, in the store it is about. */
 function useOpenPressed(me: Me) {
@@ -25,13 +16,22 @@ function useOpenPressed(me: Me) {
   const switchStore = useSwitchStore();
   const pressed = Notifications.useLastNotificationResponse();
 
+  /** Asked first: what is open can hold something half typed, and everything after it is that store's. */
+  const goToStore = async (storeId: string) => {
+    if (storeId === me.store?.id) return true;
+    // It can be about a store that this person left, or have come before someone else logged in.
+    const store = me.stores.find(({ id }) => id === storeId);
+    if (!store) return false;
+    const isSure = await questions.ask({
+      title: `Open ${store.name}?`,
+      text: `The notification is about ${store.name}. What you have not saved in ${me.store?.name ?? 'this store'} is lost.`,
+      yes: 'Open',
+    });
+    if (isSure) await switchStore.mutateAsync(storeId);
+    return isSure;
+  };
   const open = useEffectEvent(async (about: About) => {
-    if (about.storeId !== me.store?.id) {
-      // It can be about a store that this person left, or have come before someone else logged in.
-      if (!me.stores.some(({ id }) => id === about.storeId)) return;
-      await switchStore.mutateAsync(about.storeId);
-    }
-    router.push(pageOf(about, new Date().getTime()));
+    if (await goToStore(about.storeId)) router.push(pageOf(about, new Date().getTime()));
   });
   useEffect(() => {
     if (!pressed) return;
@@ -44,15 +44,10 @@ function useOpenPressed(me: Me) {
 }
 
 function Listening({ me }: { me: Me }) {
-  const token = useToken();
   const queryClient = useQueryClient();
-  const userId = me.user.id;
+  useRegistered(me.user.id);
   useOpenPressed(me);
 
-  useEffect(() => {
-    // Tried again at the next start. Nobody asked for it just now, so there is nothing to say.
-    register(token, userId).catch(() => undefined);
-  }, [token, userId]);
   useEffect(() => {
     showWhileOpen();
     const listening = Notifications.addNotificationReceivedListener(() => {
@@ -66,8 +61,20 @@ function Listening({ me }: { me: Me }) {
   return null;
 }
 
-/** Belongs beside the pages, for as long as someone is logged in. It shows nothing. */
-export function NotificationListener() {
+function WhileLoggedIn() {
   const me = useMe();
-  return canBeTold() && me.data ? <Listening me={me.data} /> : null;
+  return me.data ? <Listening me={me.data} /> : null;
+}
+
+/** The server also stops them at a logout, but it does not hear of one without a connection. */
+function WhileLoggedOut() {
+  useEffect(() => void stopOnThisPhone(), []);
+  return null;
+}
+
+/** Belongs beside the pages. It shows nothing. */
+export function NotificationListener() {
+  const { state } = useSession();
+  if (!canBeTold() || state.status === 'restoring') return null;
+  return state.status === 'signedIn' ? <WhileLoggedIn /> : <WhileLoggedOut />;
 }
