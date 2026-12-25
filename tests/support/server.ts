@@ -39,7 +39,14 @@ export const me = {
     timezone: 'Asia/Karachi',
     role: 'owner',
   },
+  connections: { shopify: { connected: true } },
 };
+
+/** The same person before Shopify is connected. */
+export const meWithoutShopify = { ...me, connections: { shopify: { connected: false } } };
+
+/** The same person with another role in the open store. */
+export const meAs = (role: string) => ({ ...me, store: { ...me.store, role } });
 
 type Source = { status: 'live' | 'demo' | 'error'; error: string | null };
 const live: Source = { status: 'live', error: null };

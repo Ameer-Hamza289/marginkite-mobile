@@ -7,7 +7,7 @@ import { type Question, questions } from '@/shared/ui';
 import { act, fireEvent, openApp, screen, waitFor } from './support/app';
 import { button, press } from './support/orderActions';
 import { savedItems } from './support/secureStore';
-import { answerDashboard, get, me, put, reply, server } from './support/server';
+import { get, me, meAs, meWithoutShopify, put, reply, server } from './support/server';
 
 const postex = { courier: 'postex', name: 'PostEx' };
 const problem = {
@@ -156,10 +156,8 @@ describe('courier money', () => {
   });
 
   it('does not show the invented money of a store without Shopify', async () => {
-    const demo = { status: 'demo', error: null };
     const { held, handler } = moneyCheck();
-    const connections = { shopify: demo, meta: demo, postex: demo };
-    await open('/courier-money', handler, get('/api/dashboard', answerDashboard({ connections })));
+    await open('/courier-money', handler, get('/api/me', reply(meWithoutShopify)));
 
     expect(await screen.findByText('Shopify is not connected')).toBeOnTheScreen();
     expect(held.reads).toBe(0);
@@ -464,8 +462,13 @@ describe('one payout', () => {
     const staff = { ...me, store: { ...me.store, role: 'staff' } };
     await open(payoutPage, moneyCheck().handler, get('/api/me', reply(staff)));
 
-    expect(await screen.findByText(/Only an owner or admin/)).toBeOnTheScreen();
+    expect(await screen.findByText(/Only an owner, admin or store manager/)).toBeOnTheScreen();
     expect(screen.queryByLabelText('What reached your bank')).not.toBeOnTheScreen();
+  });
+
+  it('lets a store manager enter what reached the bank', async () => {
+    await open(payoutPage, moneyCheck().handler, get('/api/me', reply(meAs('manager'))));
+    expect(await screen.findByLabelText('What reached your bank')).toBeOnTheScreen();
   });
 
   it('says so when the payout does not exist', async () => {

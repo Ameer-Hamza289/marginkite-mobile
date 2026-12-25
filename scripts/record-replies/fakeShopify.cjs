@@ -74,6 +74,7 @@ const order = {
 const product = {
   id: 'gid://shopify/Product/10',
   title: 'Pearl Ring',
+  productType: 'Rings',
   status: 'ACTIVE',
   totalInventory: 9,
   tracksInventory: true,
@@ -175,8 +176,11 @@ const changes = {
   productUpdate({ p }) {
     product.status = p.status;
   },
-  productVariantsBulkUpdate({ v: [{ price, compareAtPrice }] }) {
-    Object.assign(product.variants.nodes[0], { price, compareAtPrice });
+  productVariantsBulkUpdate({ v: [{ price, compareAtPrice, inventoryItem }] }) {
+    const [variant] = product.variants.nodes;
+    Object.assign(variant, price === undefined ? {} : { price, compareAtPrice });
+    if (inventoryItem?.sku) variant.sku = inventoryItem.sku;
+    if (inventoryItem?.cost) variant.inventoryItem.unitCost = { amount: inventoryItem.cost };
   },
   inventorySetQuantities({ input }) {
     product.variants.nodes[0].inventoryQuantity = input.quantities[0].quantity;
@@ -192,7 +196,6 @@ const wholeProduct = () => ({
   ...product,
   handle: 'pearl-ring',
   vendor: 'Phone Shop',
-  productType: 'Rings',
   tags: [],
   descriptionHtml: '<p>A ring.</p>',
   onlineStoreUrl: null,

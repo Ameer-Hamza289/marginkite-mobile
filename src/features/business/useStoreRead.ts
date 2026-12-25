@@ -2,7 +2,7 @@ import { useQueryClient } from '@tanstack/react-query';
 
 import { useToken } from '@/features/auth';
 import { useSampleCheck } from '@/features/orders';
-import { type KeepShown, useReloadable, useStoreCheck } from '@/shared/api';
+import { ApiError, type KeepShown, useReloadable, useStoreCheck } from '@/shared/api';
 
 /** What a page is about: its own name in the cache, and how the server is asked for it. */
 export type StoreRead<T> = {
@@ -25,20 +25,33 @@ export type StoreRead<T> = {
  */
 export function useStoreRead<T>(storeId: string, read: StoreRead<T>) {
   const token = useToken();
-  const checkSample = useSampleCheck(storeId);
+  const isSampleStore = useSampleCheck(storeId);
   const ofThisStore = useStoreCheck(storeId);
 
   const queryClient = useQueryClient();
   const queryKey = [read.name, storeId];
 
+  const load = async (fresh: boolean) => {
+    try {
+      return await read.load(token, fresh);
+    } catch (error) {
+      // Someone whose only store was taken away gets a reply that fits no page. Then this says so.
+      if (error instanceof ApiError && error.kind === 'bad-reply') await isSampleStore();
+      throw error;
+    }
+  };
   // Never another store's figures under this one's name.
   const isSameStore: KeepShown = (previousKey) => previousKey[1] === storeId;
   const query = useReloadable<T | null>(
     queryKey,
     async (fresh) => {
-      if (!read.isSample && (await checkSample(fresh))) return null;
-      const reply = ofThisStore(await read.load(token, fresh));
-      return read.isSample?.(reply) ? null : reply;
+      if (!read.isSample && (await isSampleStore())) return null;
+      const reply = ofThisStore(await load(fresh));
+      if (!read.isSample) return reply;
+      if (read.isSample(reply)) return null;
+      // The server answers about another store to someone who was taken off this one, and may not say so.
+      if (reply.storeId === undefined) await isSampleStore();
+      return reply;
     },
     true,
     read.keepShown ? isSameStore : undefined,

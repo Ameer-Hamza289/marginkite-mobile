@@ -50,13 +50,5 @@ export const ordersReply = z.object({
   rows: z.array(row),
 });
 
-const source = z.object({ status: z.enum(['live', 'demo', 'error']) });
-
-/** The part of the dashboard that says whether the orders are the store's own. */
-export const shopifyReply = z.object({
-  storeId: z.string().optional(),
-  connections: z.object({ shopify: source, orders: source.optional() }),
-});
-
 export type OrderRow = z.infer<typeof row>;
 export type FollowUp = z.infer<typeof followup>;

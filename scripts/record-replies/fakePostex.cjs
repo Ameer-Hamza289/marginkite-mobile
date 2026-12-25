@@ -37,7 +37,9 @@ const cities = ['Karachi', 'Lahore', 'Raiwind'].map((operationalCityName) => ({
 const answers = {
   'get-all-order': () => parcels.map((trackingResponse) => ({ trackingResponse })),
   'get-operational-city': () => cities,
-  'get-merchant-address': () => [{ addressCode: '001', addressType: 'Default Address' }],
+  'get-merchant-address': () => [
+    { addressCode: '001', addressType: 'Default Address', cityName: 'Lahore' },
+  ],
   'create-order': book,
   'cancel-order': ({ trackingNumber }) => setStatus(find(trackingNumber), 'Cancelled'),
   'track-order': (_, tracking) => find(tracking),

@@ -1,7 +1,8 @@
 import { type ReactElement, useEffect, useRef } from 'react';
-import { FlatList, RefreshControl, StyleSheet } from 'react-native';
+import { FlatList, StyleSheet } from 'react-native';
 
-import { spacing, useColors } from '@/shared/theme';
+import { spacing } from '@/shared/theme';
+import { PullToRefresh } from '@/shared/ui';
 
 import { ParcelRow } from './ParcelRow';
 import type { Parcel } from './schemas';
@@ -29,7 +30,6 @@ function useScrollToNews({ sheet, failure }: SheetNews) {
 }
 
 export function ParcelList({ parcels, currency, ticks, news, ...list }: Props) {
-  const colors = useColors();
   return (
     <FlatList
       ref={useScrollToNews(news)}
@@ -48,13 +48,7 @@ export function ParcelList({ parcels, currency, ticks, news, ...list }: Props) {
       ListHeaderComponentStyle={styles.header}
       ListEmptyComponent={list.empty}
       contentContainerStyle={styles.content}
-      refreshControl={
-        <RefreshControl
-          refreshing={list.refreshing}
-          onRefresh={list.onRefresh}
-          tintColor={colors.brand}
-        />
-      }
+      refreshControl={<PullToRefresh refreshing={list.refreshing} onRefresh={list.onRefresh} />}
     />
   );
 }

@@ -28,7 +28,7 @@ function ScanList({ info, timezone }: { info: OrderDetail['trackingInfo']; timez
 }
 
 function Scans(context: OrderContext) {
-  const { order, timezone, onRefresh } = context;
+  const { order, timezone, onRefresh, refreshing } = context;
   const { trackingInfo, trackUrl } = order;
 
   return (
@@ -36,7 +36,7 @@ function Scans(context: OrderContext) {
       {trackingInfo?.error ? (
         <>
           <ErrorText message={`The courier did not answer: ${trackingInfo.error}`} />
-          <Button label="Try again" variant="secondary" onPress={onRefresh} />
+          <Button label="Try again" variant="secondary" loading={refreshing} onPress={onRefresh} />
         </>
       ) : null}
       <ScanList info={trackingInfo} timezone={timezone} />

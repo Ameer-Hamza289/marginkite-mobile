@@ -12,10 +12,13 @@ const worthRetrying = new Set(['network', 'server']);
 /** Reads are retried twice when trying again could help. Changes are never retried. */
 export function createQueryClient(onUnauthorized: () => void) {
   const onError = (error: Error) => {
-    if (error instanceof ApiError && error.kind === 'unauthorized') onUnauthorized();
+    if (!(error instanceof ApiError)) return;
+    if (error.kind === 'unauthorized') onUnauthorized();
+    // Their role may have changed, which decides what there is to see and to press.
+    if (error.kind === 'forbidden') void client.invalidateQueries({ queryKey: ['me'] });
   };
 
-  return new QueryClient({
+  const client = new QueryClient({
     queryCache: new QueryCache({ onError }),
     mutationCache: new MutationCache({ onError }),
     defaultOptions: {
@@ -27,4 +30,5 @@ export function createQueryClient(onUnauthorized: () => void) {
       mutations: { retry: false },
     },
   });
+  return client;
 }

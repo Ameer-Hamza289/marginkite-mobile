@@ -185,7 +185,7 @@ function SupplyForm({ page, supply }: FormProps) {
 
 export function NewSupplyScreen() {
   return (
-    <StoreFrame title="Add supply" parent="/supplies" read={readSupplies}>
+    <StoreFrame title="Add supply" parent="/supplies" read={readSupplies} area="stockChanges">
       {(page) => <SupplyForm page={page} />}
     </StoreFrame>
   );

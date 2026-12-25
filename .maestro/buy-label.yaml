@@ -34,10 +34,7 @@ appId: com.marginkite.app
     id: parcel-bookingWeight
 - eraseText: 5
 - inputText: '2'
-- scrollUntilVisible:
-    element: See prices
-    centerElement: true
-    timeout: 180000
+- runFlow: shared/close-keyboard.yaml
 - tapOn:
     text: See prices
     enabled: true

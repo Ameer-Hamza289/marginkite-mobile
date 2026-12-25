@@ -1,0 +1,41 @@
+# What an inventory manager sees: the stock on Home, all of it, and the supplies without a way to change them.
+appId: com.marginkite.app
+---
+- runFlow:
+    file: shared/log-in.yaml
+    env:
+      EMAIL: stock@example.com
+- extendedWaitUntil:
+    visible: 'Out of stock: 1'
+    timeout: 180000
+- assertNotVisible:
+    id: tab-orders
+- takeScreenshot: ${SCHEME}-stock
+- scrollUntilVisible:
+    element: All stock
+    centerElement: true
+    timeout: 180000
+- tapOn: All stock
+- extendedWaitUntil:
+    visible:
+      id: screen-title-all stock
+    timeout: 180000
+- extendedWaitUntil:
+    visible: Charm Bracelet.*
+    timeout: 180000
+- takeScreenshot: ${SCHEME}-stock-all
+- tapOn:
+    id: back
+- extendedWaitUntil:
+    visible:
+      id: screen-title-home
+    timeout: 180000
+- runFlow:
+    file: shared/open-business.yaml
+    env:
+      PAGE: Packing supplies
+- extendedWaitUntil:
+    visible: Mailer bag, .*, 40, Running low
+    timeout: 180000
+- assertNotVisible: Add supply
+- takeScreenshot: ${SCHEME}-stock-supplies
