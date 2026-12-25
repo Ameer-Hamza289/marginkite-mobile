@@ -1,8 +1,9 @@
 import { HttpResponse } from 'msw';
 
-import { fireEvent, openApp, screen } from './support/app';
+import { fireEvent, openApp, screen, waitFor } from './support/app';
+import { answerQuestions, newOrder, open, press } from './support/orderActions';
 import { savedItems } from './support/secureStore';
-import { get, meAs, orderDetail, orderList, reply, server } from './support/server';
+import { get, meAs, orderDetail, orderList, post, reply, server } from './support/server';
 
 /** Signs in with a role, and has the server refuse what that role may not open. */
 async function openAs(role: string, path: string, refused: string[] = []) {
@@ -54,6 +55,28 @@ it('closes the orders to someone whose role changes while they are open', async 
   await fireEvent.press(await screen.findByRole('button', { name: 'Go to Home' }));
   expect(await screen.findByText('Could not load stock')).toBeOnTheScreen();
   expect(screen.queryByTestId('tab-orders')).not.toBeOnTheScreen();
+});
+
+// The role may have changed since it was read, which decides what there is to press.
+it('reads the role again when the server refuses a change, and does not send it again', async () => {
+  let roleReads = 0;
+  const readsWhenSent: number[] = [];
+  const role = get('/api/me', () => {
+    roleReads += 1;
+    return HttpResponse.json(meAs('support'));
+  });
+  const confirm = post('/api/ops/orders/1042/confirm', () => {
+    readsWhenSent.push(roleReads);
+    return HttpResponse.json({ error: 'Support cannot confirm orders' }, { status: 403 });
+  });
+  answerQuestions(true);
+  await open('/order/1042', newOrder, role, confirm);
+
+  await press('Confirm order');
+
+  expect(await screen.findByText(/Support cannot confirm orders/)).toBeOnTheScreen();
+  await waitFor(() => expect(roleReads).toBeGreaterThan(readsWhenSent[0] ?? Infinity));
+  expect(readsWhenSent).toHaveLength(1);
 });
 
 describe('customer support', () => {
