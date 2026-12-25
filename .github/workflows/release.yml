@@ -40,7 +40,12 @@ jobs:
         with:
           cache-disabled: true
       - run: npm ci --no-audit --no-fund
-      # Without these two the app is built without notifications.
+      # Without these two the app is built without notifications. With only one it would offer what cannot work.
+      - name: Check the settings for notifications
+        if: (vars.GOOGLE_SERVICES_JSON == '') != (vars.PUSH_PROJECT_ID == '')
+        run: |
+          echo '::error::Set both GOOGLE_SERVICES_JSON and PUSH_PROJECT_ID, or neither. See docs/releasing.md.'
+          exit 1
       - name: Add the Firebase file
         if: vars.GOOGLE_SERVICES_JSON != ''
         env:

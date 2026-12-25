@@ -12,6 +12,20 @@ export type Permission = 'allowed' | 'ask' | 'blocked';
 /** Browsers are left out, and so is a build that was not given an Expo project. */
 export const canBeTold = () => Platform.OS !== 'web' && config.pushProjectId !== '';
 
+// Setting this phone up, changing what it wants and stopping it run one after another: an earlier one that
+// is slow must not undo a later one.
+let last: Promise<unknown> = Promise.resolve();
+
+export function inTurn<T>(task: () => Promise<T>): Promise<T> {
+  const next = last.then(task, task);
+  last = next.catch(() => undefined);
+  return next;
+}
+
+/** The phone itself takes nothing anymore, until an address is asked for again. */
+export const stopOnThisPhone = () =>
+  inTurn(() => Notifications.unregisterForNotificationsAsync()).catch(() => undefined);
+
 const CHANNEL = 'default';
 const MOST_WAIT_MS = 20_000;
 

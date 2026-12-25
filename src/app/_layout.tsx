@@ -96,7 +96,7 @@ function Navigator() {
           <Stack.Screen name="login" options={loginOptions} />
         </Stack.Protected>
       </Stack>
-      {signedIn ? <NotificationListener /> : null}
+      <NotificationListener />
     </>
   );
 }
