@@ -69,6 +69,30 @@ function isFound(text: string, typed: string): boolean {
     .every((word) => searched.includes(word));
 }
 
+type SearchProps = Pick<Props<unknown>, 'what' | 'placeholder'> & {
+  typed: string;
+  onType: (typed: string) => void;
+};
+
+function Search({ what, placeholder, typed, onType }: SearchProps) {
+  return (
+    <View style={styles.search}>
+      <TextField
+        label={`Search ${what}`}
+        hidesLabel
+        icon="search"
+        placeholder={placeholder}
+        value={typed}
+        onChangeText={onType}
+        onClear={() => onType('')}
+        clearLabel="Clear search"
+        autoCorrect={false}
+        returnKeyType="search"
+      />
+    </View>
+  );
+}
+
 /** A long list of the store, to search and to filter. It goes in a `StoreFrame`, as it scrolls by itself. */
 export function SearchList<Row>(props: Props<Row>) {
   const { page, rows, keyOf, filters, textOf, what, header, ifNone, ifNotFound } = props;
@@ -87,20 +111,7 @@ export function SearchList<Row>(props: Props<Row>) {
 
   return (
     <View style={styles.fill}>
-      <View style={styles.search}>
-        <TextField
-          label={`Search ${what}`}
-          hidesLabel
-          icon="search"
-          placeholder={props.placeholder}
-          value={typed}
-          onChangeText={setTyped}
-          onClear={() => setTyped('')}
-          clearLabel="Clear search"
-          autoCorrect={false}
-          returnKeyType="search"
-        />
-      </View>
+      <Search what={what} placeholder={props.placeholder} typed={typed} onType={setTyped} />
       <Filters rows={rows} filters={filters} chosen={chosen} onChoose={setChosen} />
       <FlatList
         // Another filter starts at its first row, not where the last one was scrolled to.
