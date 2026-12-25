@@ -272,6 +272,23 @@ describe('buying a shipping label', () => {
     expect(asked[0]).not.toMatch(/priced in/);
   });
 
+  it('names the country of the code that was typed, and refuses a code no country has', async () => {
+    const quote = action('rates', prices);
+    await openForm(quote.handler);
+    expect(await screen.findByText('United States')).toBeOnTheScreen();
+
+    await type('Country (2 letters)', 'g');
+    expect(screen.queryByText('United States')).not.toBeOnTheScreen();
+    await type('Country (2 letters)', 'gb');
+    expect(await screen.findByText('United Kingdom')).toBeOnTheScreen();
+    await type('Country (2 letters)', 'XY');
+    await press('See prices');
+
+    await screen.findByText(/To fix: No country has the code XY/);
+    expect(screen.getByLabelText('Country (2 letters)').props.accessibilityHint).toMatch(/US/);
+    expect(quote.sent).toEqual([]);
+  });
+
   it('is the form for EasyPost even when the server does not say it sells labels', async () => {
     const { rates, ...withoutWord } = labelDraft;
     expect(rates).toBe(true);
