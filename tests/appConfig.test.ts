@@ -42,6 +42,12 @@ describe('app config', () => {
     expect(configWithBuildNumber(undefined).ios?.supportsTablet).toBe(false);
   });
 
+  it('tells the App Store it uses no encryption beyond HTTPS', () => {
+    const { infoPlist } = configWithBuildNumber(undefined).ios ?? {};
+
+    expect(infoPlist?.ITSAppUsesNonExemptEncryption).toBe(false);
+  });
+
   it('keeps the rest of app.json', () => {
     const config = configWithBuildNumber(undefined);
 

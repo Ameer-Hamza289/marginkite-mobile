@@ -10,6 +10,9 @@
     "ios": {
       "bundleIdentifier": "com.marginkite.app",
       "supportsTablet": false,
+      "infoPlist": {
+        "ITSAppUsesNonExemptEncryption": false
+      },
       "icon": {
         "light": "./assets/icon.png",
         "dark": "./assets/ios-icon-dark.png",
