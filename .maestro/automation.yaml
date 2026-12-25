@@ -23,9 +23,9 @@ appId: com.marginkite.app
     id: question-yes
     # A press right after the question opens is ignored on purpose.
     retryTapIfNoChange: true
-- scrollUntilVisible:
-    element: Approved by Sana Malik
-    centerElement: true
+# It takes the place of the buttons, so there is nothing to scroll to.
+- extendedWaitUntil:
+    visible: Approved by Sana Malik
     timeout: 180000
 - scrollUntilVisible:
     element: Automatic booking.*
@@ -75,7 +75,9 @@ appId: com.marginkite.app
     # A press right after the question opens is ignored on purpose.
     retryTapIfNoChange: true
 - scrollUntilVisible:
+    # Above the button that was just pressed.
     element: 'Result: 1 booked, 1 fulfilled, 1 to look at'
+    direction: UP
     timeout: 180000
 - takeScreenshot: ${SCHEME}-automation-checked
 - scrollUntilVisible:

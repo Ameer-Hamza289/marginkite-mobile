@@ -47,7 +47,7 @@ const checks: Partial<Record<FieldName, Check>> = {
   confirmTag: [({ confirmTag }) => !isEmpty(confirmTag), 'Enter a tag, such as confirmed'],
   autoIntervalMinutes: [
     ({ autoIntervalMinutes }) => isWhole(autoIntervalMinutes, 2, 1440),
-    'Enter 2 minutes or more',
+    'Enter 2 to 1440 minutes',
   ],
   lookbackDays: [({ lookbackDays }) => isWhole(lookbackDays, 3, 60), 'Enter 3 to 60 days'],
   defaultWeightKg: [

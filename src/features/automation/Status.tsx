@@ -1,104 +1,70 @@
-import { useQueryClient } from '@tanstack/react-query';
+import { useFocusEffect } from 'expo-router';
+import { useCallback } from 'react';
 
-import { useToken } from '@/features/auth';
-import { type Page, savingProblem } from '@/features/business';
-import { useOneAtATime } from '@/shared/api';
+import { type Page } from '@/features/business';
 import { momentIn } from '@/shared/format';
-import { Button, Card, ErrorText, FigureRow, type Question, questions, Text } from '@/shared/ui';
+import { Card, ErrorText, FigureRow, Text } from '@/shared/ui';
 
-import { ACTIVITY, type Automation, AUTOMATION, checkNow, type Settings } from './api';
-import { isOn, outcomeText, untilText } from './words';
+import type { Automation } from './api';
+import { CheckNow } from './CheckNow';
+import { useCouriers } from './useCouriers';
+import { isOn, nextCheckText, outcomeText } from './words';
 
-/** Checking books real parcels, so it says what will happen. */
-function questionBeforeChecking(settings: Settings): Question {
-  const { autoBook, autoFulfillExternal, confirmTag, notifyCustomer } = settings;
-  const told = notifyCustomer ? ' Their customers are told.' : '';
-  const effects = [
-    autoBook
-      ? `Orders tagged ${confirmTag} that have no parcel yet are booked with the courier and fulfilled in Shopify.${told}`
-      : '',
-    autoFulfillExternal
-      ? 'Orders booked in the app of a courier are fulfilled with their tracking number.'
-      : '',
-  ];
-  return {
-    title: 'Check the orders now?',
-    text: effects.filter(Boolean).join(' '),
-    yes: 'Check now',
-  };
-}
+const LOOK_AGAIN_MS = 5000;
 
-const CHANGED = [AUTOMATION, ACTIVITY, 'orders', 'order', 'dashboard', 'task-counts', 'supplies'];
-
-function useCheck(storeId: string) {
-  const token = useToken();
-  const queryClient = useQueryClient();
-  return useOneAtATime(async () => {
-    try {
-      return await checkNow(token);
-    } finally {
-      // Also after a failure: the server goes on with it by itself.
-      for (const read of CHANGED) {
-        void queryClient.invalidateQueries({ queryKey: [read, storeId] });
-      }
-    }
-  });
-}
-
-function CheckNow({ data, store, isOutdated }: Page<Automation>) {
-  const check = useCheck(store.id);
-  const ask = async () => {
-    if (await questions.ask(questionBeforeChecking(data.settings))) check.run(undefined);
-  };
-  return (
-    <>
-      {check.data === null ? (
-        <Text accessibilityLiveRegion="polite">
-          Nothing was checked. Connect Shopify and a courier first.
-        </Text>
-      ) : null}
-      <ErrorText
-        message={savingProblem(
-          check.error,
-          'The check may still be going on. Pull down for its result.',
-        )}
-      />
-      <Button
-        label="Check now"
-        variant="secondary"
-        loading={check.isPending}
-        disabled={isOutdated || data.running}
-        onPress={() => void ask()}
-      />
-    </>
+/** Follows a check that is going on until it ends. */
+function useFollow(running: boolean, readAgain: () => Promise<unknown>) {
+  useFocusEffect(
+    useCallback(() => {
+      if (!running) return;
+      const timer = setInterval(() => void readAgain(), LOOK_AGAIN_MS);
+      return () => clearInterval(timer);
+    }, [running, readAgain]),
   );
 }
 
+const NothingOn = ({ running }: { running: boolean }) => (
+  <Card tone="ink" title="Nothing is switched on">
+    <Text color="textMuted">
+      {running
+        ? 'A check that had already started is still finishing, and may book a few more orders.'
+        : 'MarginKite can book confirmed orders and fulfil them for you. Switch it on below.'}
+    </Text>
+  </Card>
+);
+
 /** Whether the service is at work, and what it did last. */
 export function Status(page: Page<Automation>) {
-  const { settings, running, nextRun, lastRun, lastSummary } = page.data;
-  const now = new Date();
-  const next = nextRun ? untilText(nextRun, now.getTime()) : 'Within a minute or two';
-  if (!isOn(settings)) {
+  const { settings, running, lastRun, lastSummary } = page.data;
+  const hasCourier = useCouriers().length > 0;
+  useFollow(running, page.readAgain);
+  if (!isOn(settings)) return <NothingOn running={running} />;
+  if (!hasCourier) {
     return (
-      <Card tone="ink" title="Nothing is switched on">
+      <Card tone="ink" title="No courier is connected">
         <Text color="textMuted">
-          MarginKite can book confirmed orders and fulfil them for you. Switch it on below.
+          It is switched on, but nothing is booked or fulfilled until you connect a courier on the
+          MarginKite website.
         </Text>
       </Card>
     );
   }
+  const { timezone } = page.store;
+  const now = new Date();
+  // While one is running, the result is still that of the check before it.
+  const result = running ? null : lastSummary;
   return (
     <Card
       tone="ink"
       title={settings.autoBook ? 'Confirmed orders are booked' : 'Watching couriers'}
     >
-      <FigureRow label="Next check" value={running ? 'Running now' : next} />
+      <FigureRow label="Next check" value={nextCheckText(page.data, timezone, now)} />
       <FigureRow
         label="Last check"
-        value={lastRun ? momentIn(page.store.timezone, new Date(lastRun), now) : 'Not yet'}
+        value={lastRun ? momentIn(timezone, new Date(lastRun), now) : 'Not yet'}
       />
-      {lastSummary ? <FigureRow label="Result" value={outcomeText(lastSummary)} /> : null}
+      {result ? <FigureRow label="Result" value={outcomeText(result)} /> : null}
+      <ErrorText message={result?.error && `The last check stopped: ${result.error}`} />
       <CheckNow {...page} />
     </Card>
   );

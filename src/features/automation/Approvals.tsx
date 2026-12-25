@@ -7,7 +7,17 @@ import { useOneAtATime } from '@/shared/api';
 import { whenText } from '@/shared/format';
 import { Button, ButtonRow, Card, ErrorText, questions, Text } from '@/shared/ui';
 
-import { ACTIVITY, type Approval, type Automation, AUTOMATION, decide, type Decision } from './api';
+import {
+  ACTIVITY,
+  type Approval,
+  type Automation,
+  AUTOMATION,
+  decide,
+  type Decision,
+  type Settings,
+} from './api';
+import { newEffects } from './effects';
+import { afterApproval, changesNow } from './requests';
 import { changeText, recentApprovals, statusText } from './words';
 
 type Decided = { id: string; decision: Decision };
@@ -29,12 +39,15 @@ function useDecide(storeId: string) {
   });
 }
 
-const questionBefore = (decision: Decision, { by, changes }: Approval) => {
-  const what = changes.map(changeText).join('\n');
+const questionBefore = (decision: Decision, approval: Approval, settings: Settings) => {
+  const { by } = approval;
+  const what = changesNow(settings, approval).map(changeText).join('\n');
   if (decision === 'approve') {
+    // Approving can have real parcels booked, which "Off → On" does not tell.
+    const effects = newEffects(settings, afterApproval(settings, approval));
     return {
       title: 'Approve this change?',
-      text: `${what}\n\nIt applies right away.`,
+      text: [what, 'It applies right away.', effects].filter(Boolean).join('\n\n'),
       yes: 'Approve',
     };
   }
@@ -48,6 +61,7 @@ const questionBefore = (decision: Decision, { by, changes }: Approval) => {
 
 type OneProps = {
   approval: Approval;
+  settings: Settings;
   timezone: string;
   /** Left out for someone who may not decide. */
   onDecide?: (decision: Decision) => void;
@@ -56,11 +70,11 @@ type OneProps = {
   sending?: Decision;
 };
 
-function OneApproval({ approval, timezone, onDecide, disabled, sending }: OneProps) {
-  const { by, createdAt, changes, status } = approval;
+function OneApproval({ approval, settings, timezone, onDecide, disabled, sending }: OneProps) {
+  const { by, createdAt, status } = approval;
   return (
     <>
-      <Text strong>{changes.map(changeText).join('\n')}</Text>
+      <Text strong>{changesNow(settings, approval).map(changeText).join('\n')}</Text>
       <Text size="label" color="textMuted">
         {`${by}, ${whenText(timezone, createdAt, new Date())}`}
       </Text>
@@ -97,7 +111,7 @@ export function Approvals({ data, store, isOutdated, isReading }: Page<Automatio
   if (!shown.length) return null;
 
   const ask = async (approval: Approval, decision: Decision) => {
-    if (!(await questions.ask(questionBefore(decision, approval)))) return;
+    if (!(await questions.ask(questionBefore(decision, approval, data.settings)))) return;
     const decided = { id: approval.id, decision };
     setLast(decided);
     deciding.run(decided);
@@ -113,6 +127,7 @@ export function Approvals({ data, store, isOutdated, isReading }: Page<Automatio
         <OneApproval
           key={approval.id}
           approval={approval}
+          settings={data.settings}
           timezone={store.timezone}
           sending={deciding.isPending && last?.id === approval.id ? last.decision : undefined}
           disabled={isOutdated || isReading || deciding.isPending}

@@ -116,7 +116,8 @@ const readers: Record<string, Reader> = {
 
 /** Fields that no recorded reply has yet, each with the reason. */
 const notRecorded = [
-  // Only when an order was held for a call.
+  // Only when an order was held, or the check broke off or did nothing.
+  ...['automation: lastSummary.', 'check: '].flatMap((one) => [`${one}error`, `${one}skipped`]),
   'automation: lastSummary.held',
   'check: held',
   // Waits for aboubakarch/tehreer-dashboard#28.

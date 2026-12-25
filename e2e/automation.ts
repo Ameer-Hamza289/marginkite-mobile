@@ -44,6 +44,20 @@ const freshApproval = () => ({
   ],
 });
 
+/** What a store manager cannot change alone. */
+const needsApproval = [
+  'postexWhatsapp',
+  'postexEmail',
+  'senderName',
+  'senderEmail',
+  'senderPhone',
+  'autoBook',
+  'autoFulfillExternal',
+  'riskHold',
+];
+
+type Change = { key: string; label: string; from: unknown; to: unknown };
+
 const checked = { booked: 1, fulfilled: 1, review: 1, failed: 0 };
 
 const freshEvents = () => [
@@ -57,9 +71,10 @@ const freshEvents = () => [
 ];
 
 /** What MarginKite does by itself: its settings, its checks and what waits for approval. */
-export function createFakeAutomation() {
+export function createFakeAutomation(role = 'owner') {
   let settings: Settings = freshSettings();
-  const approval = freshApproval();
+  let approval: Omit<ReturnType<typeof freshApproval>, 'changes'> & { changes: Change[] } =
+    freshApproval();
   const events: { at: string; type: string; message: string; source?: string }[] = freshEvents();
   let lastRun: string | null = null;
 
@@ -68,7 +83,8 @@ export function createFakeAutomation() {
     autoFulfillExternal: settings.autoFulfillExternal,
     running: false,
     lastRun,
-    nextRun: settings.autoBook ? minutesFromNow(4) : null,
+    // The real server names no time until a minute after it was switched on.
+    nextRun: settings.autoBook && lastRun ? minutesFromNow(4) : null,
     lastSummary: lastRun ? { at: lastRun, trigger: 'manual', ...checked } : null,
     settings,
     contactDefaults: { name: 'Pearl House', email: 'care@example.com', phone: '0300 1112223' },
@@ -77,7 +93,8 @@ export function createFakeAutomation() {
   function read(path: string): Answer | null {
     if (path === '/api/ops/service') return ok(service());
     if (path === '/api/ops/activity') return ok(events);
-    if (path === '/api/approvals') return ok({ approvals: [approval], canDecide: true });
+    if (path === '/api/approvals')
+      return ok({ approvals: [approval], canDecide: role !== 'manager' });
     if (path === '/api/postex/addresses')
       return ok([{ code: '001', type: 'Default Address', city: 'Lahore', address: '1 Mall Road' }]);
     return null;
@@ -89,17 +106,30 @@ export function createFakeAutomation() {
     approval.status = isApproved ? 'approved' : 'rejected';
     approval.decidedAt = minutesFromNow(0);
     approval.decidedBy = 'Sana Malik';
-    if (isApproved) settings = { ...settings, postexEmail: 'help@postex.pk' };
+    if (isApproved) {
+      const asked = Object.fromEntries(approval.changes.map(({ key, to }) => [key, to]));
+      settings = { ...settings, ...asked } as Settings;
+    }
     return ok(approval);
+  }
+
+  /** A manager's change waits, in the place of an older request that shares a setting with it. */
+  function save(body: Record<string, unknown>): Answer {
+    const waits = (key: string) => role === 'manager' && needsApproval.includes(key);
+    const entries = Object.entries(body);
+    settings = { ...settings, ...Object.fromEntries(entries.filter(([key]) => !waits(key))) };
+    const changes = entries
+      .filter(([key]) => waits(key))
+      .map(([key, to]) => ({ key, label: key, from: settings[key as keyof Settings], to }));
+    if (!changes.length) return ok(settings);
+    approval = { ...freshApproval(), changes };
+    return ok({ ...settings, pendingApproval: approval });
   }
 
   /** Null when the request is about something else. */
   return function answer(method: string, path: string, body: Record<string, unknown>) {
     if (method === 'GET') return read(path);
-    if (method === 'PUT' && path === '/api/settings') {
-      settings = { ...settings, ...body } as Settings;
-      return ok(settings);
-    }
+    if (method === 'PUT' && path === '/api/settings') return save(body);
     if (method === 'POST' && path === '/api/ops/service/run') {
       lastRun = minutesFromNow(0);
       return ok({ at: lastRun, trigger: 'manual', ...checked });

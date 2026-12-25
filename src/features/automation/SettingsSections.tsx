@@ -15,7 +15,7 @@ export const BookingSection = ({ form }: SectionProps) => (
         form={form}
         name="autoBook"
         label="Book confirmed orders"
-        details="Looks every few minutes for orders with the tag below, or with any tag that says confirmed. Tags such as unconfirmed are left alone."
+        details="Books orders with the tag below, or with any other tag that says confirmed. Tags such as unconfirmed are left alone."
       />
       <Toggle
         form={form}

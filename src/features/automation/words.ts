@@ -1,23 +1,33 @@
-import type { Approval, ChangedValue, Outcome, Settings } from './api';
+import { momentIn } from '@/shared/format';
+
+import type { Approval, Automation, ChangedValue, Outcome, Settings } from './api';
 
 const MINUTE = 60_000;
 
 /** What a check did, or that there was nothing to do. */
-export function outcomeText({ booked, fulfilled, review, held = 0, failed }: Outcome): string {
+export function outcomeText(outcome: Outcome): string {
+  const { booked, fulfilled, review, held = 0, failed, error, skipped } = outcome;
   const parts = [
     [booked, 'booked'],
     [fulfilled, 'fulfilled'],
     [review, 'to look at'],
-    [held, 'held for a call'],
+    [held, 'held for you'],
     [failed, 'failed'],
   ] as const;
   const done = parts.filter(([count]) => count > 0).map(([count, what]) => `${count} ${what}`);
+  if (error) return [...done, 'then it stopped'].join(', ').replace(/^then it/, 'It');
+  if (skipped) return 'Skipped, another check was going on';
   return done.join(', ') || 'Nothing to do';
 }
 
-export function untilText(nextRun: string, now: number): string {
-  const minutes = Math.round((Date.parse(nextRun) - now) / MINUTE);
-  return minutes < 1 ? 'Any moment' : `In ${minutes} min`;
+type Next = Pick<Automation, 'running' | 'nextRun' | 'settings'>;
+
+/** When the next check is. The server names no time yet just after it was switched on. */
+export function nextCheckText({ running, nextRun, settings }: Next, timezone: string, now: Date) {
+  if (running) return 'Running now';
+  if (!nextRun) return `In about ${settings.autoIntervalMinutes} min`;
+  const next = new Date(nextRun);
+  return next <= now ? 'Any moment' : momentIn(timezone, next, now);
 }
 
 export const isOn = ({ autoBook, autoFulfillExternal }: Settings) =>

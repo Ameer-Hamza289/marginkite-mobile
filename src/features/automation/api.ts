@@ -41,11 +41,18 @@ const settings = z.object({
 
 /** What one check of the orders did. */
 const outcome = z.object({
+  /** Tells one check from another. */
+  at: z.string(),
+  trigger: z.string(),
   booked: z.number(),
   fulfilled: z.number(),
   review: z.number(),
   failed: z.number(),
   held: z.number().optional(),
+  /** Why it broke off. */
+  error: z.string().optional(),
+  /** Set when another check was going on, so that this one did nothing. */
+  skipped: z.string().optional(),
 });
 
 const text = z.string().nullish();
@@ -75,7 +82,10 @@ const approval = z.object({
 });
 
 export const approvalsReply = z.object({ approvals: z.array(approval), canDecide: z.boolean() });
-/** Null when Shopify or a courier is not connected, so nothing could be checked. */
+/**
+ * The check that was asked for, or the one before it when another is going on. Null when there was none
+ * before, or when no courier is connected.
+ */
 export const checkReply = outcome.nullable();
 export const addressesReply = z.array(
   z.object({ code: z.string(), type: z.string().nullish(), city: z.string().nullish() }),

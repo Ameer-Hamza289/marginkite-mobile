@@ -14,7 +14,9 @@ import {
   ParcelSection,
   type SectionProps,
 } from './SettingsSections';
+import { waitingChanges } from './requests';
 import { useSettingsForm } from './useSettingsForm';
+import { changeText } from './words';
 
 const contents: Record<SectionId, ComponentType<SectionProps>> = {
   booking: BookingSection,
@@ -33,10 +35,15 @@ function SettingsForm({ page, id }: { page: Page<Automation>; id: SectionId }) {
   const { form, save, isFilledIn, isPending, message } = useSettingsForm(page);
   const Content = contents[id];
   const approval = page.store.role === 'manager' ? NEEDS_APPROVAL[id] : undefined;
+  const { settings, approvals } = page.data;
+  const waiting = approval ? waitingChanges(settings, approvals).map(changeText) : [];
   return (
     <>
       <Content form={form} data={page.data} storeId={page.store.id} />
       {approval ? <Text color="textMuted">{approval}</Text> : null}
+      {waiting.length ? (
+        <Text color="textMuted">{`Already waiting for approval:\n${waiting.join('\n')}`}</Text>
+      ) : null}
       <ErrorText message={message} />
       <Button
         label="Save"

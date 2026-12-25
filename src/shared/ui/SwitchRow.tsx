@@ -25,13 +25,14 @@ export function SwitchRow({ label, details, value, onChange }: Props) {
           {label}
         </Text>
         {details ? (
-          <Text size="label" color="textMuted">
+          <Text size="label" color="textMuted" accessible={false} importantForAccessibility="no">
             {details}
           </Text>
         ) : null}
       </View>
       <Switch
         accessibilityLabel={label}
+        accessibilityHint={details}
         value={value}
         onValueChange={onChange}
         trackColor={{ true: colors.brand }}

@@ -5,7 +5,7 @@ import { Button, Card, Chip, ChoiceList, Text, TextField } from '@/shared/ui';
 
 import type { CourierRule } from './api';
 import type { RuleFields } from './fields';
-import { useCouriers } from './useCouriers';
+import { useCourierName, useCouriers } from './useCouriers';
 import type { Form } from './useSettingsForm';
 
 const ways = [
@@ -31,6 +31,7 @@ type RuleProps = {
 function Rule({ rule, index, problem, onChange, onRemove }: RuleProps) {
   const kind = kinds.find(({ id }) => id === rule.when)!;
   const couriers = useCouriers();
+  const name = useCourierName(rule.courier);
   // The rule stays, and says so, when its courier is no longer connected.
   const isMissing = !couriers.some(({ id }) => id === rule.courier);
   return (
@@ -47,6 +48,7 @@ function Rule({ rule, index, problem, onChange, onRemove }: RuleProps) {
       </View>
       <TextField
         label={kind.asks}
+        spokenLabel={`${kind.asks}, rule ${index + 1}`}
         testID={`rule-${index}`}
         placeholder={kind.example}
         value={rule.value}
@@ -63,7 +65,7 @@ function Rule({ rule, index, problem, onChange, onRemove }: RuleProps) {
       />
       {isMissing ? (
         <Text size="label" color="danger">
-          {`${rule.courier} is not connected, so this rule does nothing.`}
+          {`${name} is not connected, so this rule does nothing.`}
         </Text>
       ) : null}
       <Button label={`Remove rule ${index + 1}`} variant="quiet" onPress={onRemove} />

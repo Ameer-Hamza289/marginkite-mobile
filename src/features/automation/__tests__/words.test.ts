@@ -1,7 +1,14 @@
-import type { Approval } from '../api';
-import { changeText, outcomeText, recentApprovals, statusText, untilText } from '../words';
+import type { Approval, Settings } from '../api';
+import { changeText, outcomeText, recentApprovals, statusText, nextCheckText } from '../words';
 
-const nothing = { booked: 0, fulfilled: 0, review: 0, failed: 0 };
+const nothing = {
+  at: '2026-01-15T08:59:00Z',
+  trigger: 'timer',
+  booked: 0,
+  fulfilled: 0,
+  review: 0,
+  failed: 0,
+};
 const now = Date.parse('2026-01-15T09:00:00Z');
 const approval = (part: Partial<Approval>): Approval => ({
   id: 'a1',
@@ -16,14 +23,25 @@ const approval = (part: Partial<Approval>): Approval => ({
 
 it('says what a check did', () => {
   expect(outcomeText(nothing)).toBe('Nothing to do');
-  expect(outcomeText({ booked: 2, fulfilled: 1, review: 3, held: 4, failed: 5 })).toBe(
-    '2 booked, 1 fulfilled, 3 to look at, 4 held for a call, 5 failed',
+  expect(outcomeText({ ...nothing, booked: 2, fulfilled: 1, review: 3, held: 4, failed: 5 })).toBe(
+    '2 booked, 1 fulfilled, 3 to look at, 4 held for you, 5 failed',
   );
 });
 
+it('says that a check broke off or was skipped', () => {
+  expect(outcomeText({ ...nothing, error: 'down' })).toBe('It stopped');
+  expect(outcomeText({ ...nothing, booked: 3, error: 'down' })).toBe('3 booked, then it stopped');
+  expect(outcomeText({ ...nothing, skipped: 'x' })).toMatch(/^Skipped/);
+});
+
 it('says when the next check is', () => {
-  expect(untilText('2026-01-15T09:04:00Z', now)).toBe('In 4 min');
-  expect(untilText('2026-01-15T08:59:00Z', now)).toBe('Any moment');
+  const settings = { autoIntervalMinutes: 5 } as Settings;
+  const next = (nextRun: string | null, running = false) =>
+    nextCheckText({ running, nextRun, settings }, 'Asia/Karachi', new Date(now));
+  expect(next('2026-01-15T09:04:00Z')).toBe('2:04 PM');
+  expect(next('2026-01-15T08:59:00Z')).toBe('Any moment');
+  expect(next(null)).toBe('In about 5 min');
+  expect(next(null, true)).toBe('Running now');
 });
 
 it.each([
