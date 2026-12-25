@@ -67,3 +67,23 @@ it('lets a read that someone waits on finish when reloaded', async () => {
   await waitFor(() => expect(result.current.data).toBe('new'));
   client.clear();
 });
+
+it('keeps the failure of the fresh read on the query, and ends the reload', async () => {
+  const { answers, read } = readsByHand();
+  const { client, result } = await mount(read);
+  await waitFor(() => expect(answers.has(false)).toBe(true));
+
+  let reloaded = false;
+  await act(async () => {
+    void result.current.reload().then(() => (reloaded = true));
+  });
+  await act(async () => answers.get(false)!.resolve('from the cache'));
+  await waitFor(() => expect(answers.has(true)).toBe(true));
+  await act(async () => answers.get(true)!.reject(new Error('No reply')));
+
+  await waitFor(() => expect(reloaded).toBe(true));
+  await waitFor(() => expect(result.current.error?.message).toBe('No reply'));
+  expect(result.current.data).toBe('from the cache');
+  expect(result.current.isFetching).toBe(false);
+  client.clear();
+});
