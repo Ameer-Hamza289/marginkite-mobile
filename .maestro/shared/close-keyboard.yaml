@@ -1,0 +1,14 @@
+# An iPhone's keyboard covers the button at the bottom of a page. Dragging the page closes it, as a person
+# would. Along the margin, as dragging inside a field moves its cursor instead.
+appId: com.marginkite.app
+---
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - swipe:
+          start: 97%, 45%
+          end: 97%, 30%
+          duration: 500
+      - waitForAnimationToEnd:
+          timeout: 5000

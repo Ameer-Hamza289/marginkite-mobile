@@ -161,6 +161,8 @@ export function StoreScroll({ page, above, bar, children }: ScrollProps) {
       <ScrollView
         contentContainerStyle={[styles.content, { paddingBottom: end }]}
         keyboardShouldPersistTaps="handled"
+        // An iPhone's number keyboard has no key that closes it, and covers the bar.
+        keyboardDismissMode="on-drag"
         automaticallyAdjustKeyboardInsets
         refreshControl={page.refreshControl}
       >
