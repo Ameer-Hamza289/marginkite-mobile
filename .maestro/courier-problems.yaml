@@ -3,10 +3,10 @@ appId: com.marginkite.app
 ---
 - runFlow: shared/log-in.yaml
 - scrollUntilVisible:
-    element: 'Ready to book: 1'
+    element: 'Ready to book: 2'
     centerElement: true
     timeout: 180000
-- tapOn: 'Ready to book: 1'
+- tapOn: 'Ready to book: 2'
 - extendedWaitUntil:
     visible: '.*#1041.*'
     timeout: 180000

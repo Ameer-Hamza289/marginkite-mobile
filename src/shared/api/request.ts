@@ -9,6 +9,8 @@ type Options<T> = {
   schema: z.ZodType<T>;
   /** Given a body, the request is a change (POST); without one it is a read (GET). */
   body?: unknown;
+  /** For a change that is not a POST. The server only takes one with a body. */
+  method?: 'PUT' | 'PATCH' | 'DELETE';
   token?: string;
   headers?: Record<string, string>;
   timeoutMs?: number;
@@ -49,7 +51,7 @@ async function exchange<Body>(
   });
   const answer = async (): Promise<Reply<Body>> => {
     const response = await fetch(`${config.apiUrl}${path}`, {
-      method: options.body === undefined ? 'GET' : 'POST',
+      method: options.body === undefined ? 'GET' : (options.method ?? 'POST'),
       headers: headersFor(options),
       body: options.body === undefined ? undefined : JSON.stringify(options.body),
       // The token is the only credential: no cookie may be stored or sent.

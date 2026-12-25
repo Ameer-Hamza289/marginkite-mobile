@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { AppState } from 'react-native';
 
-import { dayIn } from '@/shared/format';
+import { dayIn } from './date';
 
 /** The store's calendar day, moving on at its midnight even while the screen stays open. */
 export function useStoreDay(timezone: string): string {

@@ -3,7 +3,9 @@ import { StyleSheet, View } from 'react-native';
 import { ApiError } from '@/shared/api';
 import { momentIn } from '@/shared/format';
 import { spacing } from '@/shared/theme';
-import { ErrorText, OfflineBanner, Text } from '@/shared/ui';
+import { ErrorText } from './ErrorText';
+import { OfflineBanner } from './OfflineBanner';
+import { Text } from './Text';
 
 type Props = { error: Error | null; generatedAt?: string; timezone: string };
 

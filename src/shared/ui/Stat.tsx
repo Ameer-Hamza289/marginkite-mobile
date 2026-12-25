@@ -29,8 +29,8 @@ export function Stat({ label, value, large }: Props) {
     <View
       accessible
       accessibilityLabel={`${label}: ${value}`}
-      // Side by side, or below each other when the figures need the width.
-      style={[styles.stat, { flexBasis: width }]}
+      // Side by side, or below each other when the figures need the width. A large one stands alone.
+      style={[styles.stat, large ? null : { flexBasis: width }]}
     >
       <Text size="label" color="textMuted">
         {label}

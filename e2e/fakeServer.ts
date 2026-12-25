@@ -1,3 +1,6 @@
+import { createFakeBusiness } from './business.ts';
+import { fakeTracking, marketingReport, shippingReport } from './reports.ts';
+import { fakeStats } from './stats.ts';
 import { printedPage } from './printedPage.ts';
 import {
   booked,
@@ -65,7 +68,8 @@ const me = {
   couriers: [{ id: 'postex', name: 'PostEx', connected: true, caps: { loadSheet: true } }],
 };
 
-function rowOf({ id, order, stage, flags, tracking, followup, px }: FakeOrder) {
+function rowOf(fake: FakeOrder) {
+  const { id, order, stage, flags, tracking, courier, courierName, followup, px } = fake;
   return {
     gid: `gid://shopify/Order/${id}`,
     name: order.name,
@@ -80,6 +84,8 @@ function rowOf({ id, order, stage, flags, tracking, followup, px }: FakeOrder) {
     stage,
     flags,
     tracking,
+    courier,
+    courierName,
     followup,
     px,
   };
@@ -116,13 +122,18 @@ const dashboard = (query: URLSearchParams) => ({
   from: query.get('from'),
   to: query.get('to'),
   generatedAt: new Date().toISOString(),
-  connections: { shopify: live, meta: live, postex: live },
+  connections: { shopify: live, meta: live, postex: live, orders: live, adSpend: live },
   series: query.get('from') ? null : series(),
+  ...marketingReport,
+  scorecard: shippingReport.scorecard,
+  statuses: shippingReport.statuses,
   kpis: {
+    ...shippingReport.kpis,
+    ...marketingReport.kpis,
     orders: 12,
     revenue: query.get('from') ? 45600 : totalOf(series()),
-    spend: 3000,
-    returnRate: 0.125,
+    // The day's, or that of the campaigns together.
+    spend: query.get('from') === query.get('to') ? 3000 : 42_000,
   },
 });
 
@@ -144,6 +155,22 @@ const newOrderSetup = {
   couriers: [{ id: 'postex', name: 'PostEx' }],
 };
 
+const labelPrices = {
+  rates: [
+    {
+      key: 'USPS|Ground',
+      carrier: 'USPS',
+      service: 'Ground',
+      price: 7.42,
+      currency: 'USD',
+      days: 5,
+    },
+    { key: 'UPS|Express', carrier: 'UPS', service: 'Express', price: 31, currency: 'USD', days: 1 },
+  ],
+  pick: 'USPS|Ground',
+  rule: 'cheapest',
+};
+
 type OrderSent = {
   customer: { name: string; phone: string };
   address: { address1: string; city: string };
@@ -156,12 +183,32 @@ type OrderSent = {
 type Done = { answer: Answer; becomes?: FakeOrder };
 type Action = (order: FakeOrder, body: Record<string, unknown>) => Done;
 
+/** Sells only what the phone test picks, at the price it was shown. */
+const buyLabel: Action = (order, { rate, maxPrice, bookingWeight }) => {
+  if (rate !== 'UPS|Express' || maxPrice !== 31 || bookingWeight !== 2) {
+    return { answer: refused(400, 'The app bought the wrong label.') };
+  }
+  const tracking = `EP-${order.id}`;
+  const easypost = { courier: 'easypost', courierName: 'EasyPost' };
+  const service = 'UPS Express';
+  return {
+    answer: ok({ tracking, ...easypost, service, fulfilled: true, fulfillError: null }),
+    becomes: { ...booked(order, tracking), ...easypost },
+  };
+};
+
 const actions: Record<string, Action> = {
   confirm: (order, { on }) => ({
     answer: ok({ ok: true }),
     becomes: on ? confirmed(order) : { ...order, confirmed: false, stage: 'to_confirm' },
   }),
-  book: (order, { courier, cityName, invoicePayment, afterUnclear }) => {
+  rates: (order, { courier, bookingWeight }) =>
+    courier === 'easypost' && bookingWeight === 2
+      ? { answer: ok(labelPrices) }
+      : { answer: refused(400, 'The app asked for the wrong prices.') },
+  book: (order, body) => {
+    if (body.courier === 'easypost') return buyLabel(order, body);
+    const { courier, cityName, invoicePayment, afterUnclear } = body;
     // Several orders at once are booked as they are saved.
     const isAsSaved = courier === undefined && !order.unclearBooking;
     const isRight =
@@ -234,10 +281,12 @@ const actions: Record<string, Action> = {
  */
 export function createFakeServer() {
   let orders = freshOrders();
+  let business = createFakeBusiness();
 
   function logIn(body: Call['body']): Answer {
     if (body?.password !== 'right-password') return refused(401, 'Wrong email or password.');
     orders = freshOrders();
+    business = createFakeBusiness();
     return ok({ token: TOKEN });
   }
 
@@ -306,7 +355,7 @@ export function createFakeServer() {
   }
 
   return function answer({ method, path, query, token, marked, body }: Call): Answer {
-    if (method === 'POST' && !marked)
+    if (method !== 'GET' && !marked)
       return refused(403, 'The call does not say it is from the app.');
     if (path === '/auth/login') return logIn(body);
     if (token !== TOKEN) return refused(401, 'Please log in.');
@@ -319,6 +368,10 @@ export function createFakeServer() {
       return Array.isArray(body?.tracking) && body.tracking.length
         ? ok(printedPage('Load sheet'))
         : refused(400, 'The app named no parcels.');
+    const aboutBusiness = business(method, path, body ?? {});
+    if (aboutBusiness) return aboutBusiness;
+    const other = fakeStats(method, path, query) ?? fakeTracking(method, path);
+    if (other) return other;
     return method === 'GET' ? read(path, query) : refused(404, `The fake server has no ${path}.`);
   };
 }

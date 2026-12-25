@@ -1,11 +1,18 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { type ReactNode, useCallback, useDeferredValue, useState } from 'react';
+import {
+  type ComponentProps,
+  type ReactNode,
+  useCallback,
+  useDeferredValue,
+  useState,
+} from 'react';
 import { FlatList, RefreshControl, StyleSheet, View } from 'react-native';
 
 import { spacing, useColors } from '@/shared/theme';
 import { TextField } from '@/shared/ui';
 
 import { ChooseSeveral } from './bulk/ChooseSeveral';
+import { FollowUpAll } from './followups/FollowUpAll';
 import { NoOrders } from './NoOrders';
 import { OrderCard } from './OrderCard';
 import { inStage, isStage, matches, type Stage } from './rules';
@@ -44,6 +51,21 @@ function useOrderRow(currency: string, timezone: string) {
       <OrderCard order={item} currency={currency} timezone={timezone} onOpen={open} />
     ),
     [currency, timezone, open],
+  );
+}
+
+type HeaderProps = Pick<Props, 'notices' | 'rows'> & ComponentProps<typeof ChooseSeveral>;
+
+/** What can be done to more than one of the orders below. */
+function Header({ notices, rows, ...several }: HeaderProps) {
+  // It is about all stuck parcels, so it is not offered beside only some of them.
+  const hasFollowUpAll = several.stage === 'followup' && !several.search.trim();
+  return (
+    <View style={styles.header}>
+      {notices}
+      {hasFollowUpAll ? <FollowUpAll rows={rows} /> : null}
+      <ChooseSeveral {...several} />
+    </View>
   );
 }
 
@@ -93,10 +115,14 @@ export function OrderList(props: Props) {
         contentContainerStyle={styles.list}
         keyboardShouldPersistTaps="handled"
         ListHeaderComponent={
-          <View style={styles.header}>
-            {notices}
-            <ChooseSeveral storeId={storeId} stage={stage} search={searched} count={shown.length} />
-          </View>
+          <Header
+            notices={notices}
+            rows={rows}
+            storeId={storeId}
+            stage={stage}
+            search={searched}
+            count={shown.length}
+          />
         }
         ListEmptyComponent={
           <NoOrders term={term} onSearchAll={stage === 'all' ? undefined : () => select('all')} />

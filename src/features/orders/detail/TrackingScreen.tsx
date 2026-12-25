@@ -1,7 +1,7 @@
 import { whenText } from '@/shared/format';
+import { openLink } from '@/shared/links';
 import { Button, ErrorText, Timeline } from '@/shared/ui';
 
-import { openLink } from './contact';
 import { OrderScroll } from './OrderScroll';
 import { type OrderContext, OrderView } from './OrderView';
 import type { OrderDetail } from './schemas';

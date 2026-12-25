@@ -1,11 +1,9 @@
 import { useNavigation, useRouter } from 'expo-router';
 import { useMemo, useState } from 'react';
-import { Keyboard } from 'react-native';
 
-import { money } from '@/shared/format';
-import { Button, ErrorText } from '@/shared/ui';
+import { amountIn, money } from '@/shared/format';
+import { Button, ErrorText, useLeaveGuard } from '@/shared/ui';
 
-import { amountIn } from '../detail/actions/amount';
 import { sellsLabels } from '../detail/booking/couriers';
 import { CustomerCard } from './CustomerCard';
 import { emptyFields, type Fields, isFilledIn } from './fields';
@@ -21,7 +19,7 @@ import { TotalCard } from './TotalCard';
 import { totalsOf } from './totals';
 import { useCourierCity } from './useCourierCity';
 import { useCreateOrder } from './useCreateOrder';
-import { useLeaveGuard } from './useLeaveGuard';
+import { leaving } from './leaving';
 import { linesNow } from './whatMoved';
 
 type Props = { store: Store; setup: Setup };
@@ -55,7 +53,7 @@ function useSubmit({ store, setup }: Props, filledIn: boolean) {
   const navigation = useNavigation();
   const inWords = (amount: number) => money(amount, store.currency);
   const { create, isBusy, busy } = useCreateOrder(store, inWords);
-  const leave = useLeaveGuard({ filledIn, busy, isBusy });
+  const leave = useLeaveGuard({ filledIn, busy, isBusy }, leaving);
 
   const submit = async (ready: Parameters<typeof create>[0]['ready']) => {
     const id = await create({ ready, setup });
@@ -87,8 +85,6 @@ export function CreateForm(props: Props) {
   const { read, problems, attempts, attempt } = useReading(readNewOrder(fields, known));
 
   const create = () => {
-    // Android scrolls back to the field being typed in, away from what is said at the button.
-    Keyboard.dismiss();
     attempt();
     if (!('order' in read)) return;
     const { order, totals, collects } = read;

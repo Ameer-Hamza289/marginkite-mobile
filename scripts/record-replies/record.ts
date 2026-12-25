@@ -83,9 +83,10 @@ async function readSampleStore() {
 
 const orderPath = (gid: string) => `/api/ops/orders/${gid.split('/').at(-1)}`;
 
+const connect = async (name: string, values: object) =>
+  expectStatus(name, await ask(`/api/connections/${name}`, { values }, { method: 'PUT' }), [200]);
+
 async function connectStore() {
-  const connect = async (name: string, values: object) =>
-    expectStatus(name, await ask(`/api/connections/${name}`, { values }, { method: 'PUT' }), [200]);
   await connect('shopify', {
     SHOPIFY_STORE: 'phone-shop.myshopify.com',
     SHOPIFY_ADMIN_TOKEN: 'shpat_invented',
@@ -171,6 +172,8 @@ async function finishOrder(order: string, tell: (event: Event) => Promise<void>)
   await record('orders with a failed delivery', '/api/ops/orders?refresh=1');
   await recordOnce('reattempt', `${order}/reattempt`, { remarks: 'Call first' });
   const { tracking } = await record('order to deliver again', order);
+  await record('tracked parcel', `/api/couriers/track/${tracking}`);
+  await readReports();
   await tell('forgetParcel');
   const { followup } = await record('order to follow up', order);
   await recordOnce('follow up', '/api/ops/followups', {
@@ -178,6 +181,7 @@ async function finishOrder(order: string, tell: (event: Event) => Promise<void>)
     items: [{ tracking, kind: followup.kind, title: followup.title, order: '#1042' }],
   });
   await record('order that was followed up', order);
+  await record('orders with one followed up', '/api/ops/orders?refresh=1');
   await record('cancel parcel', `${order}/cancel-shipment`, { tracking });
   const { toCancel } = await record('order whose parcel was cancelled', order);
   await recordOnce('cancel', `${order}/cancel`, {
@@ -211,6 +215,106 @@ async function takeOrders(tell: (event: Event) => Promise<void>) {
   await tell('postexDown');
   await recordOnce('created without a parcel', '/api/ops/new-order', order);
   await tell('postexUp');
+  return `/api/ops/orders/${replies['created without a parcel']?.body.order.numericId}`;
+}
+
+async function checkMoney(tell: (event: Event) => Promise<void>) {
+  await tell('payInPart');
+  // Reading the orders again has the server ask PostEx again.
+  expectStatus('orders again', await ask('/api/ops/orders?refresh=1'), [200]);
+  const { payouts } = await record('courier money', '/api/cod');
+  const received = { courier: 'postex', date: payouts[0].date, amount: 500 };
+  await record('payout received', '/api/cod/payouts', received, { method: 'PUT' });
+  await record('courier money with a payout checked', '/api/cod');
+}
+
+async function changeProduct() {
+  const [{ numericId }] = await record('products', '/api/products');
+  const path = `/api/products/${numericId}`;
+  const { variants } = await record('product', path);
+  const { id: variantId, inventoryItemId } = variants[0];
+  const edit = { variantId, price: 2400, compareAtPrice: 2800, inventoryItemId, stock: 25 };
+  await record('product changed', path, edit, { method: 'PATCH' });
+  await record('product hidden', path, { status: 'DRAFT' }, { method: 'PATCH' });
+  const { status, variants: after } = await record('product after its changes', path);
+  if (status !== 'DRAFT' || after[0].stock !== 25) throw new Error('The product did not change');
+}
+
+/** While a parcel is on its way: without one the report on shipping is empty. */
+async function readReports() {
+  const { body } = await ask('/api/dashboard?refresh=1');
+  const { storeId, connections, kpis } = body;
+  const { scorecard, statuses, campaigns, funnel, sources, links, metaAccount } = body;
+  const shared = { storeId, connections, kpis };
+  replies.shipping = { status: 200, body: { ...shared, scorecard, statuses } };
+  replies.marketing = {
+    status: 200,
+    body: { ...shared, campaigns: campaigns.slice(0, 2), funnel, sources, links, metaAccount },
+  };
+}
+
+async function readStats() {
+  await record('months', '/api/monthly?months=3');
+  const day = new Date().toISOString().slice(0, 10);
+  const from = new Date(Date.now() - 6 * 86_400_000).toISOString().slice(0, 10);
+  await record('period', `/api/stats/period?from=${from}&to=${day}`);
+}
+
+async function noteExpenses() {
+  const today = new Date();
+  // Far enough back for the change to leave earlier months as they were.
+  const start = new Date(Date.UTC(today.getUTCFullYear(), today.getUTCMonth() - 2, 1));
+  const date = start.toISOString().slice(0, 10);
+  const once = { date, item: 'Tape', category: 'Packaging', amount: 1500, note: '', repeat: null };
+  const rent = {
+    ...once,
+    item: 'Rent',
+    category: 'Other',
+    repeat: { every: 'month', until: null },
+  };
+  const added = await recordOnce('expense added', '/api/expenses', once);
+  const repeating = await recordOnce('repeating expense added', '/api/expenses', rent);
+  const change = { ...rent, amount: 1800, scope: 'future' };
+  await record('expense saved', `/api/expenses/${repeating.id}`, change, { method: 'PUT' });
+  await record('expense stopped', `/api/expenses/${repeating.id}/stop`, {});
+  await record('expenses', '/api/expenses?refresh=1');
+  await record('expense deleted', `/api/expenses/${added.id}`, {}, { method: 'DELETE' });
+}
+
+async function countSupplies() {
+  const details = { name: 'Mailer bag', usePer: 'parcel', qtyPer: 1, unitCost: 3.5, lowAt: 50 };
+  const added = await recordOnce('supply added', '/api/supplies', { ...details, onHand: 100 });
+  const path = `/api/supplies/${added.id}`;
+  await recordOnce('supply restocked', `${path}/restock`, { qty: 50, unitCost: 4, note: 'Market' });
+  await record('supply counted', `${path}/count`, { count: 120.5, note: '' });
+  await record('supply edited', path, { ...details, lowAt: 200 }, { method: 'PUT' });
+  await record('supplies', '/api/supplies');
+  await record('supply history', `${path}/history`);
+  await record('supply removed', path, {}, { method: 'DELETE' });
+}
+
+/** Buys a label for the order PostEx did not answer about. */
+async function buyLabel(order: string) {
+  await connect('easypost', {
+    EASYPOST_API_KEY: 'EZTKinvented',
+    EASYPOST_FROM_STREET: '1 Main Street',
+    EASYPOST_FROM_CITY: 'Karachi',
+    EASYPOST_FROM_COUNTRY: 'PK',
+  });
+  const { draft, unclearBooking } = await record(
+    'order to buy a label for',
+    `${order}?courier=easypost`,
+  );
+  const { customerName, customerPhone, street1, cityName, bookingWeight, items } = draft.payload;
+  const parcel = { customerName, customerPhone, street1, cityName, bookingWeight, items };
+  const request = { ...parcel, country: 'US', zip: '78701', courier: 'easypost' };
+  const { rates } = await record('prices', `${order}/rates`, request);
+  await recordOnce('book with a label', `${order}/book`, {
+    ...request,
+    rate: rates[0].key,
+    maxPrice: rates[0].price,
+    afterUnclear: unclearBooking.at,
+  });
 }
 
 const { stop, tell } = await startServer(resolve(process.argv[2] ?? ''));
@@ -223,7 +327,13 @@ try {
   await prepareOrder(order, tell);
   await bookOrder(order, tell);
   await finishOrder(order, tell);
-  await takeOrders(tell);
+  const unclear = await takeOrders(tell);
+  await checkMoney(tell);
+  await buyLabel(unclear);
+  await changeProduct();
+  await countSupplies();
+  await noteExpenses();
+  await readStats();
   const today = new Date().toISOString().slice(0, 10);
   await recordDashboard('dashboard', `?from=${today}&to=${today}&refresh=1`);
   await record('log out', '/auth/logout', {});

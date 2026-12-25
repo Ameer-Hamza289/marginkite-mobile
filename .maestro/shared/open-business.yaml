@@ -1,0 +1,12 @@
+# Opens a page of the business tab by its name, `PAGE`. With a large font the later ones start below the screen.
+appId: com.marginkite.app
+---
+- runFlow:
+    file: open-tab.yaml
+    env:
+      TAB: business
+- scrollUntilVisible:
+    element: ${PAGE}
+    centerElement: true
+    timeout: 180000
+- tapOn: ${PAGE}

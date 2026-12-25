@@ -1,10 +1,11 @@
 // Loaded into the real MarginKite server before it starts. All of the server's own code runs; only what it
-// asks Shopify and PostEx is answered here. A call to anywhere else fails, so nothing leaves this computer.
+// asks Shopify, PostEx and EasyPost is answered here. A call to anywhere else fails, so nothing leaves this computer.
 const https = require('node:https');
 const path = require('node:path');
 
 const shopify = require('./fakeShopify.cjs');
 const postex = require('./fakePostex.cjs');
+const easypost = require('./fakeEasypost.cjs');
 
 let postexIsDown = false;
 
@@ -15,6 +16,7 @@ globalThis.fetch = async (url, { body } = {}) => {
   if (hostname === 'api.postex.pk' && !postexIsDown) {
     return Response.json(postex.answer(pathname, asked));
   }
+  if (hostname === 'api.easypost.com') return Response.json(easypost.answer(pathname, asked));
   throw new Error(`${hostname} did not answer`);
 };
 https.request = () => {
@@ -33,6 +35,7 @@ tcs.fetchOrders = async () => [];
 const events = {
   failDelivery: postex.failDelivery,
   forgetParcel: postex.forgetParcel,
+  payInPart: postex.payInPart,
   failToFulfill: shopify.failToFulfill,
   postexDown() {
     postexIsDown = true;

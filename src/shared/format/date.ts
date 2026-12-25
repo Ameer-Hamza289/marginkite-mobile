@@ -25,6 +25,27 @@ export function shortDay(day: string): string {
   return formatter({ timeZone: 'UTC', month: 'short', day: 'numeric' }).format(new Date(day));
 }
 
+/** A calendar day (YYYY-MM-DD) with its year. */
+export function fullDay(day: string): string {
+  return formatter({ timeZone: 'UTC', month: 'short', day: 'numeric', year: 'numeric' }).format(
+    new Date(day),
+  );
+}
+
+/** The calendar day (YYYY-MM-DD) that many days later, or earlier when negative. */
+export function addDays(day: string, days: number): string {
+  const later = new Date(`${day}T00:00:00Z`);
+  later.setUTCDate(later.getUTCDate() + days);
+  return later.toISOString().slice(0, 10);
+}
+
+/** A month (YYYY-MM) in words. */
+export function monthName(month: string): string {
+  return formatter({ timeZone: 'UTC', month: 'long', year: 'numeric' }).format(
+    new Date(`${month}-01`),
+  );
+}
+
 /** The day it is in the store's time zone, in full words, such as "Thursday, December 24". */
 export function fullDayIn(timezone: string, instant: Date): string {
   return formatter({ timeZone: timezone, weekday: 'long', month: 'long', day: 'numeric' }).format(
@@ -39,6 +60,18 @@ export function timeIn(timezone: string, instant: Date): string {
     hour: 'numeric',
     minute: '2-digit',
   }).format(instant);
+}
+
+/** How far into its day the store is, in minutes. */
+export function minutesIntoDay(timezone: string, instant: Date): number {
+  const parts = formatter({
+    timeZone: timezone,
+    hour: '2-digit',
+    minute: '2-digit',
+    hourCycle: 'h23',
+  }).formatToParts(instant);
+  const part = (type: string) => Number(parts.find((found) => found.type === type)?.value);
+  return part('hour') * 60 + part('minute');
 }
 
 /** The date and the time of day in the store's time zone. */

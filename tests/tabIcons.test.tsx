@@ -11,7 +11,7 @@ describe('tab icons', () => {
 
     await openApp('/');
 
-    for (const name of ['home', 'receipt-outline', 'person-circle-outline']) {
+    for (const name of ['home', 'receipt-outline', 'briefcase-outline', 'person-circle-outline']) {
       expect(await screen.findByTestId(`tab-icon-${name}`, hidden)).toBeOnTheScreen();
     }
   });

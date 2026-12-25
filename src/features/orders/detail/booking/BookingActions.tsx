@@ -4,7 +4,6 @@ import { Button } from '@/shared/ui';
 
 import type { OrderContext } from '../OrderView';
 import { Line } from '../Section';
-import { bookableCouriers } from './couriers';
 
 /** Opens the booking of an order that waits for a parcel. */
 export function BookButton({ context }: { context: OrderContext }) {
@@ -14,9 +13,6 @@ export function BookButton({ context }: { context: OrderContext }) {
 
   if (!order.couriers?.length) {
     return <Line tone="muted">Connect a courier on the web dashboard to book parcels.</Line>;
-  }
-  if (!bookableCouriers(order).length) {
-    return <Line tone="muted">Book this order on the web dashboard, where labels are bought.</Line>;
   }
   return (
     <Button

@@ -1,9 +1,22 @@
 import { z } from 'zod';
 
 import { loginReply, meReply, okReply } from '@/features/auth/schemas';
+import { moneyReply, savedReply } from '@/features/courier-money/api';
+import { changedReply, productReply, productsReply } from '@/features/products/api';
+import { doneReply, expenseSavedReply, expensesReply } from '@/features/expenses/api';
+import { marketingReport } from '@/features/marketing/api';
+import { shippingReport, trackReply } from '@/features/shipping/api';
+import { monthsReply, periodReply } from '@/features/stats/api';
+import {
+  movesReply,
+  suppliesReply,
+  supplyChangedReply,
+  supplyRemovedReply,
+} from '@/features/supplies/api';
 import { dashboardReply, taskCountsReply } from '@/features/home/schemas';
 import { createdReply, setupReply } from '@/features/orders/create/schemas';
 import * as actions from '@/features/orders/detail/actions/api';
+import { pricesReply } from '@/features/orders/detail/booking/label/api';
 import { citiesReply } from '@/features/orders/detail/booking/schemas';
 import { followUpReply } from '@/features/orders/detail/followup/useMarkFollowedUp';
 import { contactsReply } from '@/features/orders/detail/followup/contacts';
@@ -41,7 +54,28 @@ const readers: Record<string, Reader> = {
   },
   address: { reads: /^address$/, schema: actions.addressReply },
   amounts: { reads: /^(advance|remove coupon|put coupon back)/, schema: actions.amountsReply },
-  book: { reads: /^book$/, schema: actions.bookReply },
+  marketing: { reads: /^marketing$/, schema: marketingReport },
+  shipping: { reads: /^shipping$/, schema: shippingReport },
+  tracked: { reads: /^tracked parcel$/, schema: trackReply },
+  months: { reads: /^months$/, schema: monthsReply },
+  period: { reads: /^period$/, schema: periodReply },
+  expenses: { reads: /^expenses$/, schema: expensesReply },
+  expenseSaved: { reads: /^(repeating )?expense (added|saved)$/, schema: expenseSavedReply },
+  expenseDone: { reads: /^expense (stopped|deleted)$/, schema: doneReply },
+  supplies: { reads: /^supplies$/, schema: suppliesReply },
+  supplyMoves: { reads: /^supply history$/, schema: movesReply },
+  supplyChange: {
+    reads: /^supply (added|restocked|counted|edited)$/,
+    schema: supplyChangedReply,
+  },
+  supplyRemoval: { reads: /^supply removed$/, schema: supplyRemovedReply },
+  products: { reads: /^products$/, schema: productsReply },
+  product: { reads: /^product( after its changes)?$/, schema: productReply },
+  productChange: { reads: /^product (changed|hidden)$/, schema: changedReply },
+  money: { reads: /^courier money/, schema: moneyReply },
+  received: { reads: /^payout received$/, schema: savedReply },
+  prices: { reads: /^prices$/, schema: pricesReply },
+  book: { reads: /^book/, schema: actions.bookReply },
   fulfill: { reads: /^fulfill$/, schema: actions.fulfillReply },
   rebook: { reads: /^rebook$/, schema: actions.rebookReply },
   reattempt: { reads: /^reattempt$/, schema: actions.reattemptReply },
@@ -51,6 +85,16 @@ const readers: Record<string, Reader> = {
 
 /** Fields that no recorded reply has yet, each with the reason. */
 const notRecorded = [
+  // Waits for aboubakarch/tehreer-dashboard#28.
+  'months: months[].couriersLive',
+  'months: months[].couriersSilent',
+  'period: couriersLive',
+  'period: couriersSilent',
+  // Only when Shopify does not share older orders.
+  'period: countedFrom',
+  // Only a store with Meta Ads gets these.
+  'expenses: items[].auto',
+  'expenses: items[].superseded',
   'order: storeId', // The server says it for lists, but not yet for a single order.
 ];
 
@@ -65,6 +109,13 @@ function missingFields(schema: z.ZodType, values: unknown[], path = ''): string[
   }
   if (schema instanceof z.ZodArray) {
     return missingFields(schema.element as z.ZodType, values.flat(), `${path}[]`);
+  }
+  if (schema instanceof z.ZodUnion) {
+    // Each reply is one of the options, and only that one says which fields it has.
+    return (schema.options as z.ZodType[]).flatMap((option) => {
+      const fitting = values.filter((value) => option.safeParse(value).success);
+      return fitting.length ? missingFields(option, fitting, path) : [];
+    });
   }
   if (!(schema instanceof z.ZodObject)) return [];
   const objects = values.filter((value) => value !== null && typeof value === 'object');

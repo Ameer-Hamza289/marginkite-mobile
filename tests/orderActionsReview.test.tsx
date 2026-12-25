@@ -183,12 +183,32 @@ describe('what the person is told before agreeing', () => {
     await waitFor(() => expect(asked[0]).toMatch(/only if.*did not pay Rs 1,000/));
   });
 
-  it('leaves rebooking to the web where it would buy a new label', async () => {
-    const codFix = { ...wrongCod.codFix, courier: 'easypost', courierName: 'EasyPost' };
-    await open('/order/1042', { ...wrongCod, codFix });
-
-    expect(await screen.findByText(/buys a new label.*web dashboard/)).toBeOnTheScreen();
+  it('cancels the parcel, instead of rebooking, where a new one means a new label', async () => {
+    const asked = answerQuestions(true);
+    const parcel = { tracking: 'PX-889', group: 'unbooked', courier: 'easypost' };
+    const order = {
+      ...wrongCod,
+      codFix: { ...paidAhead.codFix, courier: 'easypost', courierName: 'EasyPost' },
+      couriers: [{ id: 'easypost', name: 'EasyPost' }],
+      pxAll: [parcel],
+      toCancel: [parcel],
+    };
+    const cancel = action('cancel-shipment', { ok: true }, 200, { ...newOrder, stage: 'to_book' });
+    await open('/order/1042', order, cancel.handler);
+    expect(
+      await screen.findByText(/label costs money again.*cancel this parcel/),
+    ).toBeOnTheScreen();
     expect(screen.queryByRole('button', { name: /^Rebook/ })).not.toBeOnTheScreen();
+
+    await press('Cancel parcel PX-889');
+
+    expect(
+      await screen.findByText(/PX-889 is cancelled. EasyPost was asked to refund/),
+    ).toBeOnTheScreen();
+    expect(cancel.sent).toEqual([{ tracking: 'PX-889' }]);
+    expect(asked[0]).toMatch(/only if the customer did not pay Rs 1,000/);
+    expect(asked[0]).toMatch(/carrier can still refuse/);
+    expect(asked[0]).toMatch(/#1042 stays open, and you can book it again/);
   });
 });
 

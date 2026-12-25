@@ -1,0 +1,42 @@
+# Where the cash of delivered parcels is, and comparing a payout with what reached the bank.
+appId: com.marginkite.app
+---
+- runFlow: shared/log-in.yaml
+- runFlow:
+    file: shared/open-tab.yaml
+    env:
+      TAB: business
+- takeScreenshot: ${SCHEME}-business
+- runFlow:
+    file: shared/open-business.yaml
+    env:
+      PAGE: Courier money
+- extendedWaitUntil:
+    visible: Still with the couriers
+    timeout: 180000
+- takeScreenshot: ${SCHEME}-courier-money
+- scrollUntilVisible:
+    element: '.*Rs 46,200, Not checked'
+    centerElement: true
+    timeout: 180000
+- takeScreenshot: ${SCHEME}-courier-money-payouts
+- tapOn: '.*Rs 46,200, Not checked'
+- scrollUntilVisible:
+    element:
+      id: payout-received
+    centerElement: true
+    timeout: 180000
+- tapOn:
+    id: payout-received
+- inputText: '46000'
+- scrollUntilVisible:
+    element: Save
+    centerElement: true
+    timeout: 180000
+- takeScreenshot: ${SCHEME}-payout
+- tapOn: Save
+# The list is where it was left, at this payout.
+- extendedWaitUntil:
+    visible: '.*Rs 46,200, Rs 200 less'
+    timeout: 180000
+- takeScreenshot: ${SCHEME}-courier-money-checked

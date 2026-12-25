@@ -1,5 +1,3 @@
-import { Alert, Linking } from 'react-native';
-
 const digits = (phone: string) => phone.replace(/\D/g, '');
 
 export const callUrl = (phone: string) => `tel:${phone.replace(/[^\d+]/g, '')}`;
@@ -22,15 +20,4 @@ function internationalNumber(phone: string, country: string | null | undefined):
 export function whatsAppUrl(phone: string, country?: string | null): string | null {
   const number = internationalNumber(phone, country);
   return number && number.length >= 8 ? `https://wa.me/${number}` : null;
-}
-
-/** Hands a link to the phone, and says so if no app can take it. Resolves with whether one did. */
-export async function openLink(url: string): Promise<boolean> {
-  try {
-    await Linking.openURL(url);
-    return true;
-  } catch {
-    Alert.alert('Could not open', 'No app on this phone can open that.');
-    return false;
-  }
 }

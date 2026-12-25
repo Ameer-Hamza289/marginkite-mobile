@@ -47,6 +47,14 @@ export default function TabsLayout() {
         }}
       />
       <Tabs.Screen
+        name="business"
+        options={{
+          title: 'Business',
+          tabBarButtonTestID: 'tab-business',
+          tabBarIcon: icon('briefcase', 'briefcase-outline'),
+        }}
+      />
+      <Tabs.Screen
         name="account"
         options={{
           title: 'Account',

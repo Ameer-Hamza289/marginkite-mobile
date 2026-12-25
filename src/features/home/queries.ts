@@ -1,10 +1,9 @@
 import { useToken } from '@/features/auth';
 import { apiError, useReloadable, useStoreCheck } from '@/shared/api';
-import { dayIn } from '@/shared/format';
+import { dayIn, useStoreDay } from '@/shared/format';
 
 import { homeApi } from './api';
 import type { Dashboard } from './schemas';
-import { useStoreDay } from './useStoreDay';
 
 export type Store = { id: string; name: string; currency: string; timezone: string };
 

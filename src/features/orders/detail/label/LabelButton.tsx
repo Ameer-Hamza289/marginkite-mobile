@@ -1,7 +1,7 @@
 import { ApiError } from '@/shared/api';
 import { Button, ErrorText } from '@/shared/ui';
 
-import { openLink } from '../contact';
+import { openLink } from '@/shared/links';
 import type { OrderDetail } from '../schemas';
 import { labelOf } from './label';
 import { useFileLabel } from './useFileLabel';

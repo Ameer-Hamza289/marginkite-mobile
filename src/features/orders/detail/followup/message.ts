@@ -1,9 +1,17 @@
 import { money, whenText } from '@/shared/format';
 
-import type { OrderDetail } from '../schemas';
+import type { FollowUp } from '../../schemas';
 import type { Contacts } from './contacts';
 
-export type FollowUp = NonNullable<OrderDetail['followup']>;
+/** A parcel to ask the courier about. */
+export type StuckParcel = {
+  tracking: string;
+  /** The name of its order. */
+  order: string;
+  city?: string | null;
+  cod?: number | null;
+  followUp: FollowUp;
+};
 export type Message = { subject: string; body: string };
 
 export const idleText = (hours: number) =>
@@ -42,37 +50,77 @@ const lines = (...parts: (string | null)[]) => parts.filter((part) => part !== n
 
 type Locale = { currency: string; timezone: string };
 
-/** The message to the courier as the web dashboard writes it, for the person to change. */
-export function messageTo(
-  { order, px, tracking }: OrderDetail,
-  followUp: FollowUp,
-  contacts: Contacts,
-  { currency, timezone }: Locale,
-): Message {
-  const { kind, title, since: at, idleHours, latest, sent } = followUp;
-  const city = px?.city || order.address.city || '';
-  const since = whenText(timezone, at);
+/** What the courier is asked about one parcel. */
+function requestFor({ followUp, city }: StuckParcel, timezone: string) {
+  const { kind, since, idleHours } = followUp;
   const request = requests[kind] ?? noMovement;
+  return request({
+    since: whenText(timezone, since),
+    idle: idleText(idleHours),
+    city: city ?? '',
+  });
+}
 
+const askedBefore = ({ followUp }: StuckParcel) =>
+  followUp.sent.length ? 'We have asked about this parcel before.' : null;
+
+function aboutOne(parcel: StuckParcel, contacts: Contacts, locale: Locale): Message {
+  const { tracking, order, city, cod, followUp } = parcel;
+  const { currency, timezone } = locale;
+  const before = askedBefore(parcel);
   return {
-    subject: `Follow-up: ${title} - Tracking ${tracking} (Order ${order.name})`,
+    subject: `Follow-up: ${followUp.title} - Tracking ${tracking} (Order ${order})`,
     body: lines(
       'Assalam o Alaikum,',
       '',
       `This is ${contacts.store}. Please check this parcel for us:`,
       '',
       `Tracking: ${tracking}`,
-      `Order: ${order.name}`,
+      `Order: ${order}`,
       city ? `City: ${city}` : null,
-      px?.amount ? `COD: ${money(px.amount, currency)}` : null,
-      `Latest update: ${latest} (${since})`,
+      cod ? `COD: ${money(cod, currency)}` : null,
+      `Latest update: ${followUp.latest} (${whenText(timezone, followUp.since)})`,
       '',
-      request({ since, idle: idleText(idleHours), city }),
-      ...(sent.length ? ['', 'We have asked about this parcel before.'] : []),
+      requestFor(parcel, timezone),
+      ...(before ? ['', before] : []),
       '',
       'Thank you',
       '',
       ...signature(contacts),
     ),
   };
+}
+
+function aboutSeveral(parcels: StuckParcel[], contacts: Contacts, { timezone }: Locale): Message {
+  const titles = [...new Set(parcels.map(({ followUp }) => followUp.title))];
+  const reason = titles.length === 1 ? ` (${titles[0]})` : '';
+  const items = parcels.flatMap((parcel, index) => {
+    const { tracking, order, city } = parcel;
+    const which = `${index + 1}. ${tracking} (order ${[order, city].filter(Boolean).join(', ')})`;
+    const request = [requestFor(parcel, timezone), askedBefore(parcel)].filter(Boolean).join(' ');
+    return [which, request, ''];
+  });
+  return {
+    subject: `Follow-up: ${parcels.length} parcels need action${reason} - ${contacts.store}`,
+    body: lines(
+      'Assalam o Alaikum,',
+      '',
+      `This is ${contacts.store}. These parcels need your attention:`,
+      '',
+      ...items,
+      'Please update us on each one.',
+      '',
+      'Thank you',
+      '',
+      ...signature(contacts),
+    ),
+  };
+}
+
+/** The message to the courier, much like that of the web dashboard, for the person to change. */
+export function messageTo(parcels: StuckParcel[], contacts: Contacts, locale: Locale): Message {
+  const [first, ...others] = parcels;
+  return first && !others.length
+    ? aboutOne(first, contacts, locale)
+    : aboutSeveral(parcels, contacts, locale);
 }

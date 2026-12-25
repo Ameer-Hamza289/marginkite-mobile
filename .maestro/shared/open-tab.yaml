@@ -1,4 +1,4 @@
-# Opens the tab `TAB` (home, orders or account). A slow phone can lose a tap while it is still drawing a
+# Opens the tab `TAB` (home, orders, business or account). A slow phone can lose a tap while it is still drawing a
 # page, and tapping a tab twice does no harm, so it is tapped again when its page does not open.
 appId: com.marginkite.app
 ---

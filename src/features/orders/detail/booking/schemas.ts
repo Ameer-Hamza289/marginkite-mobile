@@ -7,6 +7,12 @@ const payload = z.object({
   customerPhone: text,
   deliveryAddress: text,
   cityName: text,
+  // The address in parts, for couriers that ship to any country.
+  street1: text,
+  street2: text,
+  state: text,
+  zip: text,
+  country: text,
   bookingWeight: z.number(),
   items: z.number(),
   transactionNotes: text,
@@ -20,6 +26,8 @@ export const bookingDraft = z.object({
   issues: z.array(z.string()).nullish(),
   city: z.object({ city: text, confidence: z.string(), candidates: z.array(z.string()) }).nullish(),
   payload: payload.nullish(),
+  /** The courier sells labels, at prices of the moment. */
+  rates: z.boolean().nullish(),
   /** What the courier takes. It cuts a longer address and books a lighter parcel at the minimum weight. */
   limits: z.object({ address: z.number().nullish(), minWeight: z.number().nullish() }).nullish(),
   recommendation: z.object({ courier: text, reason: text }).nullish(),

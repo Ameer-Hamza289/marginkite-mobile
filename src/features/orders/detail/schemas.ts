@@ -1,5 +1,7 @@
 import { z } from 'zod';
 
+import { followup } from '../schemas';
+
 import { bookingDraft, couriersReply } from './booking/schemas';
 
 const text = z.string().nullish();
@@ -79,19 +81,6 @@ const attempt = z.object({
   returnBy: text,
   /** The request already sent. */
   advice: z.object({ at: z.string() }).nullish(),
-});
-
-const followup = z.object({
-  /** What it is stuck on, such as `hub` or `pickup`; `title` says it in words. */
-  kind: z.string(),
-  title: z.string(),
-  since: z.string(),
-  idleHours: z.number(),
-  latest: z.string(),
-  /** When the courier was asked about it before. */
-  sent: z.array(z.object({ at: z.string() })),
-  /** Nobody asked in the last 24 hours. */
-  due: z.boolean(),
 });
 
 /** The last try to book a courier, when its answer left open whether there is a parcel. */

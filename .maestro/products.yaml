@@ -1,0 +1,66 @@
+# Counting a product again, and hiding it from the store.
+appId: com.marginkite.app
+---
+- runFlow: shared/log-in.yaml
+- runFlow:
+    file: shared/open-business.yaml
+    env:
+      PAGE: Products
+- extendedWaitUntil:
+    visible: Pearl Ring, .*
+    timeout: 180000
+- takeScreenshot: ${SCHEME}-products
+- tapOn: Pearl Ring, .*
+- extendedWaitUntil:
+    visible: Hide from the store
+    timeout: 180000
+- takeScreenshot: ${SCHEME}-product
+- scrollUntilVisible:
+    element:
+      id: stock-PR-GOLD
+    centerElement: true
+    timeout: 180000
+- tapOn:
+    id: stock-PR-GOLD
+- eraseText: 5
+- inputText: '25'
+- scrollUntilVisible:
+    element:
+      text: Save
+      enabled: true
+    centerElement: true
+    timeout: 180000
+- takeScreenshot: ${SCHEME}-product-edit
+- tapOn:
+    text: Save
+    enabled: true
+- extendedWaitUntil:
+    visible: Saved in Shopify\.
+    timeout: 20000
+    optional: true
+- scrollUntilVisible:
+    element: Saved in Shopify\.
+    timeout: 180000
+- takeScreenshot: ${SCHEME}-product-saved
+- scrollUntilVisible:
+    element: Hide from the store
+    direction: UP
+    timeout: 180000
+- tapOn: Hide from the store
+- extendedWaitUntil:
+    visible: Hide this product\?
+    timeout: 180000
+- takeScreenshot: ${SCHEME}-product-question
+- tapOn:
+    id: question-yes
+    # A press right after the question opens is ignored on purpose.
+    retryTapIfNoChange: true
+- scrollUntilVisible:
+    element: Publish
+    direction: UP
+    timeout: 180000
+- tapOn:
+    id: back
+- extendedWaitUntil:
+    visible: Pearl Ring, From Rs 2,200, 29 in stock, Draft
+    timeout: 180000

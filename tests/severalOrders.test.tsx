@@ -485,4 +485,18 @@ describe('leaving and returning', () => {
 
     expect(book.asked()).toEqual(['1']);
   });
+
+  it('leaves an order whose label has a price to pick for the person', async () => {
+    changedMeanwhile['1'] = { draft: { courierName: 'EasyPost', rates: true } };
+    const book = actionFor('book', { '2': bookedAs('PX-2') });
+    answerQuestion(true);
+    await openWith(page, three.slice(0, 2), book.handler);
+    await tick(/#1/);
+    await tick(/#2/);
+
+    await press('Book 2');
+
+    expect(await screen.findByText(/#1: Open it to pick a price: EasyPost sells/)).toBeVisible();
+    expect(book.asked()).toEqual(['2']);
+  });
 });

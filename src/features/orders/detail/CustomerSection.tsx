@@ -2,9 +2,10 @@ import type { ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { spacing } from '@/shared/theme';
+import { openLink } from '@/shared/links';
 import { Avatar, Button, ButtonRow, Text } from '@/shared/ui';
 
-import { callUrl, openLink, whatsAppUrl } from './contact';
+import { callUrl, whatsAppUrl } from './contact';
 import type { OrderDetail } from './schemas';
 import { Line, Section } from './Section';
 

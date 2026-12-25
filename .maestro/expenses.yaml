@@ -1,0 +1,76 @@
+# Adding an expense, which then counts in this month.
+appId: com.marginkite.app
+---
+- runFlow: shared/log-in.yaml
+- runFlow:
+    file: shared/open-business.yaml
+    env:
+      PAGE: Expenses
+- extendedWaitUntil:
+    visible: 'Spent: Rs 25,000'
+    timeout: 180000
+- takeScreenshot: ${SCHEME}-expenses
+- scrollUntilVisible:
+    element: Add expense
+    centerElement: true
+    timeout: 180000
+- tapOn: Add expense
+- extendedWaitUntil:
+    visible:
+      id: screen-title-add expense
+    timeout: 180000
+- tapOn:
+    id: expense-item
+- inputText: Tape
+- scrollUntilVisible:
+    element:
+      id: expense-amount
+    centerElement: true
+    timeout: 180000
+- tapOn:
+    id: expense-amount
+- inputText: '1500'
+- scrollUntilVisible:
+    element: Packaging
+    centerElement: true
+    timeout: 180000
+- tapOn: Packaging
+- takeScreenshot: ${SCHEME}-expense-new
+# The phone's own calendar.
+- scrollUntilVisible:
+    element:
+      id: expense-date
+    centerElement: true
+    timeout: 180000
+- tapOn:
+    id: expense-date
+- waitForAnimationToEnd
+- takeScreenshot: ${SCHEME}-expense-date
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - tapOn: Cancel
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - scrollUntilVisible:
+          element: Done
+          timeout: 180000
+      - tapOn: Done
+- scrollUntilVisible:
+    element:
+      id: expense-save
+    timeout: 180000
+- tapOn:
+    id: expense-save
+- extendedWaitUntil:
+    visible:
+      id: screen-title-expenses
+    timeout: 180000
+- scrollUntilVisible:
+    element: 'Spent: Rs 26,500'
+    direction: UP
+    timeout: 180000
+- takeScreenshot: ${SCHEME}-expenses-added

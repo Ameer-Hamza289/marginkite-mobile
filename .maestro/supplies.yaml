@@ -1,0 +1,51 @@
+# Adding bought packaging to the count, and seeing it in the history.
+appId: com.marginkite.app
+---
+- runFlow: shared/log-in.yaml
+- runFlow:
+    file: shared/open-business.yaml
+    env:
+      PAGE: Supplies
+- extendedWaitUntil:
+    visible: Mailer bag, .*, 40, Running low
+    timeout: 180000
+- takeScreenshot: ${SCHEME}-supplies
+- tapOn: Mailer bag, .*, 40, Running low
+- extendedWaitUntil:
+    visible:
+      id: screen-title-supply
+    timeout: 180000
+- takeScreenshot: ${SCHEME}-supply
+- scrollUntilVisible:
+    element: Add stock
+    centerElement: true
+    timeout: 180000
+- tapOn: Add stock
+- extendedWaitUntil:
+    visible:
+      id: screen-title-add stock
+    timeout: 180000
+- scrollUntilVisible:
+    element:
+      id: restock-quantity
+    centerElement: true
+    timeout: 180000
+- tapOn:
+    id: restock-quantity
+- inputText: '100'
+- takeScreenshot: ${SCHEME}-supply-restock
+- scrollUntilVisible:
+    element:
+      id: restock-save
+    timeout: 180000
+- tapOn:
+    id: restock-save
+- extendedWaitUntil:
+    visible:
+      id: screen-title-supply
+    timeout: 180000
+- scrollUntilVisible:
+    element: Added stock, .*, \+100, 140 left
+    centerElement: true
+    timeout: 180000
+- takeScreenshot: ${SCHEME}-supply-restocked

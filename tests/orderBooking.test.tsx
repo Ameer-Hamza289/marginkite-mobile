@@ -11,6 +11,7 @@ import {
   service,
   store,
 } from './support/orderActions';
+import { labelDraft } from './support/label';
 import { get, reply } from './support/server';
 
 const type = async (label: string, text: string) =>
@@ -406,8 +407,6 @@ describe('choosing between couriers', () => {
     const own = { ...draft, recommendation };
     await open('/order/1042/book', toBook, byCourier(own, { tcs }), book.handler);
     expect(await screen.findByText('Recommended: TCS. TCS delivers more here')).toBeOnTheScreen();
-    // EasyPost sells its labels, which the phone cannot price yet.
-    expect(screen.queryByRole('button', { name: 'EasyPost' })).not.toBeOnTheScreen();
 
     await press('TCS');
     await press('Book with TCS');
@@ -425,12 +424,15 @@ describe('choosing between couriers', () => {
     expect(screen.getByLabelText('Phone')).toHaveDisplayValue('03217654321');
   });
 
-  it('picks another courier when the store would use EasyPost', async () => {
-    const own = { ...draft, courier: 'easypost', courierName: 'EasyPost', fullAddress: true };
-    await open('/order/1042/book', toBook, byCourier(own, { postex: draft }));
+  it('goes from buying a label to a courier with fixed prices, keeping the weight', async () => {
+    await open('/order/1042/book', toBook, byCourier(labelDraft, { postex: draft }));
+    await button('See prices');
+    await type('Weight (kg)', '2');
+
+    await press('PostEx');
 
     expect(await button('Book with PostEx')).toBeOnTheScreen();
-    expect(screen.getByText(/store would book this with EasyPost/)).toBeOnTheScreen();
+    expect(screen.getByLabelText('Weight (kg)')).toHaveDisplayValue('2');
   });
 
   it('can try again when a booking could not be prepared', async () => {
