@@ -312,8 +312,8 @@ describe('trying out a change', () => {
   it('never lowers a product cost that is already above the limit', async () => {
     answer({ planner: { ...strategyReport.planner, productCostPct: 0.95 } });
     await open('/strategy/planner');
-    await press('Product cost, of the price: more');
     expect(await screen.findByLabelText('Product cost, of the price: 95%')).toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: 'Product cost, of the price: more' })).toBeDisabled();
   });
 
   it('moves along when newer figures come', () => {
@@ -343,8 +343,9 @@ describe('trying out a change', () => {
     await open('/strategy/planner');
     await press('Parcels delivered: more');
     expect(await screen.findByLabelText(/^Parcels delivered: 100%/)).toBeOnTheScreen();
-    await press('Ad cost per order: less');
-    expect(await screen.findByLabelText('Ad cost per order: Rs 0')).toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: 'Parcels delivered: more' })).toBeDisabled();
+    expect(screen.getByLabelText('Ad cost per order: Rs 0')).toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: 'Ad cost per order: less' })).toBeDisabled();
   });
 
   it('says so without enough orders', async () => {

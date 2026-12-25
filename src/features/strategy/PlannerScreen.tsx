@@ -73,6 +73,8 @@ function Planner({ own, currency, hasAds }: Props) {
           const { key, label, write } = input;
           const step = (direction: 1 | -1) =>
             setPresses((before) => pressed(input, own, before, direction));
+          // A press that would not move it leaves the same presses.
+          const canGo = (direction: 1 | -1) => pressed(input, own, presses, direction) !== presses;
           return (
             <Stepper
               key={key}
@@ -81,6 +83,8 @@ function Planner({ own, currency, hasAds }: Props) {
               note={plan[key] === own[key] ? undefined : `now ${write(own[key], currency)}`}
               onLess={() => step(-1)}
               onMore={() => step(1)}
+              canLess={canGo(-1)}
+              canMore={canGo(1)}
             />
           );
         })}
