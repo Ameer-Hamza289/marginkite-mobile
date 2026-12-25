@@ -32,7 +32,7 @@ export function HeaderSection({ order, currency, timezone }: Props) {
       </View>
       <View
         accessible
-        accessibilityLabel={`${stageName(stage)} · placed ${placed}`}
+        accessibilityLabel={`${stageName(stage)}, placed ${placed}`}
         style={styles.row}
       >
         <Pill text={stageName(stage)} tone={stageTone(stage)} />
