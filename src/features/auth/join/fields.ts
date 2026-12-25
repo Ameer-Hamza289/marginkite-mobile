@@ -5,6 +5,8 @@ export const inviteIn = (pasted: string) => /[?&]invite=([\w-]+)/.exec(pasted)?.
 
 export type Problems = Partial<Record<keyof NewAccount, string>>;
 
+/** The server's rule for a new password. */
+export const newPasswordRule = 'Use at least 10 letters, numbers or signs';
 const SHORTEST_PASSWORD = 10;
 
 const isEmail = (typed: string) => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(typed.trim());
@@ -15,8 +17,6 @@ export function problemsOf({ name, email, password }: NewAccount, isNew: boolean
   if (isNew && !name.trim()) problems.name = 'Enter your name';
   if (!isEmail(email)) problems.email = 'Enter an email address, such as sana@example.com';
   if (!password) problems.password = 'Enter a password';
-  else if (isNew && password.length < SHORTEST_PASSWORD) {
-    problems.password = `Use at least ${SHORTEST_PASSWORD} letters, numbers or signs`;
-  }
+  else if (isNew && password.length < SHORTEST_PASSWORD) problems.password = newPasswordRule;
   return problems;
 }

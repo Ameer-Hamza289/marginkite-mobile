@@ -1,4 +1,5 @@
 import { useRouter } from 'expo-router';
+import { StatusBar } from 'expo-status-bar';
 import { useState } from 'react';
 import { ScrollView, StyleSheet } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -125,6 +126,8 @@ export function JoinScreen() {
 
   return (
     <Screen title="Join a store" onBack={back}>
+      {/* The login page below this one has light icons on its dark colour. */}
+      <StatusBar style="auto" />
       <ScrollView
         contentContainerStyle={[styles.content, { paddingBottom: spacing.lg + bottom }]}
         keyboardShouldPersistTaps="handled"

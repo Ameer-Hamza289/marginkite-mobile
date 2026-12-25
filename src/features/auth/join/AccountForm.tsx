@@ -13,7 +13,7 @@ import {
 
 import type { NewAccount } from '../api';
 import { PasswordField } from '../PasswordField';
-import { type Problems, problemsOf } from './fields';
+import { newPasswordRule, type Problems, problemsOf } from './fields';
 import { LogInInstead, useJoin } from './useJoin';
 
 type Props = {
@@ -97,6 +97,7 @@ export function AccountForm(props: Props) {
         />
         <PasswordField
           {...field('password')}
+          rule={isNew ? newPasswordRule : undefined}
           autoComplete={isNew ? 'new-password' : 'current-password'}
           onSubmitEditing={submit}
         />
