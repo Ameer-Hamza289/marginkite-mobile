@@ -382,6 +382,26 @@ describe('approvals', () => {
   });
 });
 
+describe('for staff', () => {
+  const onlyThem = 'Only the owner, an admin or a store manager can change this.';
+
+  it('offers no check, which books real parcels', async () => {
+    serve('staff');
+    server.use(serviceWith({ settings: { autoBook: true } }));
+    await open();
+    expect(await screen.findByText('Confirmed orders are booked')).toBeOnTheScreen();
+    expect(screen.getByText(onlyThem)).toBeOnTheScreen();
+    expect(screen.queryByRole('button', { name: 'Check now' })).not.toBeOnTheScreen();
+  });
+
+  it.each(['staff', 'viewer'])('offers no Save to %s', async (role) => {
+    serve(role);
+    await open('/automation/booking');
+    expect(await screen.findByText(onlyThem)).toBeOnTheScreen();
+    expect(screen.queryByRole('button', { name: 'Save' })).not.toBeOnTheScreen();
+  });
+});
+
 describe('the settings', () => {
   it('tell a store manager what needs approval', async () => {
     serve('manager');

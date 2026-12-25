@@ -1,6 +1,7 @@
 import { useLocalSearchParams } from 'expo-router';
 import type { ComponentType } from 'react';
 
+import { isManager } from '@/features/auth';
 import { type Page, StorePage } from '@/features/business';
 import { Button, EmptyState, ErrorText, Text } from '@/shared/ui';
 
@@ -16,7 +17,7 @@ import {
 } from './SettingsSections';
 import { waitingChanges } from './requests';
 import { useSettingsForm } from './useSettingsForm';
-import { changeText } from './words';
+import { changeText, ONLY_MANAGERS } from './words';
 
 const contents: Record<SectionId, ComponentType<SectionProps>> = {
   booking: BookingSection,
@@ -45,12 +46,16 @@ function SettingsForm({ page, id }: { page: Page<Automation>; id: SectionId }) {
         <Text color="textMuted">{`Already waiting for approval:\n${waiting.join('\n')}`}</Text>
       ) : null}
       <ErrorText message={message} />
-      <Button
-        label="Save"
-        loading={isPending || (isFilledIn && page.isReading)}
-        disabled={!isFilledIn || page.isOutdated || page.isReading}
-        onPress={() => void save()}
-      />
+      {isManager(page.store.role) ? (
+        <Button
+          label="Save"
+          loading={isPending || (isFilledIn && page.isReading)}
+          disabled={!isFilledIn || page.isOutdated || page.isReading}
+          onPress={() => void save()}
+        />
+      ) : (
+        <Text color="textMuted">{ONLY_MANAGERS}</Text>
+      )}
     </>
   );
 }
