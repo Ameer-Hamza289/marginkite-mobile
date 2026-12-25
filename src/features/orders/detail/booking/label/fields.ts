@@ -1,4 +1,5 @@
 import type { BookingDraft } from '../schemas';
+import { countryName } from './countries';
 
 /** What a person can change before buying a label, as typed. The address is in parts, as carriers need it. */
 export type LabelFields = {
@@ -65,6 +66,8 @@ function problemsOf(fields: LabelFields, prepared: LabelFields): LabelProblems {
   }
   if (!/^[A-Z]{2}$/.test(fields.country)) {
     problems.country = 'Enter the country in two letters, such as US';
+  } else if (!countryName(fields.country)) {
+    problems.country = `No country has the code ${fields.country}. Enter one such as US`;
   }
   if (!/^\d+(\.\d+)?$/.test(fields.bookingWeight) || Number(fields.bookingWeight) <= 0) {
     problems.bookingWeight = 'Enter the weight, such as 0.5';

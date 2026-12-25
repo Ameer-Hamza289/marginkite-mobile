@@ -1,9 +1,9 @@
 import { useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 
-import { type Page, StorePage } from '@/features/business';
+import { type Page, StoreFrame, StoreScroll } from '@/features/business';
 import { dayIn } from '@/shared/format';
-import { Button, Card, ChoiceList, EmptyState, ErrorText, questions } from '@/shared/ui';
+import { BottomBar, Button, Card, ChoiceList, EmptyState, ErrorText, questions } from '@/shared/ui';
 
 import { type Expense, type Expenses, readExpenses } from './api';
 import { Category, WhatItWas, When } from './ExpenseFields';
@@ -52,16 +52,8 @@ function ExpenseForm({ page, expense }: FormProps) {
   const { card, scope, setScope, firstDay, submit, isPending, message } = form;
   const { categories, metaConnected } = page.data;
 
-  return (
-    <>
-      {firstDay ? (
-        <Card title="Which dates to change" icon="calendar-number-outline">
-          <ChoiceList choices={scopes(firstDay)} chosen={scope} onChoose={setScope} />
-        </Card>
-      ) : null}
-      <WhatItWas {...card} />
-      <Category {...card} categories={categories} metaConnected={metaConnected} />
-      <When {...card} today={today} from={scope === 'future' ? firstDay : undefined} />
+  const bar = (
+    <BottomBar>
       <ErrorText message={message} />
       <Button
         testID="expense-save"
@@ -70,16 +62,28 @@ function ExpenseForm({ page, expense }: FormProps) {
         disabled={page.isOutdated || page.isReading}
         onPress={submit}
       />
+    </BottomBar>
+  );
+  return (
+    <StoreScroll page={page} bar={bar}>
+      {firstDay ? (
+        <Card title="Which dates to change" icon="calendar-number-outline">
+          <ChoiceList choices={scopes(firstDay)} chosen={scope} onChoose={setScope} />
+        </Card>
+      ) : null}
+      <WhatItWas {...card} />
+      <Category {...card} categories={categories} metaConnected={metaConnected} />
+      <When {...card} today={today} from={scope === 'future' ? firstDay : undefined} />
       {expense ? <EndIt expense={expense} page={page} today={today} form={form} /> : null}
-    </>
+    </StoreScroll>
   );
 }
 
 export function NewExpenseScreen() {
   return (
-    <StorePage title="Add expense" parent="/expenses" read={readExpenses}>
+    <StoreFrame title="Add expense" parent="/expenses" read={readExpenses}>
       {(page) => <ExpenseForm page={page} />}
-    </StorePage>
+    </StoreFrame>
   );
 }
 
@@ -98,8 +102,8 @@ function OneExpense({ page, id }: { page: Page<Expenses>; id: string }) {
 export function ExpenseScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   return (
-    <StorePage title="Expense" parent="/expenses" read={readExpenses}>
+    <StoreFrame title="Expense" parent="/expenses" read={readExpenses}>
       {(page) => <OneExpense page={page} id={id} />}
-    </StorePage>
+    </StoreFrame>
   );
 }

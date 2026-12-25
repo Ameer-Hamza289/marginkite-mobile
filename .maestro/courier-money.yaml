@@ -30,11 +30,11 @@ appId: com.marginkite.app
     id: payout-received
 - inputText: '46000'
 - scrollUntilVisible:
-    element: Save
+    element: Save amount
     centerElement: true
     timeout: 180000
 - takeScreenshot: ${SCHEME}-payout
-- tapOn: Save
+- tapOn: Save amount
 # The list is where it was left, at this payout.
 - extendedWaitUntil:
     visible: '.*Rs 46,200, Rs 200 less'

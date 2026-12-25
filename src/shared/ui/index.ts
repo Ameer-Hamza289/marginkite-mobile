@@ -12,6 +12,7 @@ export { EmptyState } from './EmptyState';
 export { ErrorState } from './ErrorState';
 export { ErrorText } from './ErrorText';
 export { FigureRow } from './FigureRow';
+export { Footer, WithFooter } from './FooterSlot';
 export { Icon, type IconName } from './Icon';
 export { KeyboardSpace } from './KeyboardSpace';
 export { LinkCard } from './LinkCard';

@@ -5,7 +5,16 @@ import { isManager, useToken } from '@/features/auth';
 import { type Page, savingProblem, StorePage } from '@/features/business';
 import { useOneAtATime } from '@/shared/api';
 import { amountIn, money, shortDay } from '@/shared/format';
-import { Button, Card, EmptyState, ErrorText, FigureRow, Text, TextField } from '@/shared/ui';
+import {
+  Button,
+  Card,
+  EmptyState,
+  ErrorText,
+  FigureRow,
+  questions,
+  Text,
+  TextField,
+} from '@/shared/ui';
 
 import { type CourierMoney, type Payout, readMoney, saveReceived } from './api';
 import { comparison, counted, percent, withReceived } from './words';
@@ -41,8 +50,12 @@ function useSave({ payout, page }: OwnPayout) {
   const token = useToken();
   const router = useRouter();
   const navigation = useNavigation();
+  // The person may have gone elsewhere meanwhile.
+  const backToList = () => {
+    if (navigation.isFocused()) router.dismissTo('/courier-money');
+  };
 
-  return useOneAtATime(async (amount: number | null) => {
+  const save = useOneAtATime(async (amount: number | null) => {
     try {
       await saveReceived(token, payout, amount);
       page.update((money) => withReceived(money, payout, amount));
@@ -50,10 +63,25 @@ function useSave({ payout, page }: OwnPayout) {
       // Also after a failure: the amount may have been saved all the same.
       void page.readAgain();
     }
-    // The person may have gone elsewhere meanwhile.
-    if (navigation.isFocused()) router.dismissTo('/courier-money');
+    backToList();
   });
+  /** For a save whose answer was lost, once reading again shows that it went through. */
+  const savedAfterAll = () => {
+    save.forgetError();
+    backToList();
+  };
+  return { ...save, savedAfterAll };
 }
+
+/** The amount typed; null for an empty field, undefined when it is not an amount. */
+const typedAmount = (text: string) => (text.trim() ? amountIn(text) : null);
+
+const forget = {
+  title: 'Forget what reached your bank for this payout?',
+  text: 'The amount entered before is erased, and the payout shows as not checked.',
+  yes: 'Forget it',
+  destructive: true,
+};
 
 /** What is typed, and what was known when the typing started. Until then the field follows the server. */
 type Typing = { text: string; known: number | null };
@@ -70,19 +98,25 @@ function useReceived({ payout, page }: OwnPayout) {
   const type = (next: string) => {
     setTyping({ text: next, known });
     setProblem(undefined);
+    save.forgetError();
   };
-  const submit = () => {
+  const submit = async () => {
+    const amount = typedAmount(text);
     if (known !== payout.received) {
+      // What is typed is on record now: most likely this person's own save, whose answer was lost.
+      if (amount === payout.received) return save.savedAfterAll();
       setTyping({ text, known: payout.received });
       return setProblem('Someone else changed this meanwhile. Save again to replace it.');
     }
-    const amount = amountIn(text);
     // Emptied on purpose, to forget what was entered before.
-    const isCleared = !text.trim() && known !== null;
-    if (amount === undefined && !isCleared) return setProblem('Enter the amount, such as 12500');
-    save.run(amount ?? null);
+    const isCleared = amount === null && known !== null;
+    if (amount === undefined || (amount === null && !isCleared)) {
+      return setProblem('Enter the amount, such as 12500');
+    }
+    if (isCleared && !(await questions.ask(forget))) return;
+    save.run(amount);
   };
-  return { text, type, problem, submit, save };
+  return { text, type, problem, submit: () => void submit(), save };
 }
 
 function Received({ payout, page }: OwnPayout) {
@@ -98,7 +132,12 @@ function Received({ payout, page }: OwnPayout) {
         error={problem}
       />
       <ErrorText message={savingProblem(save.error)} />
-      <Button label="Save" loading={save.isPending} disabled={page.isOutdated} onPress={submit} />
+      <Button
+        label="Save amount"
+        loading={save.isPending}
+        disabled={page.isOutdated}
+        onPress={submit}
+      />
     </Card>
   );
 }

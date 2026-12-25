@@ -1,4 +1,5 @@
 import { HttpResponse } from 'msw';
+import { AccessibilityInfo } from 'react-native';
 
 import { act, fireEvent, openApp, screen } from './support/app';
 import { button, press } from './support/orderActions';
@@ -149,12 +150,20 @@ describe('the months', () => {
     ).toBeOnTheScreen();
   });
 
-  it('can go back a year', async () => {
-    const asked = answerMonths([month('2026-01', { partial: true })]);
+  it('can go back a year at once, without reading again', async () => {
+    const names = Array.from({ length: 12 }, (_, index) =>
+      new Date(Date.UTC(2025, 1 + index, 1)).toISOString().slice(0, 7),
+    );
+    const asked = answerMonths(names.map((name) => month(name, { partial: name === '2026-01' })));
     await open('/stats');
+    expect(await screen.findByLabelText(/^August 2025, /)).toBeOnTheScreen();
+    expect(screen.queryByLabelText(/^July 2025, /)).not.toBeOnTheScreen();
+
     await press('12 months');
     expect(await button('12 months')).toBeSelected();
-    expect(asked).toEqual(['6', '12']);
+    expect(screen.getByLabelText(/^February 2025, /)).toBeOnTheScreen();
+    expect(screen.getByText('January 2026 so far')).toBeOnTheScreen();
+    expect(asked).toEqual(['12']);
   });
 
   it('say for which of them a courier did not answer', async () => {
@@ -200,6 +209,16 @@ describe('two periods', () => {
     expect(asked).toEqual(['2026-01-12 2026-01-15', '2026-01-05 2026-01-08']);
   });
 
+  it('tell the bars of the two periods apart by their shape, with the total of each', async () => {
+    const before = [{ label: '2026-01-05', revenue: 5000, orders: 1 }];
+    answer({}, { series: [...before, { label: '2026-01-06', revenue: 2000, orders: 1 }] });
+    await open('/stats/week');
+    const summary =
+      'Best day: Rs 30,000. Narrow bars: This week, Rs 40,000 in all. Wide bars behind: Last week, Rs 7,000 in all.';
+    expect(await screen.findByLabelText(`Sales by day. ${summary}`)).toBeOnTheScreen();
+    expect(screen.queryByText(/Green|Grey/)).not.toBeOnTheScreen();
+  });
+
   it('hold today against yesterday up to the same time', async () => {
     const hours = Array.from({ length: 24 }, (_, hour) => ({
       label: `${String(hour).padStart(2, '0')}:00`,
@@ -218,6 +237,19 @@ describe('two periods', () => {
     expect(screen.getByLabelText(/^Sales by hour\. Best hour: Rs 1,000/)).toBeOnTheScreen();
   });
 
+  it('read the hour of yesterday from its label, when hours without orders are left out', async () => {
+    const hour = (label: string) => ({ label, revenue: 1000, orders: 1 });
+    // Yesterday sold at 1 AM, 1 PM and 6 PM only: by 2 PM, the first two count.
+    const yesterday = ['01:00', '13:00', '18:00'].map(hour);
+    answer({ series: [hour('10:00')], revenue: 3000 }, { series: yesterday });
+    await open('/stats/today');
+
+    expect(
+      await screen.findByLabelText('Sales, Yesterday by 2:00 PM: Rs 2,000, Rs 3,000, +50%'),
+    ).toBeOnTheScreen();
+    expect(screen.getByLabelText('Orders, Yesterday by 2:00 PM: 2, 10, +400%')).toBeOnTheScreen();
+  });
+
   it('can hold a month against the year before', async () => {
     const asked = answer();
     await open('/stats/2025-12');
@@ -230,6 +262,53 @@ describe('two periods', () => {
       '2025-12-01 2025-12-31',
       '2024-12-01 2024-12-31',
     ]);
+  });
+
+  describe('while another month is read', () => {
+    /** Answers for December 2024 by `reply`, and the rest as usual. */
+    function answerLastYear(reply: () => Promise<Response> | Response) {
+      answer();
+      server.use(
+        get('/api/stats/period', ({ request }) =>
+          new URL(request.url).searchParams.get('from') === '2024-12-01' ? reply() : undefined,
+        ),
+      );
+    }
+
+    it('keep the last figures, under their own names', async () => {
+      let release = () => {};
+      const gate = new Promise<void>((resolve) => (release = resolve));
+      answerLastYear(async () => {
+        await gate;
+        return HttpResponse.json({ ...earlier, revenue: 20_000 });
+      });
+      await open('/stats/2025-12');
+      expect(await screen.findByLabelText(/^Sales, November 2025/)).toBeOnTheScreen();
+
+      await press('A year earlier');
+      expect(await button('A year earlier')).toBeSelected();
+      expect(
+        screen.getByText('Reading Dec 1 – Dec 31, 2025 and Dec 1 – Dec 31, 2024…'),
+      ).toBeOnTheScreen();
+      expect(
+        screen.getByLabelText('Sales, November 2025: Rs 50,000, Rs 40,000, −20%'),
+      ).toBeOnTheScreen();
+
+      await act(async () => release());
+      expect(await screen.findByLabelText(/^Sales, December 2024: Rs 20,000/)).toBeOnTheScreen();
+      expect(screen.queryByText(/^Reading/)).not.toBeOnTheScreen();
+    });
+
+    it('can go back to the month before when the read fails', async () => {
+      answerLastYear(() => HttpResponse.json({ error: 'Shopify said 400' }, { status: 400 }));
+      await open('/stats/2025-12');
+      expect(await screen.findByLabelText(/^Sales, November 2025/)).toBeOnTheScreen();
+
+      await press('A year earlier');
+      expect(await screen.findByText('Shopify said 400')).toBeOnTheScreen();
+      await press('The month before');
+      expect(await screen.findByLabelText(/^Sales, November 2025/)).toBeOnTheScreen();
+    });
   });
 
   it('draw long periods by the week', async () => {
@@ -371,7 +450,8 @@ describe('two periods', () => {
     expect(asked).toEqual(['2026-01-09 2026-01-15', '2026-01-02 2026-01-05']);
   });
 
-  it('are checked before they are read', async () => {
+  it('are checked before they are read, and the problem is read out', async () => {
+    const announce = jest.spyOn(AccessibilityInfo, 'announceForAccessibility');
     const asked = answer();
     await open('/stats/pick');
     // The first "To" becomes January 5, before its "From".
@@ -379,6 +459,7 @@ describe('two periods', () => {
     await act(() => fireEvent.press(screen.getByTestId('calendar')));
     await press('Compare');
     expect(await screen.findByText('The last day is before the first one')).toBeOnTheScreen();
+    expect(announce).toHaveBeenCalledWith('The last day is before the first one');
     expect(asked).toEqual([]);
   });
 

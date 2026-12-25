@@ -1,9 +1,10 @@
 import { useLocalSearchParams } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { Linking } from 'react-native';
+import { Linking, ScrollView, StyleSheet, View } from 'react-native';
 
-import { type Page, StorePage } from '@/features/business';
-import { Button, ErrorText, Text, useAnnounce, useLeaveGuard } from '@/shared/ui';
+import { type Page, StoreFrame } from '@/features/business';
+import { spacing } from '@/shared/theme';
+import { BottomBar, Button, ErrorText, Text, useAnnounce, useLeaveGuard } from '@/shared/ui';
 
 import { type Product, readProduct, type Variant } from './api';
 import {
@@ -70,16 +71,20 @@ function useEdit(page: Page<Product>, hiding: Saving) {
     leaving,
   );
 
-  const save = () => {
-    const found = problemsOf(page.data, typed);
+  /** What to send of what is typed, given the product; nothing, once what is wrong is shown. */
+  const changesFor = (product: Product) => {
+    const open = stillTyped(typed, product);
+    const found = problemsOf(product, open);
     if (!Object.keys(found).length) {
       setTried(undefined);
-      return saving.run(changesOf(page.data, typed));
+      return changesOf(product, open);
     }
-    const news = withNews(typed, page.data);
+    const news = withNews(open, product);
     setTried({ typed: news, problems: found });
     replace(news);
   };
+  // Checked against what Shopify has right before sending, not this page: stock may have sold since.
+  const save = () => saving.run(changesFor);
   const problems = tried?.typed === typed ? tried.problems : noProblems;
   return { typed, type, problems, save, saving, isChanged };
 }
@@ -113,44 +118,71 @@ function Outcome({ product, edit }: { product: Product; edit: ReturnType<typeof 
   return isSaved ? <Text color="brand">Saved in Shopify.</Text> : null;
 }
 
+function OpenInShopify({ url }: { url: string | null | undefined }) {
+  if (!url?.startsWith('https://')) return null;
+  return (
+    <Button
+      label="Open in Shopify"
+      variant="quiet"
+      onPress={() => void Linking.openURL(url).catch(() => undefined)}
+    />
+  );
+}
+
+/** Saving and what became of it, under the thumb: a product can have a hundred variants above. */
+function SaveBar({ page, edit }: { page: Page<Product>; edit: ReturnType<typeof useEdit> }) {
+  const { save, saving, isChanged } = edit;
+  // Before the newest numbers are in, nobody can tell whether this would undo something.
+  const canSave = isChanged && !page.isOutdated && !page.isReading;
+  return (
+    <BottomBar>
+      <View style={styles.bar}>
+        <Outcome product={page.data} edit={edit} />
+        <Button
+          label="Save changes"
+          loading={saving.isPending}
+          disabled={!canSave}
+          onPress={save}
+        />
+      </View>
+    </BottomBar>
+  );
+}
+
 function OneProduct(page: Page<Product>) {
   const product = page.data;
   const hiding = useProductChanges(page);
   const edit = useEdit(page, hiding);
-  const { typed, type, problems, save, saving, isChanged } = edit;
-  // Before the newest numbers are in, nobody can tell whether this would undo something.
-  const canSave = isChanged && !page.isOutdated && !page.isReading;
+  const { typed, type, problems, saving } = edit;
 
   return (
-    <>
-      <Visibility page={page} saving={hiding} />
-      {product.variants.map((variant) => (
-        <VariantCard
-          key={variant.id}
-          product={product}
-          variant={variant}
-          typed={typed[variant.id]}
-          problems={problems[variant.id]}
-          disabled={saving.isPending}
-          onType={type}
-        />
-      ))}
-      <Notes product={product} />
-      <Outcome product={product} edit={edit} />
-      <Button
-        label="Save"
-        loading={saving.isPending || (isChanged && page.isReading)}
-        disabled={!canSave}
-        onPress={save}
-      />
-      {product.adminUrl?.startsWith('https://') ? (
-        <Button
-          label="Open in Shopify"
-          variant="quiet"
-          onPress={() => void Linking.openURL(product.adminUrl!).catch(() => undefined)}
-        />
-      ) : null}
-    </>
+    <View style={styles.fill}>
+      <ScrollView
+        contentContainerStyle={styles.content}
+        keyboardShouldPersistTaps="handled"
+        // On an iPhone the keyboard covers saving at the bottom, and number pads have no key to close it.
+        keyboardDismissMode="on-drag"
+        automaticallyAdjustKeyboardInsets
+        refreshControl={page.refreshControl}
+      >
+        {page.outdated}
+        <Visibility page={page} saving={hiding} />
+        {product.variants.map((variant) => (
+          <VariantCard
+            key={variant.id}
+            product={product}
+            variant={variant}
+            typed={typed[variant.id]}
+            problems={problems[variant.id]}
+            disabled={saving.isPending}
+            onType={type}
+          />
+        ))}
+        <Notes product={product} />
+        <OpenInShopify url={product.adminUrl} />
+      </ScrollView>
+      <SaveBar page={page} edit={edit} />
+    </View>
   );
 }
 
@@ -158,8 +190,14 @@ function OneProduct(page: Page<Product>) {
 export function ProductScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   return (
-    <StorePage title="Product" parent="/products" read={readProduct(id)}>
+    <StoreFrame title="Product" parent="/products" read={readProduct(id)}>
       {(page) => <OneProduct {...page} />}
-    </StorePage>
+    </StoreFrame>
   );
 }
+
+const styles = StyleSheet.create({
+  fill: { flex: 1 },
+  content: { padding: spacing.lg, gap: spacing.md },
+  bar: { gap: spacing.sm },
+});

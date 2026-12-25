@@ -1,9 +1,11 @@
-import { Linking, Share } from 'react-native';
+import { AccessibilityInfo, Linking, Share } from 'react-native';
 import { focusManager } from '@tanstack/react-query';
 import { HttpResponse } from 'msw';
 
-import { act, fireEvent, openApp, screen, waitFor } from './support/app';
+import { act, fireEvent, openApp, screen, waitFor, within } from './support/app';
 import { button, press } from './support/orderActions';
+import { lightColors } from '@/shared/theme/colors';
+
 import { savedItems } from './support/secureStore';
 import { get, order, post, reply, server } from './support/server';
 
@@ -154,6 +156,21 @@ describe('asking about several parcels', () => {
     ]);
   });
 
+  it('keeps the ways to send, and then the mark, under the thumb, and says it was asked', async () => {
+    const announce = jest.spyOn(AccessibilityInfo, 'announceForAccessibility');
+    await openWith(page, [stuck(1), stuck(2)], { postexWhatsapp: '0300 7654321' });
+    await press('Write to PostEx about 2 parcels');
+    const bar = async () => within(await screen.findByTestId('bottom-bar'));
+    expect((await bar()).getByRole('button', { name: 'WhatsApp PostEx' })).toBeOnTheScreen();
+    expect((await bar()).queryByLabelText('Message')).not.toBeOnTheScreen();
+
+    await press('WhatsApp PostEx');
+
+    expect(await (await bar()).findByRole('button', { name: mark })).toBeOnTheScreen();
+    expect((await bar()).getByRole('header', { name: 'Did you send it?' })).toBeOnTheScreen();
+    expect(announce).toHaveBeenCalledWith('Did you send it?');
+  });
+
   it('never tells one courier about the parcels of another', async () => {
     const settings = { postexWhatsapp: '0300 7654321' };
     await openWith(page, [stuck(1), stuck(2, byTcs), stuck(3, byTcs)], settings);
@@ -179,9 +196,12 @@ describe('asking about several parcels', () => {
     const many = Array.from({ length: 21 }, (_, index) => stuck(index + 100));
     await openWith(page, many);
     expect(await button('Write to PostEx about 20 parcels')).toBeOnTheScreen();
-    expect(screen.getByText('One message holds 20 of these 21 parcels.')).toBeOnTheScreen();
+    const note =
+      '20 are ticked, as one message holds 20 at most. Ask about the other 1 in a second message.';
+    expect(screen.getByText(note)).toBeOnTheScreen();
 
     await fireEvent.press(await tick(100));
+    expect(await screen.findByText(/19 are ticked.*the other 2 in a second/)).toBeOnTheScreen();
     await fireEvent.press(await tick(100));
     expect(screen.queryByText(/20 parcels at most/)).not.toBeOnTheScreen();
     await scrollToEnd();
@@ -226,6 +246,68 @@ describe('news about the parcels', () => {
 
     await press('Start again with the latest');
     expect(await tick(1)).toBeOnTheScreen();
+  });
+
+  it('makes starting again the one thing to do', async () => {
+    await writeThenHear([stuck(1), asked(stuck(2))]);
+
+    expect(await button('Start again with the latest')).toHaveStyle({
+      backgroundColor: lightColors.brand,
+    });
+    expect(screen.getByRole('button', { name: 'Share message' })).not.toHaveStyle({
+      backgroundColor: lightColors.brand,
+    });
+  });
+
+  describe('once the message went out', () => {
+    const sendThenHear = async (news: Row[], ...handlers: Parameters<typeof server.use>) => {
+      await openWith(page, [stuck(1), stuck(2), stuck(3)], {}, ...handlers);
+      await press('Write to PostEx about 3 parcels');
+      await press('Share message');
+      await button(mark);
+      rows = news;
+      await lookAgain();
+    };
+
+    it('still marks the parcels that have no other news', async () => {
+      await sendThenHear([stuck(1), stuck(2, {}, { kind: 'hub' }), stuck(3)]);
+
+      expect(
+        await screen.findByText('There is other news about #2, so it is left out.'),
+      ).toBeOnTheScreen();
+      expect(screen.getByText(/Then mark 2 parcels/)).toBeOnTheScreen();
+      expect(screen.queryByText('There is other news now')).not.toBeOnTheScreen();
+      expect(screen.getByRole('button', { name: 'Share message' })).toBeDisabled();
+      await press(mark);
+
+      await waitFor(() => expect(sent).toHaveLength(1));
+      expect(sent[0]?.items.map(({ tracking }) => tracking)).toEqual(['PX-1', 'PX-3']);
+      expect(share).toHaveBeenCalledTimes(1);
+    });
+
+    it('says the others are marked when only the answer got lost', async () => {
+      const lost = post('/api/ops/followups', async ({ request }) => {
+        const told = ((await request.json()) as (typeof sent)[number]).items.map((i) => i.tracking);
+        rows = rows.map((row) => (told.includes(row.tracking) ? asked(row) : row));
+        return HttpResponse.error();
+      });
+      await sendThenHear([stuck(1), stuck(2, {}, { kind: 'hub' }), stuck(3)], lost);
+      await screen.findByText(/so it is left out/);
+      await press(mark);
+
+      expect(await screen.findByText('Marked 2 parcels as followed up.')).toBeOnTheScreen();
+      expect(screen.queryByText(/may not have worked/)).not.toBeOnTheScreen();
+    });
+
+    it('marks nothing when every parcel has other news', async () => {
+      await sendThenHear([asked(stuck(1)), stuck(2, { followup: null }), asked(stuck(3))]);
+
+      expect(await screen.findByText('About #1, #2, #3.')).toBeOnTheScreen();
+      expect(screen.queryByRole('button', { name: mark })).not.toBeOnTheScreen();
+      await press('Start again with the latest');
+      expect(await screen.findByText('Nothing to ask about now')).toBeOnTheScreen();
+      expect(sent).toEqual([]);
+    });
   });
 
   it('is not taken from a courier that did not answer', async () => {
@@ -338,16 +420,21 @@ describe('when something goes wrong', () => {
   });
 
   it.each([
-    [page, '/api/ops/orders'],
-    ['/follow-ups/write?tracking=PX-1', '/api/ops/orders'],
-    ['/follow-ups/write?tracking=PX-1', '/api/ops/service'],
-  ])('offers another try on %s without %s', async (path, broken) => {
+    [page, '/api/ops/orders', 'Could not load your parcels'],
+    ['/follow-ups/write?tracking=PX-1', '/api/ops/orders', 'Could not load your parcels'],
+    [
+      '/follow-ups/write?tracking=PX-1',
+      '/api/ops/service',
+      "Could not get the courier's contact details",
+    ],
+  ])('offers another try on %s without %s', async (path, broken, title) => {
     let isDown = true;
     const down = get(broken, () =>
       isDown ? HttpResponse.json({ error: 'Down' }, { status: 503 }) : undefined,
     );
     await openWith(path, [stuck(1)], {}, down);
     await button('Try again');
+    expect(screen.getByRole('header', { name: title })).toBeOnTheScreen();
     isDown = false;
 
     await press('Try again');

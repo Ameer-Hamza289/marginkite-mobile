@@ -3,6 +3,7 @@ import { HttpResponse } from 'msw';
 import { type Question, questions } from '@/shared/ui';
 
 import { fireEvent, openApp, screen, waitFor } from './support/app';
+import { staysBelowTheScroll } from './support/layout';
 import { button, press } from './support/orderActions';
 import { savedItems } from './support/secureStore';
 import { get, post, put, remove, server } from './support/server';
@@ -133,12 +134,24 @@ describe('the expenses', () => {
     ).toBeOnTheScreen();
   });
 
+  it('count every entry under what it went to, also in a category no longer listed', async () => {
+    const courier = { ...lunch, id: 'e3', item: 'Rider', category: 'Old courier', amount: 500 };
+    books({ items: [...all.items, courier], categories: ['Packaging', 'Other'] });
+    await open('/expenses');
+
+    expect(await screen.findByLabelText('Spent: Rs 36,000')).toBeOnTheScreen();
+    expect(screen.getByLabelText('Other: Rs 25,000')).toBeOnTheScreen();
+    expect(screen.getByLabelText('Meta Ads: Rs 9,000')).toBeOnTheScreen();
+    expect(screen.getByLabelText('Packaging: Rs 1,500')).toBeOnTheScreen();
+    expect(screen.getByLabelText('Old courier: Rs 500')).toBeOnTheScreen();
+  });
+
   it('lead to an earlier month, which also says when ad spend is missing', async () => {
     books({ metaError: 'Session has expired' });
     await open('/expenses');
     await press('December 2025, Sales Rs 90,000, Rs 25,000');
     expect(await screen.findByLabelText('Sales less expenses: Rs 65,000')).toBeOnTheScreen();
-    expect(screen.getByText(/The ad spend is missing/)).toBeOnTheScreen();
+    expect(screen.getByText(/Ad spend from Meta is missing for now/)).toBeOnTheScreen();
   });
 
   it('cannot be opened when Meta reports them', async () => {
@@ -156,8 +169,11 @@ describe('the expenses', () => {
     await open('/expenses');
     expect(await screen.findByText('Shopify did not say what was sold.')).toBeOnTheScreen();
     expect(
-      screen.getByText('The ad spend is missing. Meta said: Session has expired'),
+      screen.getByText(
+        'Ad spend from Meta is missing for now. Reconnect Meta on the web dashboard if this stays.',
+      ),
     ).toBeOnTheScreen();
+    expect(screen.queryByText(/Session has expired/)).not.toBeOnTheScreen();
   });
 
   it('offer to add the first one', async () => {
@@ -166,6 +182,23 @@ describe('the expenses', () => {
     await press('Add expense');
     expect(await screen.findByLabelText('What for')).toBeOnTheScreen();
   });
+});
+
+it.each([
+  ['/expenses', 'Add expense'],
+  ['/expenses/new', 'Add expense'],
+  ['/expenses/rent', 'Save'],
+])('keeps the next step of %s under the thumb', async (path, label) => {
+  books();
+  await open(path);
+  expect(await staysBelowTheScroll(label)).toBe(true);
+});
+
+it('keeps the ways to end an expense in the page', async () => {
+  books();
+  await open('/expenses/rent');
+  expect(await staysBelowTheScroll('Stop repeating')).toBe(false);
+  expect(await staysBelowTheScroll('Delete')).toBe(false);
 });
 
 describe('adding an expense', () => {
@@ -223,6 +256,34 @@ describe('adding an expense', () => {
       date: '2026-01-05',
       repeat: { every: 'month', until: '2026-01-05' },
     });
+  });
+
+  it('keeps going when the last date is opened and closed without a pick', async () => {
+    const held = books();
+    await open('/expenses/new');
+    await type('What for', 'Packer salary');
+    await type('Amount', '30000');
+    await press('Every month');
+    await press('Last date (optional): Keeps going');
+    expect(await button('Last date (optional): Jan 15, 2026')).toBeOnTheScreen();
+    await press('Done');
+    expect(await button('Last date (optional): Keeps going')).toBeOnTheScreen();
+    await press('Last date (optional): Keeps going');
+    await press('Last date (optional): Jan 15, 2026');
+    expect(await button('Last date (optional): Keeps going')).toBeOnTheScreen();
+    await press('Add expense');
+
+    await waitFor(() => expect(held.sent).toHaveLength(1));
+    expect(held.sent[0]?.body).toMatchObject({ repeat: { every: 'month', until: null } });
+  });
+
+  it('keeps a first date that was opened and closed without a pick', async () => {
+    books();
+    await open('/expenses/new');
+    await press('Every month');
+    await press('First date: Jan 15, 2026');
+    await press('Done');
+    expect(await button('First date: Jan 15, 2026')).toBeOnTheScreen();
   });
 
   it('marks what is missing', async () => {
@@ -322,6 +383,27 @@ describe('one expense', () => {
     expect(held.sent).toHaveLength(1);
     await press('Save');
     await waitFor(() => expect(held.sent).toHaveLength(2));
+  });
+
+  it.each([
+    ['the connection dropped', () => HttpResponse.error()],
+    ['the server broke', () => HttpResponse.json({ error: 'Busy' }, { status: 500 })],
+  ])('takes its own save as done when %s but the server has it', async (_, fail) => {
+    const held = books();
+    await open('/expenses/e1');
+    await type('Note (optional)', ' For January ');
+    held.answer = () => {
+      held.now = { ...held.now, items: [{ ...lunch, note: 'For January' }] };
+      return fail();
+    };
+    await press('Save');
+    await screen.findByText(/may still have been saved/);
+    await waitFor(() => expect(screen.getByTestId('expense-save')).toBeEnabled());
+    await press('Save');
+
+    expect(await screen.findByLabelText('Spent: Rs 1,500')).toBeOnTheScreen();
+    expect(screen.queryByText(/was changed meanwhile/)).not.toBeOnTheScreen();
+    expect(held.sent).toHaveLength(1);
   });
 
   it('never changes the past when a change from this month on may have been saved already', async () => {

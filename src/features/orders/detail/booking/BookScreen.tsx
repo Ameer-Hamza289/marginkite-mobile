@@ -9,9 +9,10 @@ import { Line } from '../Section';
 import { RiskSection, WarningsSection } from '../StatusSections';
 import { BookingForm, type Corrections } from './BookingForm';
 import { CourierPicker } from './CourierPicker';
+import { sellsLabels } from './couriers';
 import { bookingFacts } from './changes';
 import { LabelForm } from './label/LabelForm';
-import type { Courier } from './schemas';
+import type { BookingDraft, Courier } from './schemas';
 import { useDraft } from './useDraft';
 
 type DraftProps = {
@@ -20,6 +21,10 @@ type DraftProps = {
   corrections: Corrections;
   onCorrect: (corrections: Corrections) => void;
 };
+
+/** Also without the server's word: a label booked with the courier form would spend money unseen. */
+const isLabelSale = (draft: BookingDraft, courier: Courier) =>
+  Boolean(draft.rates) || sellsLabels(courier.id);
 
 /** The booking form once the server has prepared it for this courier. */
 function CourierDraft({ context, courier, ...form }: DraftProps) {
@@ -32,7 +37,7 @@ function CourierDraft({ context, courier, ...form }: DraftProps) {
     return <ErrorState title="Could not prepare the booking" message={problem} onRetry={retry} />;
   }
   const { payload } = draft;
-  const Form = draft.rates ? LabelForm : BookingForm;
+  const Form = isLabelSale(draft, courier) ? LabelForm : BookingForm;
   return <Form context={context} courier={courier} draft={{ ...draft, payload }} {...form} />;
 }
 

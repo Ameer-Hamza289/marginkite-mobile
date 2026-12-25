@@ -25,6 +25,8 @@ type Props<Row> = {
   /** Above the rows, and scrolling with them. */
   header?: ReactNode;
   footer?: ReactElement;
+  /** Said when nothing matches, for a list that is not all there is. */
+  ifNotFound?: string;
   /** Said when there is not one row, whatever is searched. */
   ifNone: { title: string; message: string };
 };
@@ -69,7 +71,7 @@ function isFound(text: string, typed: string): boolean {
 
 /** A long list of the store, to search and to filter. It goes in a `StoreFrame`, as it scrolls by itself. */
 export function SearchList<Row>(props: Props<Row>) {
-  const { page, rows, keyOf, filters, textOf, what, header, ifNone } = props;
+  const { page, rows, keyOf, filters, textOf, what, header, ifNone, ifNotFound } = props;
   const { bottom } = useSafeAreaInsets();
   const [chosen, setChosen] = useState(filters[0]!.id);
   const [typed, setTyped] = useState('');
@@ -77,7 +79,10 @@ export function SearchList<Row>(props: Props<Row>) {
   const { takes } = filters.find(({ id }) => id === chosen)!;
   const shown = rows.filter((row) => takes(row) && isFound(textOf(row), searched));
   const nothing = rows.length
-    ? { title: 'Nothing found', message: 'Nothing matches. Try another word or filter.' }
+    ? {
+        title: 'Nothing found',
+        message: ifNotFound ?? 'Nothing matches. Try another word or filter.',
+      }
     : ifNone;
 
   return (

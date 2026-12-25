@@ -1,11 +1,12 @@
 import { useState } from 'react';
 
-import { type Page, useSendOnce, useStoreChange } from '@/features/business';
+import { type Page, StoreScroll, useSendOnce, useStoreChange } from '@/features/business';
 import { amountIn, exactMoney, quantity } from '@/shared/format';
 import { Button, Card, ErrorText, Text, TextField } from '@/shared/ui';
 
 import {
   aboutSupply,
+  type Count,
   type Restock,
   restock,
   saveCount,
@@ -13,6 +14,7 @@ import {
   type SupplyAndMoves,
 } from './api';
 import { SupplyPage, supplyRoute } from './SupplyPage';
+import { differenceOf } from './words';
 
 const LONGEST_NOTE = 60;
 const checkFirst = 'Check the count of this supply before you try again.';
@@ -109,12 +111,13 @@ function CountForm({ supply, page }: FormProps) {
   const [wrong, setWrong] = useState<string>();
   const { run, isPending, problem } = useStoreChange({
     storeId: page.store.id,
-    change: (token, body: { count: number; note: string }) => saveCount(token, supply.id, body),
+    change: (token, body: Count) => saveCount(token, supply.id, body, supply.onHand),
     stale: aboutSupply(supply.id),
     next: supplyRoute(supply.id),
     ifUnclear: checkFirst,
     isFilledIn: Boolean(typed.count.trim() || typed.note.trim()),
   });
+  const difference = differenceOf(amountIn(typed.count), supply.onHand);
   const submit = () => {
     const count = amountIn(typed.count);
     if (count === undefined) return setWrong('Enter how many you counted, such as 80');
@@ -135,6 +138,7 @@ function CountForm({ supply, page }: FormProps) {
         }}
         error={wrong}
       />
+      {difference ? <Text color="textMuted">{difference}</Text> : null}
       <NoteField value={typed.note} onChange={(note) => setTyped({ ...typed, note })} />
       <ErrorText message={problem} />
       <Button label="Save count" loading={isPending} disabled={page.isOutdated} onPress={submit} />
@@ -146,7 +150,11 @@ function CountForm({ supply, page }: FormProps) {
 export function RestockScreen() {
   return (
     <SupplyPage title="Add stock" isForm>
-      {(supply, page) => <RestockForm supply={supply} page={page} />}
+      {(supply, page) => (
+        <StoreScroll page={page}>
+          <RestockForm supply={supply} page={page} />
+        </StoreScroll>
+      )}
     </SupplyPage>
   );
 }
@@ -155,7 +163,11 @@ export function RestockScreen() {
 export function CountScreen() {
   return (
     <SupplyPage title="Correct the count" isForm>
-      {(supply, page) => <CountForm supply={supply} page={page} />}
+      {(supply, page) => (
+        <StoreScroll page={page}>
+          <CountForm supply={supply} page={page} />
+        </StoreScroll>
+      )}
     </SupplyPage>
   );
 }

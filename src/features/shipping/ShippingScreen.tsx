@@ -16,6 +16,7 @@ import {
   Card,
   DetailRow,
   EmptyState,
+  ErrorState,
   ErrorText,
   FigureRow,
   ShortList,
@@ -82,10 +83,23 @@ function Statuses({ data: { statuses }, currency }: CardProps) {
   );
 }
 
-function Report({ page: { data, store }, days }: ReportProps) {
+/** In plain words, as the server's own ("Shopify said 500") tell the owner nothing to do. */
+const failureText = {
+  orders: 'Your orders did not come through from Shopify. Try again in a few minutes.',
+  postex: 'Your courier did not answer. Try again in a few minutes.',
+};
+
+function failedSource({ orders, postex }: ShippingReport['connections']) {
+  if (orders.status === 'error') return 'orders';
+  if (postex.status === 'error') return 'postex';
+  return undefined;
+}
+
+function Report({ page, days }: ReportProps) {
+  const { data, store } = page;
   const couriers = useMe().data?.couriers ?? [];
   const nameOf = (id: string) => couriers.find((courier) => courier.id === id)?.name ?? id;
-  const { orders, postex } = data.connections;
+  const { postex } = data.connections;
   const { currency } = store;
 
   if (postex.status === 'demo') {
@@ -96,8 +110,16 @@ function Report({ page: { data, store }, days }: ReportProps) {
       />
     );
   }
-  const failed = [orders, postex].find(({ status }) => status === 'error');
-  if (failed) return <ErrorText message={`These figures could not be read: ${failed.error}`} />;
+  const failed = failedSource(data.connections);
+  if (failed) {
+    return (
+      <ErrorState
+        title="Parcels could not be read"
+        message={failureText[failed]}
+        onRetry={() => void page.readAgain()}
+      />
+    );
+  }
 
   const { scorecard } = data;
   const warning = costsWarning(data.kpis);

@@ -28,6 +28,8 @@ export type PriceRequest = LabelParcel & {
   courier: string;
   /** What the carrier collects from the customer. */
   invoicePayment: number;
+  /** The store's, which the amount is in. The carrier may price the label in another. */
+  invoiceCurrency: string;
 };
 
 export type LabelPurchase = PriceRequest & {

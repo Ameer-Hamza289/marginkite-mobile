@@ -61,6 +61,17 @@ function endsOf(now: PeriodStats, before?: PeriodStats) {
   return { first: nameOf(first?.label ?? ''), last: nameOf(last?.label ?? '') };
 }
 
+/** Which bars are which, by their shape, as colour alone would not tell everyone. With each one's total. */
+function legendOf(bars: Bar[], { now, before }: Comparison, currency: string) {
+  const total = (pick: (bar: Bar) => number) =>
+    money(
+      bars.reduce((sum, bar) => sum + pick(bar), 0),
+      currency,
+    );
+  const ours = `Narrow bars: ${now.name}, ${total(({ value }) => value)} in all.`;
+  return `${ours} Wide bars behind: ${before.name}, ${total((bar) => bar.before ?? 0)} in all.`;
+}
+
 export function SalesBars({ now, comparison, currency, ...rest }: Props) {
   const before = rest.before && fits(now, rest.before) ? rest.before : undefined;
   const { bars, unit } = barsOf({ now, before });
@@ -68,7 +79,7 @@ export function SalesBars({ now, comparison, currency, ...rest }: Props) {
   if (!now.series.length || bars.length < 2 || !hasSales) return null;
   const best = Math.max(...bars.map(({ value }) => value));
   const summary = `Best ${unit}: ${money(best, currency)}`;
-  const legend = `Green: ${comparison.now.name}. Grey: ${comparison.before.name}.`;
+  const legend = legendOf(bars, comparison, currency);
 
   return (
     <Card title={`Sales by ${unit}`} icon="bar-chart-outline">

@@ -27,6 +27,12 @@ function ProductList(page: Page<{ products: ListedProduct[] }>) {
       what="products"
       placeholder="Search name or SKU"
       renderItem={({ item }) => <ProductRow product={item} currency={currency} onOpen={open} />}
+      // Only the products changed last came, so one that exists can be missing from them.
+      ifNotFound={
+        products.length >= MOST_PRODUCTS
+          ? `No product matches among the ${MOST_PRODUCTS} changed last. Look for older ones in Shopify.`
+          : undefined
+      }
       ifNone={{ title: 'No products yet', message: 'Products you add in Shopify show here.' }}
       footer={
         products.length >= MOST_PRODUCTS ? (

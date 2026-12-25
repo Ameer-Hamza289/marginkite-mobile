@@ -57,10 +57,13 @@ export function useStoreChange<Input>(options: Options<Input>) {
   const saving = useOneAtATime(async (input: Input) => {
     try {
       await change(token, input);
-    } finally {
-      // Also after a failure: it may have been saved all the same.
+    } catch (error) {
+      // It may have been saved all the same, which only the page read again can show.
       await renew();
+      throw error;
     }
+    // The next page shows what it has while the rest is read again.
+    void renew();
   });
   const leave = useLeaveGuard(
     { filledIn: isFilledIn, busy: saving.isPending, isBusy: saving.isBusy },
@@ -72,6 +75,8 @@ export function useStoreChange<Input>(options: Options<Input>) {
   };
   return {
     run: (input: Input) => saving.run(input, goOn),
+    /** Goes on as after a save, for a change that the page, read again, shows was made already. */
+    goOn,
     isPending: saving.isPending,
     problem: savingProblem(saving.error, ifUnclear),
   };

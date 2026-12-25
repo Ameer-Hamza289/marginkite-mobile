@@ -18,10 +18,14 @@ export type Page<T> = {
   isOutdated: boolean;
   /** It is being read again right now. */
   isReading: boolean;
+  /** What is shown is the read before, kept while the one asked for loads. See `StoreRead.keepShown`. */
+  isPlaceholder: boolean;
   /** Shows a change that was just saved, before it is read again. */
   update: (change: (data: T) => T) => void;
-  /** Reads this page again, without the rest of the store that pulling down also renews. */
+  /** Reads this page again past every cache, without the rest of the store that pulling down also renews. */
   readAgain: () => Promise<unknown>;
+  /** Reads it from the server right now, such as just before a change. Fails when it cannot be read. */
+  readNow: () => Promise<T | null>;
   /** For a page that scrolls by itself, such as a long list. */
   refreshControl: ReactElement<ComponentProps<typeof PullToRefresh>>;
   /** Said above the rest when the newest read failed. */
@@ -46,12 +50,13 @@ type Props<T> = {
 type NotLoadedProps = {
   title: string;
   above?: ReactNode;
+  waiting?: string;
   error: Error | null;
   onRetry: () => void;
 };
 
 /** What there is to see before the page has been read. */
-function NotLoaded({ title, above, error, onRetry }: NotLoadedProps) {
+function NotLoaded({ title, above, waiting, error, onRetry }: NotLoadedProps) {
   const name = title.toLowerCase();
   return (
     <>
@@ -59,27 +64,41 @@ function NotLoaded({ title, above, error, onRetry }: NotLoadedProps) {
       {error ? (
         <ErrorState title={`Could not load ${name}`} message={error.message} onRetry={onRetry} />
       ) : (
-        <LoadingState label={`Loading ${name}`} />
+        <LoadingState label={waiting ?? `Loading ${name}`} shape="page" />
       )}
     </>
   );
 }
 
+/** The server answers with an invented store then, which must not be taken for this one. */
+function NotConnected({ title, onCheck }: { title: string; onCheck: () => void }) {
+  return (
+    <EmptyState
+      title="Shopify is not connected"
+      message={`Connect Shopify on the web dashboard to see ${title.toLowerCase()}.`}
+      action={{ label: 'Check again', onPress: onCheck }}
+    />
+  );
+}
+
 function Loaded<T>({ store, reloadStore, title, read, above, children }: PartProps<T>) {
-  const query = useStoreRead(store.id, typeof read === 'function' ? read(store) : read);
+  const storeRead = typeof read === 'function' ? read(store) : read;
+  const query = useStoreRead(store.id, storeRead);
   const { data, error, isRefetching, dataUpdatedAt, reload } = query;
 
-  if (data === null) {
+  const retry = () => void reload();
+
+  if (data === null) return <NotConnected title={title} onCheck={retry} />;
+  if (data === undefined) {
     return (
-      <EmptyState
-        title="Shopify is not connected"
-        message={`Connect Shopify on the web dashboard to see ${title.toLowerCase()}.`}
-        action={{ label: 'Check again', onPress: () => void reload() }}
+      <NotLoaded
+        title={title}
+        above={above}
+        waiting={storeRead.waiting}
+        error={error}
+        onRetry={retry}
       />
     );
-  }
-  if (data === undefined) {
-    return <NotLoaded title={title} above={above} error={error} onRetry={() => void reload()} />;
   }
   const refresh = () => {
     void reloadStore();
@@ -90,8 +109,10 @@ function Loaded<T>({ store, reloadStore, title, read, above, children }: PartPro
     store,
     isOutdated: Boolean(error),
     isReading: isRefetching,
+    isPlaceholder: query.isPlaceholderData,
     update: query.update,
-    readAgain: query.refetch,
+    readAgain: reload,
+    readNow: query.readNow,
     refreshControl: <PullToRefresh refreshing={isRefetching} onRefresh={refresh} />,
     outdated: (
       <Outdated
@@ -122,21 +143,33 @@ export function StoreFrame<T>(props: Props<T>) {
   );
 }
 
-type ScrollingProps<T> = { page: Page<T>; above?: ReactNode; children: ReactNode };
+type ScrollProps = {
+  page: Pick<Page<unknown>, 'refreshControl' | 'outdated'>;
+  above?: ReactNode;
+  /** Stays in place below what scrolls, such as a `BottomBar` with the page's next step. */
+  bar?: ReactNode;
+  children: ReactNode;
+};
 
-function Scrolling<T>({ page, above, children }: ScrollingProps<T>) {
+/** The scrolling body of a page about the business, for a page in a `StoreFrame` that has a bar below it. */
+export function StoreScroll({ page, above, bar, children }: ScrollProps) {
   const { bottom } = useSafeAreaInsets();
+  // A bar keeps clear of the phone's own edge by itself.
+  const end = bar ? spacing.lg : spacing.lg + bottom;
   return (
-    <ScrollView
-      contentContainerStyle={[styles.content, { paddingBottom: spacing.lg + bottom }]}
-      keyboardShouldPersistTaps="handled"
-      automaticallyAdjustKeyboardInsets
-      refreshControl={page.refreshControl}
-    >
-      {above}
-      {page.outdated}
-      {children}
-    </ScrollView>
+    <>
+      <ScrollView
+        contentContainerStyle={[styles.content, { paddingBottom: end }]}
+        keyboardShouldPersistTaps="handled"
+        automaticallyAdjustKeyboardInsets
+        refreshControl={page.refreshControl}
+      >
+        {above}
+        {page.outdated}
+        {children}
+      </ScrollView>
+      {bar}
+    </>
   );
 }
 
@@ -145,9 +178,9 @@ export function StoreCards<T>({ children, ...props }: PartProps<T>) {
   return (
     <Loaded {...props}>
       {(page) => (
-        <Scrolling page={page} above={props.above}>
+        <StoreScroll page={page} above={props.above}>
           {children(page)}
-        </Scrolling>
+        </StoreScroll>
       )}
     </Loaded>
   );
@@ -158,9 +191,9 @@ export function StorePage<T>({ children, ...props }: Props<T>) {
   return (
     <StoreFrame {...props}>
       {(page) => (
-        <Scrolling page={page} above={props.above}>
+        <StoreScroll page={page} above={props.above}>
           {children(page)}
-        </Scrolling>
+        </StoreScroll>
       )}
     </StoreFrame>
   );

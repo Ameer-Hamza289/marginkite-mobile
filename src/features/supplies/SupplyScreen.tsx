@@ -1,9 +1,10 @@
 import { useRouter } from 'expo-router';
 
 import { mayOpen } from '@/features/auth';
-import { useStoreChange } from '@/features/business';
+import { StoreScroll, useStoreChange } from '@/features/business';
 import { exactMoney, quantity, whenText } from '@/shared/format';
 import {
+  BottomBar,
   Button,
   Card,
   DetailRow,
@@ -86,11 +87,10 @@ function Actions({ supply, storeId, isOutdated }: ActionsProps) {
     });
     if (isSure) removal.run(undefined);
   };
-  const open = (form: 'restock' | 'count' | 'edit') =>
+  const open = (form: 'count' | 'edit') =>
     router.push({ pathname: `/supplies/[id]/${form}`, params: { id } });
   return (
     <>
-      <Button label="Add stock" onPress={() => open('restock')} />
       <Button label="Correct the count" variant="secondary" onPress={() => open('count')} />
       <Button label="Edit" variant="secondary" onPress={() => open('edit')} />
       <ErrorText message={removal.problem} />
@@ -106,19 +106,36 @@ function Actions({ supply, storeId, isOutdated }: ActionsProps) {
 }
 type ActionsProps = { supply: Supply; storeId: string; isOutdated: boolean };
 
+/** What is done most with a supply, kept under the thumb below its history. */
+function AddStock({ id }: { id: string }) {
+  const router = useRouter();
+  return (
+    <BottomBar>
+      <Button
+        label="Add stock"
+        onPress={() => router.push({ pathname: '/supplies/[id]/restock', params: { id } })}
+      />
+    </BottomBar>
+  );
+}
+
 /** One supply: how many are left, what can be done, and what happened to the count. */
 export function SupplyScreen() {
   return (
     <SupplyPage title="Supply">
-      {(supply, { data, store, isOutdated }) => (
-        <>
-          <InStock supply={supply} currency={store.currency} />
-          {mayOpen(store.role, 'stockChanges') ? (
-            <Actions supply={supply} storeId={store.id} isOutdated={isOutdated} />
-          ) : null}
-          <History moves={data.moves} currency={store.currency} timezone={store.timezone} />
-        </>
-      )}
+      {(supply, page) => {
+        const { data, store, isOutdated } = page;
+        const mayChange = mayOpen(store.role, 'stockChanges');
+        return (
+          <StoreScroll page={page} bar={mayChange ? <AddStock id={supply.id} /> : undefined}>
+            <InStock supply={supply} currency={store.currency} />
+            {mayChange ? (
+              <Actions supply={supply} storeId={store.id} isOutdated={isOutdated} />
+            ) : null}
+            <History moves={data.moves} currency={store.currency} timezone={store.timezone} />
+          </StoreScroll>
+        );
+      }}
     </SupplyPage>
   );
 }

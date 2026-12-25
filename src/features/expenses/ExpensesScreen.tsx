@@ -1,8 +1,8 @@
 import { type Href, useLocalSearchParams, useRouter } from 'expo-router';
 
-import { type Page, StorePage } from '@/features/business';
+import { type Page, StoreFrame, StorePage, StoreScroll } from '@/features/business';
 import { dayIn, money, monthName } from '@/shared/format';
-import { Button, Card, DetailRow, EmptyState, ShortList } from '@/shared/ui';
+import { BottomBar, Button, Card, DetailRow, EmptyState, ShortList } from '@/shared/ui';
 
 import { type Expenses, readExpenses } from './api';
 import { MonthCards } from './MonthCards';
@@ -57,37 +57,44 @@ function EarlierMonths({ data, currency, thisMonth }: Props & { thisMonth: strin
   );
 }
 
-function AllExpenses({ data, store }: Page<Expenses>) {
+function AllExpenses(page: Page<Expenses>) {
+  const { data, store } = page;
   const router = useRouter();
   const add = () => router.push(newExpense);
   const { items, recurring, metaError } = data;
   if (!items.length && !recurring.length && !metaError) {
     return (
-      <EmptyState
-        title="No expenses yet"
-        message="Add what the business spends, such as stock, packaging, rent and salaries, and see it next to your sales each month."
-        action={{ label: 'Add expense', onPress: add }}
-      />
+      <StoreScroll page={page}>
+        <EmptyState
+          title="No expenses yet"
+          message="Add what the business spends, such as stock, packaging, rent and salaries, and see it next to your sales each month."
+          action={{ label: 'Add expense', onPress: add }}
+        />
+      </StoreScroll>
     );
   }
   const thisMonth = monthOf(dayIn(store.timezone, new Date()));
   const card = { data, currency: store.currency };
-  return (
-    <>
-      <MonthCards {...card} month={thisMonth} />
+  const bar = (
+    <BottomBar>
       <Button label="Add expense" onPress={add} />
+    </BottomBar>
+  );
+  return (
+    <StoreScroll page={page} bar={bar}>
+      <MonthCards {...card} month={thisMonth} />
       <Repeating {...card} />
       <EarlierMonths {...card} thisMonth={thisMonth} />
-    </>
+    </StoreScroll>
   );
 }
 
 /** What the business spends, month by month, next to what it sells. */
 export function ExpensesScreen() {
   return (
-    <StorePage title="Expenses" parent="/business" read={readExpenses}>
+    <StoreFrame title="Expenses" parent="/business" read={readExpenses}>
       {(page) => <AllExpenses {...page} />}
-    </StorePage>
+    </StoreFrame>
   );
 }
 

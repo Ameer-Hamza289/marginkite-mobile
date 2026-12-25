@@ -50,9 +50,7 @@ function StartBar({
   const isTooMany = count > MOST_ORDERS;
   return (
     <BottomBar>
-      {isTooMany ? (
-        <Text style={styles.note}>{`Choose ${MOST_ORDERS} orders at most.`}</Text>
-      ) : null}
+      {isTooMany ? <Text>{`Choose ${MOST_ORDERS} orders at most.`}</Text> : null}
       <ButtonRow>
         {tasks.map((task, index) => (
           <Button
@@ -107,5 +105,4 @@ export function PickOrders({ rows, currency, ...bar }: Props) {
 
 const styles = StyleSheet.create({
   list: { padding: spacing.lg, paddingTop: 0, gap: spacing.sm },
-  note: { paddingBottom: spacing.sm },
 });

@@ -33,7 +33,8 @@ function OneBar({ bar, highest }: { bar: Bar; highest: number }) {
       {before === undefined ? null : (
         <View
           testID={`before-${id}`}
-          style={[styles.behind, { height: heightOf(before), backgroundColor: colors.border }]}
+          // Strong enough to see on the card, and still apart from the stub of an empty bar.
+          style={[styles.behind, { height: heightOf(before), backgroundColor: colors.inputBorder }]}
         />
       )}
       <View

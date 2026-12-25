@@ -9,15 +9,17 @@ type Props = {
   label: string;
   value: string;
   large?: boolean;
+  /** The value for a screen reader, such as "3.6 times". */
+  spoken?: string;
   /** What to keep in mind about it. */
   note?: string;
 };
 
-export function FigureRow({ label, value, large, note }: Props) {
+export function FigureRow({ label, value, large, spoken, note }: Props) {
   return (
     <View
       accessible
-      accessibilityLabel={[`${label}: ${value}`, note].filter(Boolean).join(', ')}
+      accessibilityLabel={[`${label}: ${spoken ?? value}`, note].filter(Boolean).join(', ')}
       style={styles.all}
     >
       <View style={styles.row}>

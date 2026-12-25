@@ -40,14 +40,30 @@ function Against({ comparison }: { comparison: Comparison }) {
   );
 }
 
-type CardsProps = { page: Page<Compared>; comparison: Comparison };
+/** While other days are read, the last ones stay, under their own names. */
+function Reading({ comparison }: { comparison: Comparison }) {
+  return (
+    <Text size="label" color="textMuted" accessibilityRole="progressbar">
+      {`Reading ${daysOf(comparison.now)} and ${daysOf(comparison.before)}…`}
+    </Text>
+  );
+}
 
-function ComparisonCards({ page, comparison }: CardsProps) {
+type CardsProps = { page: Page<Compared>; asked: Comparison };
+
+function ComparisonCards({ page, asked }: CardsProps) {
   const { data, store } = page;
+  const { comparison } = data;
+  const reading = page.isPlaceholder ? <Reading comparison={asked} /> : null;
   const shown = shownOf(data);
   if (!shown) {
     const since = 'hidden' in data.now ? data.now.orderHistoryFrom : '';
-    return <EmptyState title="These days cannot be counted" message={onlyLast60Days(since)} />;
+    return (
+      <>
+        {reading}
+        <EmptyState title="These days cannot be counted" message={onlyLast60Days(since)} />
+      </>
+    );
   }
   const { currency, timezone } = store;
   const { now, before } = shown;
@@ -56,7 +72,7 @@ function ComparisonCards({ page, comparison }: CardsProps) {
 
   return (
     <>
-      <Against comparison={comparison} />
+      {reading}
       <Card title={daysOf(comparison.now)} icon="calendar-outline">
         <Text size="label" color="textMuted">
           Compared with {daysOf(comparison.before)}
@@ -96,17 +112,18 @@ export function ComparisonScreen() {
   const { period, against } = useLocalSearchParams<{ period: string; against?: string }>();
   const today = useToday();
   const comparison = comparisonFor(period, today, against);
-  const { now, before } = comparison ?? comparisonFor('today', today)!;
+  const asked = comparison ?? comparisonFor('today', today)!;
 
   return (
     <StorePage
       title={comparison?.title ?? 'Stats'}
       parent="/stats"
-      read={readCompared(now, before)}
+      read={readCompared(asked)}
+      above={<Against comparison={asked} />}
     >
       {(page) =>
         comparison ? (
-          <ComparisonCards page={page} comparison={comparison} />
+          <ComparisonCards page={page} asked={comparison} />
         ) : (
           <EmptyState title="Nothing to compare" message="Go back and pick other days." />
         )
