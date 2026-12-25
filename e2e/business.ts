@@ -1,4 +1,5 @@
 import type { Answer } from './fakeServer.ts';
+import { createFakeAutomation } from './automation.ts';
 import { createFakeCosting } from './costing.ts';
 import { createFakeExpenses } from './expenses.ts';
 import { createFakeProducts } from './products.ts';
@@ -32,6 +33,7 @@ const payout = (days: number, cod: number, parcels: number) => {
 
 /** The store's money, besides its daily orders. */
 export function createFakeBusiness() {
+  const automation = createFakeAutomation();
   const products = createFakeProducts();
   const costing = createFakeCosting();
   const supplies = createFakeSupplies();
@@ -68,6 +70,7 @@ export function createFakeBusiness() {
       return ok({ ok: true });
     }
     return (
+      automation(method, path, body) ??
       products(method, path, body) ??
       costing(method, path, body) ??
       supplies(method, path, body) ??

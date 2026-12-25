@@ -15,6 +15,7 @@ const pages: Record<string, { label: string; href: Href }> = {
   '#orders': { label: 'Open Orders', href: '/orders' },
   '#costing': { label: 'Open Costing', href: '/costing' },
   '#products': { label: 'Open Products', href: '/products' },
+  '#automation': { label: 'Open Automation', href: '/automation' },
   '#shipping': { label: 'Open Shipping', href: '/shipping' },
 };
 

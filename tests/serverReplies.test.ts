@@ -1,3 +1,12 @@
+import {
+  activityReply,
+  addressesReply,
+  approvalsReply,
+  automationReply,
+  checkReply,
+  decidedReply,
+  settingsSavedReply,
+} from '@/features/automation/api';
 import { stockReply } from '@/features/stock/api';
 import {
   costingReply,
@@ -76,6 +85,13 @@ const readers: Record<string, Reader> = {
   costSaved: { reads: /^cost saved$/, schema: costSavedReply },
   costRemoved: { reads: /^cost removed$/, schema: costRemovedReply },
   costsSent: { reads: /^costs sent$/, schema: costsSentReply },
+  automation: { reads: /^service/, schema: automationReply },
+  settings: { reads: /^settings (saved|asked for)$/, schema: settingsSavedReply },
+  approvals: { reads: /^approvals/, schema: approvalsReply },
+  approval: { reads: /^approval given$/, schema: decidedReply },
+  addresses: { reads: /^addresses$/, schema: addressesReply },
+  check: { reads: /^check$/, schema: checkReply },
+  activity: { reads: /^activity$/, schema: activityReply },
   stock: { reads: /^stock$/, schema: stockReply },
   supplies: { reads: /^supplies/, schema: suppliesReply },
   supplyMoves: { reads: /^supply history/, schema: movesReply },
@@ -100,6 +116,9 @@ const readers: Record<string, Reader> = {
 
 /** Fields that no recorded reply has yet, each with the reason. */
 const notRecorded = [
+  // Only when an order was held for a call.
+  'automation: lastSummary.held',
+  'check: held',
   // Waits for aboubakarch/tehreer-dashboard#28.
   'months: months[].couriersLive',
   'months: months[].couriersSilent',

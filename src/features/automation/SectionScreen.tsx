@@ -1,0 +1,66 @@
+import { useLocalSearchParams } from 'expo-router';
+import type { ComponentType } from 'react';
+
+import { type Page, StorePage } from '@/features/business';
+import { Button, EmptyState, ErrorText, Text } from '@/shared/ui';
+
+import { type Automation, readAutomation } from './api';
+import { CourierSection } from './CourierSection';
+import { type SectionId, sections } from './sections';
+import {
+  BookingSection,
+  ContactSection,
+  MoneySection,
+  ParcelSection,
+  type SectionProps,
+} from './SettingsSections';
+import { useSettingsForm } from './useSettingsForm';
+
+const contents: Record<SectionId, ComponentType<SectionProps>> = {
+  booking: BookingSection,
+  couriers: CourierSection,
+  parcels: ParcelSection,
+  contacts: ContactSection,
+  money: MoneySection,
+};
+
+const NEEDS_APPROVAL: Partial<Record<SectionId, string>> = {
+  booking: 'The owner or an admin has to approve the switches for booking, holding and fulfilling.',
+  contacts: 'The owner or an admin has to approve changes here.',
+};
+
+function SettingsForm({ page, id }: { page: Page<Automation>; id: SectionId }) {
+  const { form, save, isFilledIn, isPending, message } = useSettingsForm(page);
+  const Content = contents[id];
+  const approval = page.store.role === 'manager' ? NEEDS_APPROVAL[id] : undefined;
+  return (
+    <>
+      <Content form={form} data={page.data} storeId={page.store.id} />
+      {approval ? <Text color="textMuted">{approval}</Text> : null}
+      <ErrorText message={message} />
+      <Button
+        label="Save"
+        loading={isPending || (isFilledIn && page.isReading)}
+        disabled={!isFilledIn || page.isOutdated || page.isReading}
+        onPress={() => void save()}
+      />
+    </>
+  );
+}
+
+/** One group of the settings. */
+export function SectionScreen() {
+  const { section } = useLocalSearchParams<{ section: string }>();
+  const found = sections.find(({ id }) => id === section);
+  return (
+    <StorePage title={found?.title ?? 'Settings'} parent="/automation" read={readAutomation}>
+      {(page) =>
+        found ? (
+          <SettingsForm page={page} id={found.id} />
+        ) : (
+          <EmptyState title="Page not found" message="Go back and choose from the list." />
+        )
+      }
+    </StorePage>
+  );
+}

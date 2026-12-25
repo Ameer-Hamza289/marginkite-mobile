@@ -320,6 +320,30 @@ async function noteExpenses() {
   await record('expense deleted', `/api/expenses/${added.id}`, {}, { method: 'DELETE' });
 }
 
+/** What the server does by itself: a store manager asks for a change, and the owner approves it. */
+async function automate() {
+  const changed = {
+    codLateDays: 12,
+    courierRules: [{ when: 'codOver', value: 9000, courier: 'postex' }],
+  };
+  await record('settings saved', '/api/settings', changed, { method: 'PUT' });
+  await asMember('manager', async () => {
+    const wanted = { riskHold: true, senderName: 'Phone Desk' };
+    await record('settings asked for', '/api/settings', wanted, { method: 'PUT' });
+    await record('approvals as manager', '/api/approvals');
+  });
+  const { approvals } = await record('approvals', '/api/approvals');
+  await record('approval given', `/api/approvals/${approvals[0].id}/approve`, {});
+  await record('approvals decided', '/api/approvals');
+  await record('addresses', '/api/postex/addresses');
+  await record('check', '/api/ops/service/run', {});
+  await record('service after a check', '/api/ops/service');
+  const events = await record('activity', '/api/ops/activity');
+  // One of each kind says as much as all of them.
+  const kinds = new Map(events.map((event: { type: string }) => [event.type, event]));
+  replies.activity = { status: 200, body: [...kinds.values()] };
+}
+
 async function keepCosts() {
   const cost = '/api/costing/items/RING-G';
   const gift = { key: 'gift', label: 'Gift box', lostOnReturn: false };
@@ -394,6 +418,7 @@ try {
   await countSupplies();
   await changeProduct();
   await keepCosts();
+  await automate();
   await noteExpenses();
   await readStats();
   const today = new Date().toISOString().slice(0, 10);

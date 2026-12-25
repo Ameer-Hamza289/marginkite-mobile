@@ -39,6 +39,10 @@ const groups: { title: string; entries: Entry[] }[] = [
       { label: 'Expenses', icon: 'receipt-outline', href: '/expenses' },
     ],
   },
+  {
+    title: 'How it runs',
+    entries: [{ label: 'Automation', icon: 'flash-outline', href: '/automation' }],
+  },
 ];
 
 function Entries({ role }: { role: Parameters<typeof mayOpen>[0] }) {

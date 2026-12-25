@@ -358,12 +358,6 @@ export function createFakeServer() {
     if (path === '/api/me') return ok(me);
     if (path === '/api/dashboard') return ok(dashboard(query));
     if (path === '/api/ops/orders') return ok(listOf(orders));
-    if (path === '/api/ops/service')
-      return ok({
-        autoBook: false,
-        settings: { notifyCustomer: false, postexWhatsapp: '0300 7654321' },
-        contactDefaults: { name: 'Pearl House', email: 'care@example.com', phone: '0300 1112223' },
-      });
     if (path === '/api/ops/new-order') return ok(newOrderSetup);
     if (path === '/api/ops/pickup') return ok(waitingForRider(orders));
     if (path === '/api/couriers/postex/label')

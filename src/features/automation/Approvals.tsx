@@ -1,0 +1,127 @@
+import { useQueryClient } from '@tanstack/react-query';
+import { useState } from 'react';
+
+import { useToken } from '@/features/auth';
+import { type Page, savingProblem } from '@/features/business';
+import { useOneAtATime } from '@/shared/api';
+import { whenText } from '@/shared/format';
+import { Button, ButtonRow, Card, ErrorText, questions, Text } from '@/shared/ui';
+
+import { ACTIVITY, type Approval, type Automation, AUTOMATION, decide, type Decision } from './api';
+import { changeText, recentApprovals, statusText } from './words';
+
+type Decided = { id: string; decision: Decision };
+
+function useDecide(storeId: string) {
+  const token = useToken();
+  const queryClient = useQueryClient();
+  return useOneAtATime(async ({ id, decision }: Decided) => {
+    try {
+      await decide(token, id, decision);
+    } finally {
+      // Also after a failure: someone else may have decided it, or it went through all the same.
+      await Promise.all(
+        [AUTOMATION, ACTIVITY, 'follow-up-contacts'].map((read) =>
+          queryClient.invalidateQueries({ queryKey: [read, storeId] }),
+        ),
+      );
+    }
+  });
+}
+
+const questionBefore = (decision: Decision, { by, changes }: Approval) => {
+  const what = changes.map(changeText).join('\n');
+  if (decision === 'approve') {
+    return {
+      title: 'Approve this change?',
+      text: `${what}\n\nIt applies right away.`,
+      yes: 'Approve',
+    };
+  }
+  return {
+    title: 'Turn this change down?',
+    text: `${what}\n\nNothing changes, and ${by} sees that it was not approved.`,
+    yes: 'Turn down',
+    destructive: true,
+  };
+};
+
+type OneProps = {
+  approval: Approval;
+  timezone: string;
+  /** Left out for someone who may not decide. */
+  onDecide?: (decision: Decision) => void;
+  disabled: boolean;
+  /** Which decision about it is on its way. */
+  sending?: Decision;
+};
+
+function OneApproval({ approval, timezone, onDecide, disabled, sending }: OneProps) {
+  const { by, createdAt, changes, status } = approval;
+  return (
+    <>
+      <Text strong>{changes.map(changeText).join('\n')}</Text>
+      <Text size="label" color="textMuted">
+        {`${by}, ${whenText(timezone, createdAt, new Date())}`}
+      </Text>
+      {status === 'pending' && onDecide ? (
+        <ButtonRow>
+          <Button
+            label="Approve"
+            loading={sending === 'approve'}
+            disabled={disabled}
+            onPress={() => onDecide('approve')}
+          />
+          <Button
+            label="Turn down"
+            variant="secondary"
+            loading={sending === 'reject'}
+            disabled={disabled}
+            onPress={() => onDecide('reject')}
+          />
+        </ButtonRow>
+      ) : (
+        <Text size="label" color={status === 'approved' ? 'brand' : 'textMuted'} strong>
+          {statusText(approval)}
+        </Text>
+      )}
+    </>
+  );
+}
+
+/** What store managers asked for, which an owner or admin decides. */
+export function Approvals({ data, store, isOutdated, isReading }: Page<Automation>) {
+  const deciding = useDecide(store.id);
+  const [last, setLast] = useState<Decided>();
+  const shown = recentApprovals(data.approvals, new Date().getTime());
+  if (!shown.length) return null;
+
+  const ask = async (approval: Approval, decision: Decision) => {
+    if (!(await questions.ask(questionBefore(decision, approval)))) return;
+    const decided = { id: approval.id, decision };
+    setLast(decided);
+    deciding.run(decided);
+  };
+  return (
+    <Card title="Approvals" icon="shield-checkmark-outline">
+      <Text size="label" color="textMuted">
+        {data.canDecide
+          ? 'What a store manager asked to change. Nothing changes until you approve it.'
+          : 'What you asked to change. It applies once the owner or an admin approves it.'}
+      </Text>
+      {shown.map((approval) => (
+        <OneApproval
+          key={approval.id}
+          approval={approval}
+          timezone={store.timezone}
+          sending={deciding.isPending && last?.id === approval.id ? last.decision : undefined}
+          disabled={isOutdated || isReading || deciding.isPending}
+          onDecide={data.canDecide ? (decision) => void ask(approval, decision) : undefined}
+        />
+      ))}
+      <ErrorText
+        message={savingProblem(deciding.error, 'Look above whether it is still waiting.')}
+      />
+    </Card>
+  );
+}
