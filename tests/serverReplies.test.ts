@@ -154,6 +154,9 @@ const notRecorded = [
   // Only a store with Meta Ads gets these.
   'expenses: items[].auto',
   'expenses: items[].superseded',
+  // The server sends only the ids of a product's variants yet, so a new price cannot list what each costs.
+  'costing: rows[].variants[].price',
+  'costing: rows[].variants[].title',
   'order: storeId', // The server says it for lists, but not yet for a single order.
   'tracked: storeId', // Nor yet for a tracked parcel.
 ];

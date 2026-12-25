@@ -11,6 +11,8 @@ type Props = {
   currency: string;
   /** What it sells for now, if it does. */
   price?: number | null;
+  /** The price that saving would send to Shopify, typed or suggested. */
+  newPrice?: number;
 };
 
 /** What a price leaves after the costs, before ads. */
@@ -27,7 +29,7 @@ function Margin({ price, total, currency, label }: MarginProps) {
 type MarginProps = { price: number; total: number; currency: string; label: string };
 
 /** The total cost and the price that the store's rules ask for, while the costs are typed. */
-export function CostSum({ costs, rules, currency, price }: Props) {
+export function CostSum({ costs, rules, currency, price, newPrice }: Props) {
   if (!costs) {
     return (
       <Card tone="ink">
@@ -47,7 +49,14 @@ export function CostSum({ costs, rules, currency, price }: Props) {
       {compareAt ? (
         <FigureRow label="Price before the sale" value={money(compareAt, currency)} />
       ) : null}
-      <Margin label="Leaves, before ads" price={suggested} total={total} currency={currency} />
+      <Margin
+        label={
+          newPrice ? `Leaves at ${money(newPrice, currency)}, before ads` : 'Leaves, before ads'
+        }
+        price={newPrice ?? suggested}
+        total={total}
+        currency={currency}
+      />
       {price ? (
         <Margin
           label={`At ${money(price, currency)}, as now`}

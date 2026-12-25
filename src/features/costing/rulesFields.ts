@@ -78,14 +78,29 @@ function tierProblems({ tiers }: RulesFields): [string, boolean, string][] {
 }
 
 const isPrefix = (typed: string) => /^[A-Za-z]{2,5}$/.test(typed.trim());
+const prefixOf = (typed: string) => typed.trim().toUpperCase();
+
+/** Two kinds with one prefix would share their SKUs and their choice in the cost form. */
+function prefixProblem(categories: CategoryFields[], at: number): [string, boolean, string] {
+  const { id, prefix } = categories[at]!;
+  const name = `${id}:prefix`;
+  if (!isPrefix(prefix)) return [name, false, 'Enter 2 to 5 letters, such as RNG'];
+  const code = prefixOf(prefix);
+  const before = categories.slice(0, at).find((one) => prefixOf(one.prefix) === code);
+  return [
+    name,
+    !before,
+    `${code} is used by ${before?.label.trim() || 'another kind'}. Enter another`,
+  ];
+}
 
 /** The problems of a kind of product are named by its id, so that it can be opened. */
 function categoryProblems({ categories, costFields }: RulesFields): [string, boolean, string][] {
-  return categories.flatMap(({ id, prefix, label, packaging, shipping, extras }) => {
+  return categories.flatMap(({ id, label, packaging, shipping, extras }, at) => {
     const amounts = { packaging, shipping, ...extras };
     const names = ['packaging', 'shipping', ...costFields.map(({ key }) => key)];
     return [
-      [`${id}:prefix`, isPrefix(prefix), 'Enter 2 to 5 letters, such as RNG'],
+      prefixProblem(categories, at),
       [`${id}:label`, Boolean(label.trim()), 'Enter a name, such as Rings'],
       ...names.map((name): [string, boolean, string] => [
         `${id}:${name}`,
@@ -125,7 +140,7 @@ export const rulesOf = (fields: RulesFields): Rules => ({
   roundCutoff: amount(fields.roundCutoff),
   costFields: fields.costFields.map((field) => ({ ...field, label: field.label.trim() })),
   categories: fields.categories.map(({ prefix, label, type, packaging, shipping, extras }) => ({
-    prefix: prefix.trim().toUpperCase(),
+    prefix: prefixOf(prefix),
     label: label.trim(),
     type: type.trim() || label.trim(),
     packaging: amount(packaging),
