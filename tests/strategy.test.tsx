@@ -4,10 +4,20 @@ import { planAfter, profitOf } from '@/features/strategy/plan';
 
 import { strategyReport } from '../e2e/strategy.ts';
 
-import { act, openApp, screen } from './support/app';
+import { act, fireEvent, openApp, screen } from './support/app';
 import { press } from './support/orderActions';
 import { savedItems } from './support/secureStore';
 import { get, server } from './support/server';
+
+// React Native's own test stand-in for pull-to-refresh drops the handler, so it could not be pulled.
+jest.mock('react-native/Libraries/Components/RefreshControl/RefreshControl', () => {
+  const { createElement } = jest.requireActual('react');
+  const { View } = jest.requireActual('react-native');
+  return {
+    __esModule: true,
+    default: (props: object) => createElement(View, { ...props, testID: 'pull-to-refresh' }),
+  };
+});
 
 function answer(changes: object = {}, connections: object = {}) {
   const asked: string[] = [];
@@ -262,6 +272,59 @@ describe('strategy', () => {
     expect(await screen.findByLabelText('Profit before ads: Rs 61,000')).toBeOnTheScreen();
     expect(screen.getByText(/^Ad spend is not known/)).toBeOnTheScreen();
     expect(screen.queryByLabelText(/^Ad spend:/)).not.toBeOnTheScreen();
+  });
+});
+
+describe('when strategy cannot be read', () => {
+  it.each([
+    ['the server breaks', () => HttpResponse.json({ error: 'Broken' }, { status: 500 })],
+    ['the phone is offline', () => HttpResponse.error()],
+  ])('says so, and reads again past the cache: %s', async (_, failure) => {
+    server.use(get('/api/strategy', failure));
+    await open();
+    expect(await screen.findByText('Could not load strategy')).toBeOnTheScreen();
+    expect(screen.queryByText(/Rs/)).not.toBeOnTheScreen();
+
+    const asked = answer();
+    await press('Try again');
+    expect(await screen.findByLabelText('Profit: Rs 61,000')).toBeOnTheScreen();
+    expect(asked).toEqual(['?days=60&refresh=1']);
+  });
+
+  it('gives the first read 90 seconds, then says it could not load', async () => {
+    server.use(
+      get('/api/strategy', async () => {
+        await new Promise((resolve) => setTimeout(resolve, 120_000));
+        return HttpResponse.json(strategyReport);
+      }),
+    );
+    await open();
+    await act(() => jest.advanceTimersByTimeAsync(85_000));
+    expect(screen.queryByText('Could not load strategy')).not.toBeOnTheScreen();
+    await act(() => jest.advanceTimersByTimeAsync(6_000));
+    expect(await screen.findByText('Could not load strategy')).toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: 'Try again' })).toBeOnTheScreen();
+  });
+
+  it('can still be asked for other days', async () => {
+    server.use(get('/api/strategy', () => HttpResponse.json({ error: 'Broken' }, { status: 500 })));
+    await open();
+    expect(await screen.findByText('Could not load strategy')).toBeOnTheScreen();
+
+    const asked = answer();
+    await press('90 days');
+    expect(await screen.findByLabelText('Profit: Rs 61,000')).toBeOnTheScreen();
+    expect(screen.getByText('Last 90 days')).toBeOnTheScreen();
+    expect(asked).toEqual(['?days=90']);
+  });
+
+  it('asks the server for fresh figures when pulled', async () => {
+    const asked = answer();
+    await open();
+    await screen.findByLabelText('Profit: Rs 61,000');
+    await fireEvent(screen.getByTestId('pull-to-refresh'), 'refresh');
+    await act(() => jest.advanceTimersByTimeAsync(10));
+    expect(asked).toEqual(['?days=60', '?days=60&refresh=1']);
   });
 });
 
