@@ -67,11 +67,11 @@ appId: com.marginkite.app
     visible: Not created yet.*
     timeout: 180000
 - takeScreenshot: ${SCHEME}-new-order-refused
+# Not centred: with large text the bar at the bottom leaves too little page to centre a field in.
 - scrollUntilVisible:
     element:
       id: new-order-phone
     direction: UP
-    centerElement: true
     timeout: 180000
 - tapOn:
     id: new-order-phone
