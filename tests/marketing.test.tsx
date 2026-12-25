@@ -179,6 +179,24 @@ it.each(['/marketing', '/marketing/c-watch'])(
   },
 );
 
+it("names Meta's other statuses plainly, and none it does not know", async () => {
+  const [first] = marketingReport.campaigns;
+  const statuses = ['ARCHIVED', 'DELETED', 'WITH_ISSUES', 'SOMETHING_NEW'];
+  const campaigns = statuses.map((status, index) => ({
+    ...first,
+    id: `c-${index}`,
+    name: `Campaign ${index}`,
+    status,
+  }));
+  answer({}, { campaigns });
+  await open();
+  expect(await screen.findByLabelText(/^Campaign 0, Stopped · /)).toBeOnTheScreen();
+  expect(screen.getByLabelText(/^Campaign 1, Deleted · /)).toBeOnTheScreen();
+  expect(screen.getByLabelText(/^Campaign 2, Has a problem · /)).toBeOnTheScreen();
+  expect(screen.getByLabelText(/^Campaign 3, Rs 24,000 spent · /)).toBeOnTheScreen();
+  expect(screen.queryByText(/Paused/)).not.toBeOnTheScreen();
+});
+
 it('says so when nothing ran', async () => {
   const funnel = marketingReport.funnel.map((step) => ({ ...step, value: 0 }));
   answer({}, { campaigns: [], funnel, sources: [] });
