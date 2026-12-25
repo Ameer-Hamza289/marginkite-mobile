@@ -471,6 +471,12 @@ describe('the settings', () => {
     expect(sent[0]!.body).toEqual({ senderName: 'Pearl Desk', senderPhone: '0300 1' });
   });
 
+  it('keep Save under the thumb below a long page', async () => {
+    serve();
+    await open('/automation/booking');
+    expect(await screen.findByTestId('bottom-bar')).toContainElement(await button('Save'));
+  });
+
   it('are not saved while something is wrong with them', async () => {
     const sent = serve();
     await open('/automation/booking');

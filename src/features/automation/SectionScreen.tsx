@@ -2,8 +2,8 @@ import { useLocalSearchParams } from 'expo-router';
 import type { ComponentType } from 'react';
 
 import { isManager } from '@/features/auth';
-import { type Page, StorePage } from '@/features/business';
-import { Button, EmptyState, ErrorText, Text } from '@/shared/ui';
+import { type Page, StoreFrame, StoreScroll } from '@/features/business';
+import { BottomBar, Button, EmptyState, ErrorText, Text } from '@/shared/ui';
 
 import { type Automation, readAutomation } from './api';
 import { CourierSection } from './CourierSection';
@@ -32,14 +32,35 @@ const NEEDS_APPROVAL: Partial<Record<SectionId, string>> = {
   contacts: 'The owner or an admin has to approve changes here.',
 };
 
+type SaveProps = Pick<
+  ReturnType<typeof useSettingsForm>,
+  'save' | 'isFilledIn' | 'isPending' | 'message'
+> & {
+  page: Page<Automation>;
+};
+
+/** The page's next step, kept under the thumb below the long settings. */
+const SaveBar = ({ page, save, isFilledIn, isPending, message }: SaveProps) => (
+  <BottomBar>
+    <ErrorText message={message} />
+    <Button
+      label="Save"
+      loading={isPending || (isFilledIn && page.isReading)}
+      disabled={!isFilledIn || page.isOutdated || page.isReading}
+      onPress={() => void save()}
+    />
+  </BottomBar>
+);
+
 function SettingsForm({ page, id }: { page: Page<Automation>; id: SectionId }) {
-  const { form, save, isFilledIn, isPending, message } = useSettingsForm(page);
+  const { form, ...saving } = useSettingsForm(page);
   const Content = contents[id];
+  const mayChange = isManager(page.store.role);
   const approval = page.store.role === 'manager' ? NEEDS_APPROVAL[id] : undefined;
   const { settings, approvals } = page.data;
   const waiting = approval ? waitingChanges(settings, approvals).map(changeText) : [];
   return (
-    <>
+    <StoreScroll page={page} bar={mayChange ? <SaveBar page={page} {...saving} /> : null}>
       <Content
         form={form}
         data={page.data}
@@ -50,18 +71,8 @@ function SettingsForm({ page, id }: { page: Page<Automation>; id: SectionId }) {
       {waiting.length ? (
         <Text color="textMuted">{`Already waiting for approval:\n${waiting.join('\n')}`}</Text>
       ) : null}
-      <ErrorText message={message} />
-      {isManager(page.store.role) ? (
-        <Button
-          label="Save"
-          loading={isPending || (isFilledIn && page.isReading)}
-          disabled={!isFilledIn || page.isOutdated || page.isReading}
-          onPress={() => void save()}
-        />
-      ) : (
-        <Text color="textMuted">{ONLY_MANAGERS}</Text>
-      )}
-    </>
+      {mayChange ? null : <Text color="textMuted">{ONLY_MANAGERS}</Text>}
+    </StoreScroll>
   );
 }
 
@@ -70,14 +81,16 @@ export function SectionScreen() {
   const { section } = useLocalSearchParams<{ section: string }>();
   const found = sections.find(({ id }) => id === section);
   return (
-    <StorePage title={found?.title ?? 'Settings'} parent="/automation" read={readAutomation}>
+    <StoreFrame title={found?.title ?? 'Settings'} parent="/automation" read={readAutomation}>
       {(page) =>
         found ? (
           <SettingsForm page={page} id={found.id} />
         ) : (
-          <EmptyState title="Page not found" message="Go back and choose from the list." />
+          <StoreScroll page={page}>
+            <EmptyState title="Page not found" message="Go back and choose from the list." />
+          </StoreScroll>
         )
       }
-    </StorePage>
+    </StoreFrame>
   );
 }
