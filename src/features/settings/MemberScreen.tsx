@@ -1,8 +1,17 @@
 import { useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 
-import { type Page, useStoreChange } from '@/features/business';
-import { Button, Card, ChoiceList, EmptyState, ErrorText, questions, Text } from '@/shared/ui';
+import { type Page, StoreScroll, useStoreChange } from '@/features/business';
+import {
+  BottomBar,
+  Button,
+  Card,
+  ChoiceList,
+  EmptyState,
+  ErrorText,
+  questions,
+  Text,
+} from '@/shared/ui';
 
 import { AdminPage } from './AdminPage';
 import {
@@ -18,29 +27,58 @@ import { roleChoices, roleMeans } from './words';
 const REMOVE = 'remove';
 type Change = Role | typeof REMOVE;
 
+/** Asked only when it is about an admin, who can do everything here but change the owner. */
+function mayGive(role: Role, { name, role: before }: Member) {
+  if (role !== 'admin' && before !== 'admin') return true;
+  const gets = role === 'admin';
+  return questions.ask({
+    title: gets ? `Make ${name} an admin?` : `Take admin from ${name}?`,
+    text: gets
+      ? 'They can change the store, its connections and the team, and remove anyone but the owner.'
+      : 'They can no longer change the store, its connections or the team.',
+    yes: gets ? 'Make admin' : 'Take it',
+    destructive: !gets,
+  });
+}
+
 type FormProps = {
+  page: Page<StoreSettings>;
   member: Member;
-  storeName: string;
   chosen: Role;
   onChoose: (role: Role) => void;
   onSave: (change: Change) => void;
   sending?: Change;
-  isDisabled: boolean;
+  problem?: string;
 };
 
 function MemberForm(props: FormProps) {
-  const { member, storeName, chosen, onChoose, onSave, sending, isDisabled } = props;
+  const { page, member, chosen, onChoose, onSave, sending, problem } = props;
+  const isDisabled = page.isOutdated || page.isReading || sending !== undefined;
+  const save = async () => {
+    if (await mayGive(chosen, member)) onSave(chosen);
+  };
   const remove = async () => {
     const isSure = await questions.ask({
       title: `Remove ${member.name}?`,
-      text: `They lose access to ${storeName} right away. You can invite them again later.`,
+      text: `They lose access to ${page.store.name} right away. You can invite them again later.`,
       yes: 'Remove',
       destructive: true,
     });
     if (isSure) onSave(REMOVE);
   };
+  const bar = (
+    <BottomBar>
+      <ErrorText message={problem} />
+      <Button
+        label="Save"
+        loading={sending !== undefined && sending !== REMOVE}
+        disabled={isDisabled || chosen === member.role}
+        onPress={() => void save()}
+      />
+    </BottomBar>
+  );
   return (
-    <>
+    <StoreScroll page={page} bar={bar}>
       <Card title={member.name} icon="person-outline">
         <Text color="textMuted">{member.email}</Text>
       </Card>
@@ -49,19 +87,13 @@ function MemberForm(props: FormProps) {
         <Text color="textMuted">{roleMeans[chosen]}</Text>
       </Card>
       <Button
-        label="Save"
-        loading={sending !== undefined && sending !== REMOVE}
-        disabled={isDisabled || chosen === member.role}
-        onPress={() => onSave(chosen)}
-      />
-      <Button
         label="Remove from the team"
-        variant="quiet"
+        variant="quietDanger"
         loading={sending === REMOVE}
         disabled={isDisabled}
         onPress={() => void remove()}
       />
-    </>
+    </StoreScroll>
   );
 }
 
@@ -81,7 +113,8 @@ const NoForm = ({ isMember }: { isMember: boolean }) =>
     />
   );
 
-function MemberPage({ data, store, isOutdated, isReading }: Page<StoreSettings>) {
+function MemberPage({ page }: { page: Page<StoreSettings> }) {
+  const { data, store } = page;
   const { id } = useLocalSearchParams<{ id: string }>();
   const member = data.members.find((one) => one.id === id);
   const [picked, setPicked] = useState<Role>();
@@ -97,28 +130,31 @@ function MemberPage({ data, store, isOutdated, isReading }: Page<StoreSettings>)
     isFilledIn: member !== undefined && picked !== undefined && picked !== member.role,
   });
 
-  if (!member || !mayBeChanged(member, data)) return <NoForm isMember={Boolean(member)} />;
+  if (!member || !mayBeChanged(member, data)) {
+    return (
+      <StoreScroll page={page}>
+        <NoForm isMember={Boolean(member)} />
+      </StoreScroll>
+    );
+  }
   return (
-    <>
-      <MemberForm
-        member={member}
-        storeName={store.name}
-        chosen={picked ?? member.role}
-        onChoose={(role) => {
-          if (!saving.isPending) setPicked(role);
-        }}
-        onSave={(change) => {
-          setSending(change);
-          saving.run(change);
-        }}
-        sending={saving.isPending ? sending : undefined}
-        isDisabled={isOutdated || isReading || saving.isPending}
-      />
-      <ErrorText message={saving.problem} />
-    </>
+    <MemberForm
+      page={page}
+      member={member}
+      chosen={picked ?? member.role}
+      onChoose={(role) => {
+        if (!saving.isPending) setPicked(role);
+      }}
+      onSave={(change) => {
+        setSending(change);
+        saving.run(change);
+      }}
+      sending={saving.isPending ? sending : undefined}
+      problem={saving.problem}
+    />
   );
 }
 
 export function MemberScreen() {
-  return <AdminPage title="Team member">{(page) => <MemberPage {...page} />}</AdminPage>;
+  return <AdminPage title="Team member">{(page) => <MemberPage page={page} />}</AdminPage>;
 }

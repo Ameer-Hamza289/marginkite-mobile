@@ -12,7 +12,7 @@ export const roleNames: Record<Role, string> = {
 /** What someone may do, for whoever hands the role out. */
 export const roleMeans: Record<Role, string> = {
   owner: 'Everything. This cannot be changed.',
-  admin: 'Everything, including connections and the team.',
+  admin: 'Everything, including connections and the team. Can also change or remove other admins.',
   manager:
     'Everything except connections, the team and the store itself. Changes to automation switches and contacts wait for your approval.',
   staff: 'Orders, booking, products, costs, figures and automation. Automation needs no approval.',
