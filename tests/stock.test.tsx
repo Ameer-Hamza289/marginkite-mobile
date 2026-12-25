@@ -209,12 +209,15 @@ describe('the pages about the business', () => {
     expect(screen.queryByRole('button', { name: 'Remove' })).not.toBeOnTheScreen();
   });
 
-  it.each(['/expenses', '/costing', '/supplies/new', `/supplies/${supply.id}/restock`])(
-    'do not open by a link: %s',
-    async (path) => {
-      const refused = await open(path);
-      expect(await screen.findByText('Not open to your role')).toBeOnTheScreen();
-      expect(refused).toEqual([]);
-    },
-  );
+  it.each([
+    '/expenses',
+    '/costing',
+    '/stats/pick',
+    '/supplies/new',
+    `/supplies/${supply.id}/restock`,
+  ])('do not open by a link: %s', async (path) => {
+    const refused = await open(path);
+    expect(await screen.findByText('Not open to your role')).toBeOnTheScreen();
+    expect(refused).toEqual([]);
+  });
 });
