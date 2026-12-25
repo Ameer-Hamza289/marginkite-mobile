@@ -27,7 +27,11 @@ export function useStoreRead<T>(storeId: string, read: StoreRead<T>) {
   const query = useReloadable<T | null>(queryKey, async (fresh) => {
     if (!read.isSample && (await isSampleStore())) return null;
     const reply = ofThisStore(await read.load(token, fresh));
-    return read.isSample?.(reply) ? null : reply;
+    if (!read.isSample) return reply;
+    if (read.isSample(reply)) return null;
+    // The server answers about another store to someone who was taken off this one, and may not say so.
+    if (reply.storeId === undefined) await isSampleStore();
+    return reply;
   });
   /** Shows a change that was just saved, before it is read again. */
   const update = (change: (data: T) => T) =>

@@ -38,21 +38,27 @@ export const bestSellers = (products: StockedProduct[]) =>
 export function leftOf({ tracked, inStock }: Pick<StockedProduct, 'tracked' | 'inStock'>): string {
   if (!tracked) return 'Not counted';
   const left = inStock ?? 0;
-  return left > 0 ? `${left} left` : 'Out of stock';
+  if (left < 0) return `Oversold by ${-left}`;
+  return left ? `${left} left` : 'Out of stock';
 }
 
-/** Undefined when there is nothing to say: it is out, or nothing was sold. */
-export function lasts({ inStock, daysLeft }: Pick<StockedProduct, 'inStock' | 'daysLeft'>) {
-  if (daysLeft === null || (inStock ?? 0) <= 0) return undefined;
+/** Undefined when there is nothing to say: it is out or not counted, or nothing was sold. */
+export function lasts({ tracked, inStock, daysLeft }: Left) {
+  if (!tracked || daysLeft === null || (inStock ?? 0) <= 0) return undefined;
   if (daysLeft < 1) return 'Lasts less than a day';
   return `Lasts about ${daysLeft} ${daysLeft === 1 ? 'day' : 'days'}`;
 }
 
+const MOST_VARIANTS = 3;
+
 /** The sizes and colours of a product that run low, when it has any. */
-export const lowVariants = ({ variants }: StockedProduct) =>
-  variants
+export function lowVariants({ variants }: StockedProduct): string[] {
+  const low = variants
     .filter(({ title, tracked, qty }) => title && tracked && (qty ?? 0) <= LOW_FROM)
     .map(({ title, qty }) => `${title}: ${qty ?? 0}`);
+  const more = low.length - MOST_VARIANTS;
+  return more > 0 ? [...low.slice(0, MOST_VARIANTS), `${more} more`] : low;
+}
 
 export const filters = [
   { id: 'all', label: 'All', takes: () => true },

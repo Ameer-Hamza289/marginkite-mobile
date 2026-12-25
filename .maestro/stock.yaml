@@ -24,6 +24,12 @@ appId: com.marginkite.app
     visible: Charm Bracelet.*
     timeout: 180000
 - takeScreenshot: ${SCHEME}-stock-all
+- tapOn:
+    id: back
+- extendedWaitUntil:
+    visible:
+      id: screen-title-home
+    timeout: 180000
 - runFlow:
     file: shared/open-business.yaml
     env:

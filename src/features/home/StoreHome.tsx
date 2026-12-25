@@ -1,9 +1,10 @@
+import { useRouter } from 'expo-router';
 import { ScrollView, StyleSheet, View } from 'react-native';
 
 import { PickupCard } from '@/features/pickup';
 import { fullDayIn } from '@/shared/format';
 import { spacing } from '@/shared/theme';
-import { PullToRefresh, OfflineBanner, QueryCard, Text } from '@/shared/ui';
+import { LinkCard, OfflineBanner, PullToRefresh, QueryCard, Text } from '@/shared/ui';
 
 import { MonthFigures, TodayFigures } from './FiguresCards';
 import type { Store } from './queries';
@@ -55,6 +56,7 @@ function MonthCard({ home: { month, age, offline }, currency }: CardProps) {
 
 /** `reloadStore` re-reads the store itself: its currency and time zone can change on the web. */
 export function StoreHome({ store, reloadStore }: { store: Store; reloadStore: () => unknown }) {
+  const router = useRouter();
   const home = useHome(store);
   const { hasFigures, today, tasks, sample, offline, refreshing, reload, age } = home;
   const refresh = () => {
@@ -78,6 +80,14 @@ export function StoreHome({ store, reloadStore }: { store: Store; reloadStore: (
         quiet={offline}
       />
       <PickupCard />
+      {hasFigures ? null : (
+        // The others find it on the page about shipping.
+        <LinkCard
+          label="Track a parcel"
+          icon="locate-outline"
+          onPress={() => router.push('/shipping/track')}
+        />
+      )}
       {hasFigures ? <MonthCard home={home} currency={store.currency} /> : null}
     </ScrollView>
   );

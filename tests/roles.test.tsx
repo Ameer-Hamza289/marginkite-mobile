@@ -57,6 +57,21 @@ describe('customer support', () => {
     expect(asked).toEqual([]);
   });
 
+  it('can track a parcel from Home, and gets back there', async () => {
+    await openAs('support', '/');
+    await fireEvent.press(await screen.findByRole('button', { name: 'Track a parcel' }));
+    expect(await screen.findByLabelText('Tracking number')).toBeOnTheScreen();
+    await fireEvent.press(screen.getByTestId('back'));
+    expect(await screen.findByLabelText('To confirm: 4')).toBeOnTheScreen();
+  });
+
+  it('gets Home from a tracking page that was opened by a link', async () => {
+    await openAs('support', '/shipping/track');
+    await screen.findByLabelText('Tracking number');
+    await fireEvent.press(screen.getByTestId('back'));
+    expect(await screen.findByLabelText('To confirm: 4')).toBeOnTheScreen();
+  });
+
   it('is told that Shopify is not connected instead of seeing invented counts', async () => {
     server.use(get('/api/ops/orders', reply({ ...orderList, sample: true })));
     await openAs('support', '/', ['/api/dashboard']);
@@ -76,15 +91,21 @@ describe('customer support', () => {
   });
 });
 
-it.each(['/orders', '/order/1042', '/new-order', '/several-orders?ids=1042', '/load-sheet'])(
-  'asks for no orders when an inventory manager is led to %s',
-  async (path) => {
-    const asked = await openAs('inventory', path, ['/api/ops/orders', '/api/ops/orders/1042']);
-    expect(await screen.findByText('Not open to your role')).toBeOnTheScreen();
-    expect(screen.queryByRole('button', { name: 'New order' })).not.toBeOnTheScreen();
-    expect(asked).toEqual([]);
-  },
-);
+it.each([
+  '/orders',
+  '/order/1042',
+  '/new-order',
+  '/several-orders?ids=1042',
+  '/load-sheet',
+  '/follow-ups',
+  '/follow-ups/write?tracking=PX-1',
+  '/shipping/track',
+])('asks for no orders when an inventory manager is led to %s', async (path) => {
+  const asked = await openAs('inventory', path, ['/api/ops/orders', '/api/ops/orders/1042']);
+  expect(await screen.findByText('Not open to your role')).toBeOnTheScreen();
+  expect(screen.queryByRole('button', { name: 'New order' })).not.toBeOnTheScreen();
+  expect(asked).toEqual([]);
+});
 
 it('does not say that Shopify is missing to someone who was taken off the team', async () => {
   await openAs('owner', '/');

@@ -14,6 +14,7 @@ export { ErrorText } from './ErrorText';
 export { FigureRow } from './FigureRow';
 export { Icon, type IconName } from './Icon';
 export { KeyboardSpace } from './KeyboardSpace';
+export { LinkCard } from './LinkCard';
 export { ListRow } from './ListRow';
 export { LoadingState } from './LoadingState';
 export { Logo } from './Logo';

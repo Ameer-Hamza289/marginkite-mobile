@@ -3,6 +3,9 @@ import { z } from 'zod';
 import type { StoreRead } from '@/features/business';
 import { request } from '@/shared/api';
 
+// The server goes through every product and a month of orders, and starts over for each request.
+const TIMEOUT_MS = 90_000;
+
 const daysLeft = z.number().nullable();
 
 const variant = z.object({
@@ -58,6 +61,6 @@ export type StockedProduct = z.infer<typeof product>;
 
 export const readStock: StoreRead<Stock> = {
   name: 'stock',
-  load: (token) => request('/api/desk/stock', { schema: stockReply, token }),
+  load: (token) => request('/api/desk/stock', { schema: stockReply, token, timeoutMs: TIMEOUT_MS }),
   isSample: ({ sample }) => sample,
 };

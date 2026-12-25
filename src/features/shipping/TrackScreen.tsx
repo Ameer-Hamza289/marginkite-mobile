@@ -3,7 +3,7 @@ import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { ScrollView, StyleSheet } from 'react-native';
 
-import { StoreGate, useMe, useToken } from '@/features/auth';
+import { StoreGate, useMayOpen, useMe, useToken } from '@/features/auth';
 import { money, whenText } from '@/shared/format';
 import { spacing } from '@/shared/theme';
 import {
@@ -112,7 +112,8 @@ function TrackForm({ store }: { store: Store }) {
 /** Any parcel of a connected courier, by its number. */
 export function TrackScreen() {
   const router = useRouter();
-  const back = () => (router.canGoBack() ? router.back() : router.replace('/shipping'));
+  const parent = useMayOpen('figures') ? '/shipping' : '/';
+  const back = () => (router.canGoBack() ? router.back() : router.replace(parent));
   return (
     <Screen title="Track a parcel" onBack={back}>
       <StoreGate area="orders">{(store) => <TrackForm store={store} />}</StoreGate>

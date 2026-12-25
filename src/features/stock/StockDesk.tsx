@@ -57,8 +57,8 @@ function Supplies({ supplies }: Stock) {
         <DetailRow
           key={id}
           title={name}
-          details={lasts({ inStock: onHand, daysLeft })}
-          value={onHand > 0 ? `${quantity(onHand)} left` : 'Out of stock'}
+          details={lasts({ tracked: true, inStock: onHand, daysLeft })}
+          value={onHand ? `${quantity(onHand)} left` : 'Out of stock'}
           tone={low ? 'danger' : undefined}
           onPress={() => router.push({ pathname: '/supplies/[id]', params: { id } })}
         />

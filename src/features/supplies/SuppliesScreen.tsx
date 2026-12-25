@@ -18,7 +18,11 @@ function Supplies({ data, store }: Page<{ supplies: Supply[] }>) {
     return (
       <EmptyState
         title="No supplies yet"
-        message="Add your packaging and how many you have. Each booked parcel then takes what it uses, and you see it before you run out."
+        message={
+          mayChange
+            ? 'Add your packaging and how many you have. Each booked parcel then takes what it uses, and you see it before you run out.'
+            : 'You see the packaging here once an owner, admin or store manager has added it.'
+        }
         action={
           mayChange ? { label: 'Add supply', onPress: () => router.push(newSupply) } : undefined
         }

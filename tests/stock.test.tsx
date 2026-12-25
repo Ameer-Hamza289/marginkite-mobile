@@ -1,7 +1,7 @@
 import { HttpResponse } from 'msw';
 
 import { fakeStock } from '../e2e/stock';
-import { fireEvent, openApp, screen } from './support/app';
+import { fireEvent, openApp, screen, waitFor } from './support/app';
 import { press } from './support/orderActions';
 import { savedItems } from './support/secureStore';
 import { get, meAs, reply, server } from './support/server';
@@ -71,6 +71,25 @@ describe('the Home of an inventory manager', () => {
   });
 });
 
+it('does not show the stock of the store someone was moved to', async () => {
+  let isMoved = false;
+  await open('/account');
+  await screen.findByTestId('tab-home');
+  server.use(
+    get('/api/desk/stock', () => {
+      isMoved = true;
+      return HttpResponse.json(fakeStock);
+    }),
+    get('/api/me', () => {
+      const { store, ...me } = meAs('inventory');
+      return HttpResponse.json({ ...me, store: isMoved ? { ...store, id: 's2' } : store });
+    }),
+  );
+  await fireEvent.press(screen.getByTestId('tab-home'));
+  await waitFor(() => expect(isMoved).toBe(true));
+  expect(screen.queryByText('Charm Bracelet')).not.toBeOnTheScreen();
+});
+
 describe('all stock', () => {
   it('opens from Home, with every size', async () => {
     await open('/');
@@ -92,7 +111,9 @@ describe('the pages about the business', () => {
     expect(await screen.findByRole('button', { name: 'Supplies' })).toBeOnTheScreen();
     expect(screen.queryByRole('button', { name: 'Expenses' })).not.toBeOnTheScreen();
     await press('Supplies');
-    await fireEvent.press(await screen.findByLabelText(/^Mailer bag, .*, 40, Running low$/));
+    const bag = await screen.findByLabelText(/^Mailer bag, .*, 40, Running low$/);
+    expect(screen.queryByRole('button', { name: 'Add supply' })).not.toBeOnTheScreen();
+    await fireEvent.press(bag);
     expect(await screen.findByLabelText('In stock: 40')).toBeOnTheScreen();
     expect(screen.queryByRole('button', { name: 'Add stock' })).not.toBeOnTheScreen();
     expect(screen.queryByRole('button', { name: 'Remove' })).not.toBeOnTheScreen();

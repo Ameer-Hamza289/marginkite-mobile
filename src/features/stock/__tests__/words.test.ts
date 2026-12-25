@@ -54,7 +54,7 @@ it('leaves out of the best sellers what nobody bought', () => {
 it.each([
   [{ tracked: true, inStock: 4 }, '4 left'],
   [{ tracked: true, inStock: 0 }, 'Out of stock'],
-  [{ tracked: true, inStock: -3 }, 'Out of stock'],
+  [{ tracked: true, inStock: -3 }, 'Oversold by 3'],
   [{ tracked: false, inStock: null }, 'Not counted'],
 ])('says how many are left: %j', (counted, text) => {
   expect(leftOf(counted)).toBe(text);
@@ -66,7 +66,7 @@ it.each([
   [6, 'Lasts about 6 days'],
   [null, undefined],
 ])('says how long it lasts: %s', (daysLeft, text) => {
-  expect(lasts({ inStock: 5, daysLeft })).toBe(text);
+  expect(lasts({ tracked: true, inStock: 5, daysLeft })).toBe(text);
 });
 
 it('names the sizes that run low, but not a product without sizes', () => {
@@ -77,4 +77,20 @@ it('names the sizes that run low, but not a product without sizes', () => {
     { ...size, title: '', qty: 0 },
   ];
   expect(lowVariants(product('ring', { variants }))).toEqual(['Silver: 2']);
+});
+
+it('names three such sizes at most', () => {
+  const variants = ['XS', 'S', 'M', 'L', 'XL'].map((title) => ({
+    title,
+    sku: '',
+    qty: 0,
+    tracked: true,
+    sold30: 0,
+    daysLeft: null,
+  }));
+  expect(lowVariants(product('shirt', { variants }))).toEqual(['XS: 0', 'S: 0', 'M: 0', '2 more']);
+});
+
+it('does not say how long something lasts that is not counted', () => {
+  expect(lasts({ tracked: false, inStock: 5, daysLeft: 5 })).toBeUndefined();
 });
