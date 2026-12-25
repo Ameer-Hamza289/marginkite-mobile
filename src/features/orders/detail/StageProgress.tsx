@@ -1,6 +1,6 @@
 import { StyleSheet, View } from 'react-native';
 
-import { spacing, useColors } from '@/shared/theme';
+import { radius, spacing, useColors } from '@/shared/theme';
 import { Text } from '@/shared/ui';
 
 const steps = ['Confirmed', 'Booked', 'On the way', 'Delivered'];
@@ -55,5 +55,5 @@ const styles = StyleSheet.create({
   steps: { flexDirection: 'row', gap: spacing.xs },
   // As wide as its word needs, so that all four words keep the same size on a narrow phone.
   step: { flexGrow: 1, flexShrink: 1, gap: spacing.xs },
-  bar: { height: 4, borderRadius: 2 },
+  bar: { height: spacing.xs, borderRadius: radius.round },
 });

@@ -5,7 +5,7 @@ import { fullDayIn } from '@/shared/format';
 import { spacing, useColors } from '@/shared/theme';
 import { OfflineBanner, QueryCard, Text } from '@/shared/ui';
 
-import { MonthFigures, TodayFigures } from './FiguresCards';
+import { MonthFigures, monthFiguresHeight, TodayFigures, todayFiguresHeight } from './FiguresCards';
 import type { Store } from './queries';
 import { useHome } from './useHome';
 import { WaitingCard } from './WaitingCard';
@@ -46,7 +46,7 @@ export function StoreHome({ store, reloadStore }: { store: Store; reloadStore: (
         query={today}
         age={age(today.data?.generatedAt)}
         quiet={offline}
-        loadingHeight={136}
+        loadingHeight={todayFiguresHeight}
       >
         {(data) => <TodayFigures dashboard={data} currency={store.currency} />}
       </QueryCard>
@@ -63,7 +63,7 @@ export function StoreHome({ store, reloadStore }: { store: Store; reloadStore: (
         query={month}
         age={age(month.data?.generatedAt)}
         quiet={offline}
-        loadingHeight={208}
+        loadingHeight={monthFiguresHeight}
       >
         {(data) => <MonthFigures dashboard={data} currency={store.currency} />}
       </QueryCard>

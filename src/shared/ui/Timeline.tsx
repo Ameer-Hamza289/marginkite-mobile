@@ -1,10 +1,12 @@
 import { StyleSheet, View } from 'react-native';
 
-import { spacing, useColors } from '@/shared/theme';
+import { fontSize, lineHeight, spacing, useColors } from '@/shared/theme';
 
 import { Text } from './Text';
 
 const DOT = 10;
+/** Moves the dot down to the middle of the first line of words beside it. */
+const DOT_TOP = ((lineHeight.body ?? fontSize.body) - DOT) / 2;
 
 type Entry = { text: string; when: string };
 
@@ -43,7 +45,7 @@ export function Timeline({ entries }: { entries: Entry[] }) {
 
 const styles = StyleSheet.create({
   entry: { flexDirection: 'row', gap: spacing.md },
-  rail: { alignItems: 'center', paddingTop: 7 },
+  rail: { alignItems: 'center', paddingTop: DOT_TOP },
   dot: { width: DOT, height: DOT, borderRadius: DOT / 2 },
   line: { flex: 1, width: 2, marginTop: spacing.xs },
   words: { flex: 1 },
