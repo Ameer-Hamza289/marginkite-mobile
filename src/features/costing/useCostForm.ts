@@ -2,12 +2,12 @@ import { useRef, useState } from 'react';
 
 import { type Page, useDraft, useStoreChange } from '@/features/business';
 import { apiError } from '@/shared/api';
-import { money } from '@/shared/format';
 import { questions } from '@/shared/ui';
 
 import { COSTING, type CostDetails, type Costing, type CostRow, removeCost, saveCost } from './api';
 import { detailsOf, type Fields, fieldsOf, type Problems, problemsOf, skuOf } from './fields';
-import { nameOf, pricesNow } from './words';
+import { priceQuestion } from './priceWords';
+import { nameOf } from './words';
 
 type Action = { sku: string; details: CostDetails } | 'remove';
 
@@ -35,17 +35,8 @@ function useSend(row: CostRow, storeId: string, isFilledIn: boolean) {
   return { ...sending, sentSku };
 }
 
-/** The price is what customers pay, so it is said once more, with what it replaces. */
-function askAboutPrice(row: CostRow, { price = 0, compareAtPrice }: CostDetails, currency: string) {
-  const many = row.variants.length > 1 ? ` for all ${row.variants.length} variants` : '';
-  const before = compareAtPrice ? `, shown as reduced from ${money(compareAtPrice, currency)}` : '';
-  const now = pricesNow(row, currency);
-  return questions.ask({
-    title: `Sell ${nameOf(row)} at ${money(price, currency)}?`,
-    text: `Customers pay this from now on${many}${before}.${now ? ` It replaces ${now}.` : ''}`,
-    yes: 'Change the price',
-  });
-}
+const askAboutPrice = (row: CostRow, details: CostDetails, currency: string) =>
+  questions.ask(priceQuestion(row, details, currency));
 
 const askAboutRemoval = (row: CostRow) =>
   questions.ask({
