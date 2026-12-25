@@ -1,3 +1,4 @@
+import { quantity } from '@/shared/format';
 import { Card, DetailRow } from '@/shared/ui';
 
 import type { StockedProduct } from './api';
@@ -10,7 +11,7 @@ export function StockRow({ product, days }: { product: StockedProduct; days: num
   return (
     <DetailRow
       title={product.title}
-      details={joined(`${product.sold30} sold in ${days} days`, ...lowVariants(product))}
+      details={joined(`${quantity(product.sold30)} sold in ${days} days`, ...lowVariants(product))}
       value={leftOf(product)}
       note={restockNote(product)}
       tone={needsRestock(product) ? 'danger' : undefined}
@@ -32,7 +33,7 @@ export function StockCard({ product, days }: { product: StockedProduct; days: nu
     <Card>
       <DetailRow
         title={product.title}
-        details={`${product.sold30} sold in ${days} days`}
+        details={`${quantity(product.sold30)} sold in ${days} days`}
         value={leftOf(product)}
         note={restockNote(product)}
         tone={needsRestock(product) ? 'danger' : undefined}
@@ -41,7 +42,7 @@ export function StockCard({ product, days }: { product: StockedProduct; days: nu
         <DetailRow
           key={`${sku}-${index}`}
           title={title}
-          details={joined(sku, `${sold30} sold`)}
+          details={joined(sku, `${quantity(sold30)} sold`)}
           value={leftOf({ tracked, inStock: qty })}
           note={restockNote({ tracked, inStock: qty, daysLeft })}
           tone={needsRestock({ tracked, inStock: qty, daysLeft }) ? 'danger' : undefined}

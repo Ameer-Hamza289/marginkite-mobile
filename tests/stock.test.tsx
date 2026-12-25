@@ -117,6 +117,15 @@ describe('all stock', () => {
     expect(await screen.findByLabelText(/^Velvet Box, .*3 left, Running low$/)).toBeOnTheScreen();
   });
 
+  it('writes large counts the way the supplies beside them are written', async () => {
+    const [product] = fakeStock.products;
+    const many = { ...product, title: 'Velvet Box', inStock: 1200, sold30: 1500, variants: [] };
+    await open('/stock', { ...fakeStock, products: [many] });
+    expect(
+      await screen.findByLabelText(/^Velvet Box, 1,500 sold in 30 days, 1,200 left/),
+    ).toBeOnTheScreen();
+  });
+
   it('can be searched by SKU and filtered', async () => {
     await open('/stock');
     await fireEvent.changeText(await screen.findByLabelText('Search stock'), 'nck001');

@@ -55,6 +55,8 @@ it.each([
   [{ tracked: true, inStock: 4 }, '4 left'],
   [{ tracked: true, inStock: 0 }, 'Out of stock'],
   [{ tracked: true, inStock: -3 }, 'Oversold by 3'],
+  [{ tracked: true, inStock: 1200 }, '1,200 left'],
+  [{ tracked: true, inStock: -1500 }, 'Oversold by 1,500'],
   [{ tracked: false, inStock: null }, 'Not counted'],
 ])('says how many are left: %j', (counted, text) => {
   expect(leftOf(counted)).toBe(text);
