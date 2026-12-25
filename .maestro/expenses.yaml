@@ -3,14 +3,9 @@ appId: com.marginkite.app
 ---
 - runFlow: shared/log-in.yaml
 - runFlow:
-    file: shared/open-tab.yaml
+    file: shared/open-business.yaml
     env:
-      TAB: business
-- scrollUntilVisible:
-    element: Expenses
-    centerElement: true
-    timeout: 180000
-- tapOn: Expenses
+      PAGE: Expenses
 - extendedWaitUntil:
     visible: 'Spent: Rs 25,000'
     timeout: 180000

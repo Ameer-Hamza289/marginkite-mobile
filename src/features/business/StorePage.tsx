@@ -1,6 +1,6 @@
 import { type Href, useRouter } from 'expo-router';
 import type { ComponentProps, ReactElement, ReactNode } from 'react';
-import { RefreshControl, ScrollView, StyleSheet } from 'react-native';
+import { RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { type Me, StoreGate } from '@/features/auth';
@@ -36,10 +36,36 @@ type Props<T> = {
   parent: Href;
   /** What to read, which can depend on the store, such as on the day it is there. */
   read: StoreRead<T> | ((store: Store) => StoreRead<T>);
+  /** At the end of the title's line, and usable while the page is still being read. */
+  action?: ReactNode;
+  /** Stays above the page while it is read and when that fails, such as a choice of days. */
+  above?: ReactNode;
   children: (page: Page<T>) => ReactNode;
 };
 
-function Loaded<T>({ store, reloadStore, title, read, children }: LoadedProps<T>) {
+type NotLoadedProps = {
+  title: string;
+  above?: ReactNode;
+  error: Error | null;
+  onRetry: () => void;
+};
+
+/** What there is to see before the page has been read. */
+function NotLoaded({ title, above, error, onRetry }: NotLoadedProps) {
+  const name = title.toLowerCase();
+  return (
+    <>
+      {above ? <View style={styles.above}>{above}</View> : null}
+      {error ? (
+        <ErrorState title={`Could not load ${name}`} message={error.message} onRetry={onRetry} />
+      ) : (
+        <LoadingState label={`Loading ${name}`} />
+      )}
+    </>
+  );
+}
+
+function Loaded<T>({ store, reloadStore, title, read, above, children }: LoadedProps<T>) {
   const colors = useColors();
   const query = useStoreRead(store.id, typeof read === 'function' ? read(store) : read);
   const { data, error, isRefetching, dataUpdatedAt, reload } = query;
@@ -54,15 +80,7 @@ function Loaded<T>({ store, reloadStore, title, read, children }: LoadedProps<T>
     );
   }
   if (data === undefined) {
-    if (error)
-      return (
-        <ErrorState
-          title={`Could not load ${title.toLowerCase()}`}
-          message={error.message}
-          onRetry={() => void reload()}
-        />
-      );
-    return <LoadingState label={`Loading ${title.toLowerCase()}`} />;
+    return <NotLoaded title={title} above={above} error={error} onRetry={() => void reload()} />;
   }
   const refresh = () => {
     void reloadStore();
@@ -97,7 +115,7 @@ export function StoreFrame<T>(props: Props<T>) {
   const back = () => (router.canGoBack() ? router.back() : router.replace(props.parent));
 
   return (
-    <Screen title={props.title} onBack={back}>
+    <Screen title={props.title} onBack={back} action={props.action}>
       <StoreGate>
         {(store, reloadStore) => <Loaded store={store} reloadStore={reloadStore} {...props} />}
       </StoreGate>
@@ -105,7 +123,9 @@ export function StoreFrame<T>(props: Props<T>) {
   );
 }
 
-function Scrolling<T>({ page, children }: { page: Page<T>; children: ReactNode }) {
+type ScrollingProps<T> = { page: Page<T>; above?: ReactNode; children: ReactNode };
+
+function Scrolling<T>({ page, above, children }: ScrollingProps<T>) {
   const { bottom } = useSafeAreaInsets();
   return (
     <ScrollView
@@ -114,6 +134,7 @@ function Scrolling<T>({ page, children }: { page: Page<T>; children: ReactNode }
       automaticallyAdjustKeyboardInsets
       refreshControl={page.refreshControl}
     >
+      {above}
       {page.outdated}
       {children}
     </ScrollView>
@@ -124,9 +145,16 @@ function Scrolling<T>({ page, children }: { page: Page<T>; children: ReactNode }
 export function StorePage<T>({ children, ...props }: Props<T>) {
   return (
     <StoreFrame {...props}>
-      {(page) => <Scrolling page={page}>{children(page)}</Scrolling>}
+      {(page) => (
+        <Scrolling page={page} above={props.above}>
+          {children(page)}
+        </Scrolling>
+      )}
     </StoreFrame>
   );
 }
 
-const styles = StyleSheet.create({ content: { padding: spacing.lg, gap: spacing.md } });
+const styles = StyleSheet.create({
+  content: { padding: spacing.lg, gap: spacing.md },
+  above: { padding: spacing.lg, paddingBottom: 0 },
+});

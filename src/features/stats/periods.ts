@@ -1,4 +1,4 @@
-import { fullDay, monthName, shortDay } from '@/shared/format';
+import { addDays, fullDay, monthName, shortDay } from '@/shared/format';
 
 import type { Period } from './api';
 
@@ -18,7 +18,6 @@ const DAY_MS = 86_400_000;
 const atMidnight = (day: string) => Date.parse(`${day}T00:00:00Z`);
 const toDay = (time: number) => new Date(time).toISOString().slice(0, 10);
 
-export const addDays = (day: string, days: number) => toDay(atMidnight(day) + days * DAY_MS);
 /** How many days a period has, counting both ends. */
 const lengthOf = ({ from, to }: Period) => (atMidnight(to) - atMidnight(from)) / DAY_MS + 1;
 

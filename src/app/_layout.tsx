@@ -42,6 +42,8 @@ function Navigator() {
         <Stack.Screen name="expenses/new" />
         <Stack.Screen name="expenses/[id]" />
         <Stack.Screen name="expenses/month/[month]" />
+        <Stack.Screen name="shipping/index" />
+        <Stack.Screen name="shipping/track" />
         <Stack.Screen name="stats/index" />
         <Stack.Screen name="stats/pick" />
         <Stack.Screen name="stats/[period]" />
