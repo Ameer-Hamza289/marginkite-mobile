@@ -1,4 +1,4 @@
-import { backPerOne, perOneSpent, times, timesSpoken } from '../words';
+import { backPerOne, isStopped, perOneSpent, times, timesSpoken } from '../words';
 
 describe('what comes back of each 1 spent', () => {
   it.each([
@@ -13,5 +13,22 @@ describe('what comes back of each 1 spent', () => {
     expect(times(3.56)).toBe('3.6×');
     expect(timesSpoken(3.56)).toBe('3.6 times');
     expect(timesSpoken(null)).toBe('Not known');
+  });
+});
+
+describe('whether a campaign still spends', () => {
+  it.each([
+    ['ACTIVE', false],
+    ['WITH_ISSUES', false],
+    ['IN_PROCESS', false],
+    ['PAUSED', true],
+    ['CAMPAIGN_PAUSED', true],
+    ['ARCHIVED', true],
+    ['DELETED', true],
+    ['DISAPPROVED', true],
+    ['PENDING_REVIEW', true],
+    ['PENDING_BILLING_INFO', true],
+  ])('%s stopped: %s', (status, stopped) => {
+    expect(isStopped(status)).toBe(stopped);
   });
 });

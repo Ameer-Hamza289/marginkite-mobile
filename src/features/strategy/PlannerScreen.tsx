@@ -1,4 +1,4 @@
-import { useLocalSearchParams } from 'expo-router';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
 
 import { money, signedMoney } from '@/shared/format';
@@ -73,6 +73,8 @@ function Planner({ own, currency, hasAds }: Props) {
           const { key, label, write } = input;
           const step = (direction: 1 | -1) =>
             setPresses((before) => pressed(input, own, before, direction));
+          // A press that would not move it leaves the same presses.
+          const canGo = (direction: 1 | -1) => pressed(input, own, presses, direction) !== presses;
           return (
             <Stepper
               key={key}
@@ -81,6 +83,8 @@ function Planner({ own, currency, hasAds }: Props) {
               note={plan[key] === own[key] ? undefined : `now ${write(own[key], currency)}`}
               onLess={() => step(-1)}
               onMore={() => step(1)}
+              canLess={canGo(-1)}
+              canMore={canGo(1)}
             />
           );
         })}
@@ -99,6 +103,7 @@ function Planner({ own, currency, hasAds }: Props) {
 
 /** What a change would do to the profit of an average month. Nothing is saved. */
 export function PlannerScreen() {
+  const router = useRouter();
   const { days } = useLocalSearchParams<{ days?: string }>();
   return (
     <StrategyPage title="Planner" parent="/strategy" days={daysOf(days)}>
@@ -109,6 +114,8 @@ export function PlannerScreen() {
           <EmptyState
             title="Not enough orders yet"
             message="Come back when some orders have been delivered."
+            icon="hourglass-outline"
+            action={{ label: 'Back to Strategy', onPress: () => router.dismissTo('/strategy') }}
           />
         )
       }

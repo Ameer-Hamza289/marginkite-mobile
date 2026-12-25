@@ -3,6 +3,7 @@ import { ActivityIndicator, StyleSheet, View } from 'react-native';
 import { spacing, useColors } from '@/shared/theme';
 
 import { PlaceholderCard, PlaceholderLines } from './Placeholder';
+import { Text } from './Text';
 
 /**
  * `list` and `page` show the outline of what is coming, so that the screen does not jump when it comes.
@@ -25,7 +26,15 @@ function Outline({ shape }: { shape: Exclude<Shape, 'spinner'> }) {
   );
 }
 
-export function LoadingState({ label, shape = 'spinner' }: { label: string; shape?: Shape }) {
+type Props = {
+  /** What screen readers hear. */
+  label: string;
+  shape?: Shape;
+  /** Shown above an outline, for a wait long enough that the owner could think the app froze. */
+  note?: string;
+};
+
+export function LoadingState({ label, shape = 'spinner', note }: Props) {
   const colors = useColors();
   const progress = {
     accessible: true,
@@ -42,6 +51,7 @@ export function LoadingState({ label, shape = 'spinner' }: { label: string; shap
   }
   return (
     <View {...progress} style={styles.outline}>
+      {note ? <Text color="textMuted">{note}</Text> : null}
       <Outline shape={shape} />
     </View>
   );

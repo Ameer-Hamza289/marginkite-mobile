@@ -105,9 +105,9 @@ export const levers: {
     label: 'Product cost 10% lower',
     change: ({ productCostPct }) => ({ productCostPct: productCostPct * 0.9 }),
   },
+  // The ad budget grows with the orders, which "same ad cost" alone would hide.
   {
-    label: '20% more orders at the same ad cost',
+    label: '20% more orders at the same ad cost per order',
     change: ({ orders }) => ({ orders: orders * 1.2 }),
-    isAboutAds: true,
   },
 ];
