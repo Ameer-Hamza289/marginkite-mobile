@@ -268,6 +268,18 @@ describe('trying out a change', () => {
     await open('/strategy/planner');
     expect(await screen.findByLabelText('Average order 10% higher: +Rs 12,000')).toBeOnTheScreen();
     expect(screen.getByLabelText('Ad cost per order 20% lower: +Rs 8,400')).toBeOnTheScreen();
+    // 20 more orders, each leaving 940 less 420 in ads.
+    expect(
+      screen.getByLabelText('20% more orders at the same ad cost per order: +Rs 10,400'),
+    ).toBeOnTheScreen();
+  });
+
+  it('compares more orders for a store without ads too', async () => {
+    answer({ planner: { ...strategyReport.planner, adPerOrder: 0 } });
+    await open('/strategy/planner');
+    expect(
+      await screen.findByLabelText('20% more orders at the same ad cost per order: +Rs 18,800'),
+    ).toBeOnTheScreen();
   });
 
   it('comes back to exactly how it is, one press up and one down', async () => {
