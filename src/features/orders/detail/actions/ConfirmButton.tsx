@@ -10,6 +10,7 @@ export function ConfirmButton({ context }: { context: OrderContext }) {
     <ChangeButton
       label="Confirm order"
       variant="primary"
+      felt
       context={context}
       change={confirmOrder(order)}
     />

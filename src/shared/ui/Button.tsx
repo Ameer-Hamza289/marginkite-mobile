@@ -11,6 +11,7 @@ import {
 } from '@/shared/theme';
 
 import { Icon, type IconName } from './Icon';
+import { tapFeedback } from './tap';
 import { Text } from './Text';
 import { usePressFeedback } from './usePressFeedback';
 
@@ -28,6 +29,8 @@ type Props = {
   testID?: string;
   /** Read by screen readers instead of the label. */
   accessibilityLabel?: string;
+  /** The press commits something, so the phone gives a light knock under the finger. */
+  felt?: boolean;
 };
 
 const appearance = (colors: Colors) => ({
@@ -39,7 +42,7 @@ const appearance = (colors: Colors) => ({
 });
 
 export function Button(props: Props) {
-  const { label, onPress, variant = 'primary', icon, disabled, loading, testID } = props;
+  const { label, onPress, variant = 'primary', icon, disabled, loading, testID, felt } = props;
   const { fill, border, text } = appearance(useColors())[variant];
   const isQuiet = variant === 'quiet' || variant === 'quietDanger';
   const inactive = Boolean(disabled || loading);
@@ -51,7 +54,10 @@ export function Button(props: Props) {
       accessibilityLabel={props.accessibilityLabel ?? label}
       accessibilityState={{ disabled: inactive, busy: Boolean(loading) }}
       disabled={inactive}
-      onPress={onPress}
+      onPress={() => {
+        if (felt) tapFeedback();
+        onPress();
+      }}
       android_ripple={android_ripple}
       testID={testID}
       style={({ pressed }) => [

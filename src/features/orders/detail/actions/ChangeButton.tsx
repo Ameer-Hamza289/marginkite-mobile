@@ -9,10 +9,12 @@ type Props = {
   context: OrderContext;
   change: Change;
   variant?: 'primary' | 'secondary' | 'quiet';
+  /** See Button. */
+  felt?: boolean;
 };
 
 /** A button that makes one change to the order. */
-export function ChangeButton({ label, context, change, variant = 'secondary' }: Props) {
+export function ChangeButton({ label, context, change, variant = 'secondary', felt }: Props) {
   const { make, busy, disabled } = useOrderChange(context);
 
   return (
@@ -21,6 +23,7 @@ export function ChangeButton({ label, context, change, variant = 'secondary' }: 
       variant={variant}
       loading={busy}
       disabled={disabled}
+      felt={felt}
       onPress={() => void make(change)}
     />
   );
