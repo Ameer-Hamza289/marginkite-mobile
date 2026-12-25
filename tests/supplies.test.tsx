@@ -278,6 +278,21 @@ describe('correcting the count', () => {
     await waitFor(() => expect(held.sent[0]?.body).toEqual({ count: 0, note: '' }));
   });
 
+  it('says how far the typed count is from what MarginKite thinks', async () => {
+    shop();
+    await open(page);
+    expect(await screen.findByLabelText('How many you counted')).toBeOnTheScreen();
+    expect(screen.queryByText(/than MarginKite thinks/)).not.toBeOnTheScreen();
+    await type('How many you counted', '15');
+    expect(screen.getByText('That is 25 fewer than MarginKite thinks.')).toBeOnTheScreen();
+    await type('How many you counted', '42.5');
+    expect(screen.getByText('That is 2.5 more than MarginKite thinks.')).toBeOnTheScreen();
+    await type('How many you counted', '40');
+    expect(screen.getByText('That is what MarginKite thinks too.')).toBeOnTheScreen();
+    await type('How many you counted', 'eighty');
+    expect(screen.queryByText(/MarginKite thinks too|than MarginKite/)).not.toBeOnTheScreen();
+  });
+
   it.each(failures)('takes it as saved when %s but the count arrived', async (_, fail) => {
     const held = shop();
     held.answer = () => {

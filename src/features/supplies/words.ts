@@ -15,6 +15,15 @@ export function lastsFor({ onHand, daysLeft }: Supply): string {
   return `Lasts about ${daysLeft} ${daysLeft === 1 ? 'day' : 'days'}`;
 }
 
+/** How a count that is being typed differs from what MarginKite has, so that a slip shows before it is saved. */
+export function differenceOf(counted: number | undefined, onHand: number): string | undefined {
+  if (counted === undefined) return undefined;
+  const difference = counted - onHand;
+  if (!difference) return 'That is what MarginKite thinks too.';
+  const how = difference < 0 ? 'fewer' : 'more';
+  return `That is ${quantity(Math.abs(difference))} ${how} than MarginKite thinks.`;
+}
+
 export function useOf({ qtyPer, usePer, matchSkus }: Supply): string {
   const only = matchSkus ? `, for SKUs starting with ${matchSkus}` : '';
   return `${quantity(qtyPer)} per ${usePer}${only}`;

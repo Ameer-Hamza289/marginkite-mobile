@@ -14,6 +14,7 @@ import {
   type SupplyAndMoves,
 } from './api';
 import { SupplyPage, supplyRoute } from './SupplyPage';
+import { differenceOf } from './words';
 
 const LONGEST_NOTE = 60;
 const checkFirst = 'Check the count of this supply before you try again.';
@@ -116,6 +117,7 @@ function CountForm({ supply, page }: FormProps) {
     ifUnclear: checkFirst,
     isFilledIn: Boolean(typed.count.trim() || typed.note.trim()),
   });
+  const difference = differenceOf(amountIn(typed.count), supply.onHand);
   const submit = () => {
     const count = amountIn(typed.count);
     if (count === undefined) return setWrong('Enter how many you counted, such as 80');
@@ -136,6 +138,7 @@ function CountForm({ supply, page }: FormProps) {
         }}
         error={wrong}
       />
+      {difference ? <Text color="textMuted">{difference}</Text> : null}
       <NoteField value={typed.note} onChange={(note) => setTyped({ ...typed, note })} />
       <ErrorText message={problem} />
       <Button label="Save count" loading={isPending} disabled={page.isOutdated} onPress={submit} />
