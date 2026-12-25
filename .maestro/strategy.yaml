@@ -16,7 +16,8 @@ appId: com.marginkite.app
     timeout: 180000
 - tapOn: Pause the campaigns that lose money.*
 - extendedWaitUntil:
-    visible: What to do
+    visible:
+      id: screen-title-advice
     timeout: 180000
 - takeScreenshot: ${SCHEME}-strategy-advice
 - tapOn:
@@ -27,7 +28,8 @@ appId: com.marginkite.app
     timeout: 180000
 - tapOn: Try out a change
 - extendedWaitUntil:
-    visible: What it would come to
+    visible:
+      id: screen-title-planner
     timeout: 180000
 - scrollUntilVisible:
     element: 'Average order: more'
