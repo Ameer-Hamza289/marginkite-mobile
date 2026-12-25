@@ -1,4 +1,5 @@
 import { HttpResponse } from 'msw';
+import { AccessibilityInfo } from 'react-native';
 
 import { act, fireEvent, openApp, screen } from './support/app';
 import { button, press } from './support/orderActions';
@@ -449,7 +450,8 @@ describe('two periods', () => {
     expect(asked).toEqual(['2026-01-09 2026-01-15', '2026-01-02 2026-01-05']);
   });
 
-  it('are checked before they are read', async () => {
+  it('are checked before they are read, and the problem is read out', async () => {
+    const announce = jest.spyOn(AccessibilityInfo, 'announceForAccessibility');
     const asked = answer();
     await open('/stats/pick');
     // The first "To" becomes January 5, before its "From".
@@ -457,6 +459,7 @@ describe('two periods', () => {
     await act(() => fireEvent.press(screen.getByTestId('calendar')));
     await press('Compare');
     expect(await screen.findByText('The last day is before the first one')).toBeOnTheScreen();
+    expect(announce).toHaveBeenCalledWith('The last day is before the first one');
     expect(asked).toEqual([]);
   });
 
