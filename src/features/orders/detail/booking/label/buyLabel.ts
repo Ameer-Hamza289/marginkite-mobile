@@ -17,12 +17,26 @@ const labelFacts: Facts = {
     [draft?.payload?.state, draft?.payload?.zip, draft?.payload?.country].join('\n'),
 };
 
+/** What is collected, and in which currency, as the carrier may charge for the label in another one. */
+function collectionOf(
+  { invoicePayment, invoiceCurrency }: PriceRequest,
+  price: Price,
+  courier: string,
+) {
+  if (invoicePayment <= 0)
+    return 'The order is already paid. Nothing is collected from the customer.';
+  const amount = `${money(invoicePayment, invoiceCurrency)} (${invoiceCurrency})`;
+  const asked = `The carrier is asked to collect ${amount} from the customer.`;
+  if (price.currency === invoiceCurrency) return asked;
+  return `${asked} This label is priced in ${price.currency}: check that ${courier} collects in ${invoiceCurrency} before you buy it.`;
+}
+
 type Purchase = { courierName: string; request: PriceRequest; price: Price };
 
-function describe(detail: OrderDetail, purchase: Purchase, currency: string) {
+function describe(detail: OrderDetail, purchase: Purchase) {
   const { courierName, request, price } = purchase;
   const { customerName, customerPhone, street1, street2, cityName, state, zip, country } = request;
-  const { bookingWeight, items, invoicePayment } = request;
+  const { bookingWeight, items } = request;
   const inOneLine = (...parts: string[]) => parts.filter(Boolean).join(', ');
   return [
     aboutTheLastTry(detail),
@@ -33,9 +47,7 @@ function describe(detail: OrderDetail, purchase: Purchase, currency: string) {
       inOneLine(cityName, state, zip, country),
     ].join('\n'),
     `${serviceOf(price)} for ${costOf(price)}. ${bookingWeight} kg, ${items} ${items === 1 ? 'piece' : 'pieces'}.`,
-    invoicePayment > 0
-      ? `The carrier is asked to collect ${money(invoicePayment, currency)} from the customer.`
-      : 'The order is already paid. Nothing is collected from the customer.',
+    collectionOf(request, price, courierName),
     `This buys the label from ${courierName} and spends real money.`,
   ]
     .filter(Boolean)
@@ -43,12 +55,12 @@ function describe(detail: OrderDetail, purchase: Purchase, currency: string) {
 }
 
 /** Buys a shipping label at a price the person has seen, for exactly the parcel it was asked for. */
-export function buyLabel(detail: OrderDetail, purchase: Purchase, currency: string): Change {
+export function buyLabel(detail: OrderDetail, purchase: Purchase): Change {
   const { courierName, request, price } = purchase;
   return {
     question: {
       title: `Buy a label for ${detail.order.name}?`,
-      text: describe(detail, purchase, currency),
+      text: describe(detail, purchase),
       yes: `Pay ${costOf(price)}`,
     },
     alwaysAsk: true,

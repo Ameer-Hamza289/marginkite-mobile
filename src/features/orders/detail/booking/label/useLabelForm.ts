@@ -21,7 +21,10 @@ export function useLabelForm({ context, courier, draft, corrections, onCorrect }
   const fields: LabelFields = { ...prepared, ...corrections, cityName };
   const invoicePayment = Math.round(Math.max(0, context.order.order.outstanding) * 100) / 100;
   const read = readLabelFields(fields, prepared);
-  const request = 'parcel' in read ? { ...read.parcel, courier: courier.id, invoicePayment } : null;
+  const request =
+    'parcel' in read
+      ? { ...read.parcel, courier: courier.id, invoicePayment, invoiceCurrency: context.currency }
+      : null;
   const { ask, forget, prices, error, asking } = usePrices(context.id, request);
 
   const seePrices = () => {

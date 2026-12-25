@@ -33,6 +33,7 @@ const sentAddress = {
   bookingWeight: 0.5,
   items: 1,
   invoicePayment: 4500,
+  invoiceCurrency: 'PKR',
 };
 
 describe('buying a shipping label', () => {
@@ -54,7 +55,8 @@ describe('buying a shipping label', () => {
     expect(asked[0]).toMatch(/Dana Reed, \+15125550100/);
     expect(asked[0]).toMatch(/12 Oak Street, Unit 4\nAustin, TX, 78701, US/);
     expect(asked[0]).toMatch(/UPS NextDay for \$31/);
-    expect(asked[0]).toMatch(/collect Rs 4,500/);
+    expect(asked[0]).toMatch(/collect Rs 4,500 \(PKR\) from the customer/);
+    expect(asked[0]).toMatch(/priced in USD: check that EasyPost collects in PKR/);
     expect(asked[0]).toMatch(/spends real money/);
     expect(quote.sent).toEqual([sentAddress]);
     expect(buy.sent).toEqual([{ ...sentAddress, rate: 'UPS|NextDay', maxPrice: 31 }]);
@@ -257,6 +259,17 @@ describe('buying a shipping label', () => {
     expect(screen.getByRole('button', { name: 'See prices' })).toBeDisabled();
     await act(() => jest.advanceTimersByTimeAsync(1500));
     expect(await button('Buy label for $7.42')).toBeEnabled();
+  });
+
+  it('warns about nothing when the label is priced in the store currency', async () => {
+    const asked = answerQuestions(false);
+    const inRupees = prices.rates.map((rate) => ({ ...rate, currency: 'PKR', price: 2000 }));
+    await openForm(action('rates', { ...prices, rates: inRupees }).handler);
+    await press('See prices');
+    await press('Buy label for Rs 2,000');
+
+    await waitFor(() => expect(asked[0]).toMatch(/collect Rs 4,500 \(PKR\)/));
+    expect(asked[0]).not.toMatch(/priced in/);
   });
 
   it('is the form for EasyPost even when the server does not say it sells labels', async () => {

@@ -82,7 +82,7 @@ export function LabelForm(props: FormProps) {
 
   const buy = async (parcel: PriceRequest, agreed: Price) => {
     const purchase = { courierName: courier.name, request: parcel, price: agreed };
-    const outcome = await submit(buyLabel(order, purchase, currency));
+    const outcome = await submit(buyLabel(order, purchase));
     // Refused, perhaps as the price went up. The next try starts from what it costs now.
     if (outcome?.result === 'not-done') form.forgetPrices();
   };
