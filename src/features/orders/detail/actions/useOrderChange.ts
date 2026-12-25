@@ -6,7 +6,7 @@ import {
 } from '@tanstack/react-query';
 
 import { useToken } from '@/features/auth';
-import { ApiError } from '@/shared/api';
+import { ApiError, readOnceTheOtherReadsEnd } from '@/shared/api';
 import { questions } from '@/shared/ui';
 
 import type { OrderContext } from '../OrderView';
@@ -75,7 +75,7 @@ export const useIsChanging = (storeId: string, id: string) =>
  * Makes changes to an order, one at a time. A change runs from the first question until the order has
  * been read again, and keeps running if its screen is closed.
  */
-export function useOrderChange({ storeId, id, order, ready }: OrderContext) {
+export function useOrderChange({ storeId, id, order, ready, refreshing }: OrderContext) {
   const token = useToken();
   const queryClient = useQueryClient();
   const readOrder = useReadOrder(storeId, id);
@@ -92,12 +92,9 @@ export function useOrderChange({ storeId, id, order, ready }: OrderContext) {
     },
     mutationFn: async (change: Change): Promise<Outcome | null> => {
       if (!(await isApproved(change, token, lastOutcome))) return null;
+      // A new read: one under way may have started before the order changed, and a pull cannot end it early.
       const readAgain = () =>
-        queryClient.fetchQuery({
-          queryKey: orderKey(storeId, id),
-          queryFn: readOrder,
-          retry: false,
-        });
+        readOnceTheOtherReadsEnd(queryClient, orderKey(storeId, id), readOrder);
       const stop = await reasonToStop(order, readAgain, change.restsOn);
       if (stop) return stop;
       const outcome = await change
@@ -117,9 +114,10 @@ export function useOrderChange({ storeId, id, order, ready }: OrderContext) {
     return mutation.mutateAsync(change).catch(() => null);
   };
 
+  // While the order is read again the buttons cannot be pressed, and say why by showing they are busy.
   return {
     make,
-    busy: mutation.isPending,
+    busy: mutation.isPending || refreshing,
     /** As it is right now, for code that waited since the last render. */
     isBusy: () => queryClient.isMutating({ mutationKey }) > 0,
     disabled: !ready || running,

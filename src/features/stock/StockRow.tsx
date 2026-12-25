@@ -1,7 +1,8 @@
+import { quantity } from '@/shared/format';
 import { Card, DetailRow } from '@/shared/ui';
 
 import type { StockedProduct } from './api';
-import { lasts, leftOf, lowVariants, needsRestock } from './words';
+import { leftOf, lowVariants, needsRestock, restockNote } from './words';
 
 const joined = (...parts: (string | undefined)[]) => parts.filter(Boolean).join(' · ');
 
@@ -10,9 +11,9 @@ export function StockRow({ product, days }: { product: StockedProduct; days: num
   return (
     <DetailRow
       title={product.title}
-      details={joined(`${product.sold30} sold in ${days} days`, ...lowVariants(product))}
+      details={joined(`${quantity(product.sold30)} sold in ${days} days`, ...lowVariants(product))}
       value={leftOf(product)}
-      note={lasts(product)}
+      note={restockNote(product)}
       tone={needsRestock(product) ? 'danger' : undefined}
     />
   );
@@ -32,18 +33,18 @@ export function StockCard({ product, days }: { product: StockedProduct; days: nu
     <Card>
       <DetailRow
         title={product.title}
-        details={`${product.sold30} sold in ${days} days`}
+        details={`${quantity(product.sold30)} sold in ${days} days`}
         value={leftOf(product)}
-        note={lasts(product)}
+        note={restockNote(product)}
         tone={needsRestock(product) ? 'danger' : undefined}
       />
       {variants.map(({ title, sku, qty, tracked, sold30, daysLeft }, index) => (
         <DetailRow
           key={`${sku}-${index}`}
           title={title}
-          details={joined(sku, `${sold30} sold`)}
+          details={joined(sku, `${quantity(sold30)} sold`)}
           value={leftOf({ tracked, inStock: qty })}
-          note={lasts({ tracked, inStock: qty, daysLeft })}
+          note={restockNote({ tracked, inStock: qty, daysLeft })}
           tone={needsRestock({ tracked, inStock: qty, daysLeft }) ? 'danger' : undefined}
         />
       ))}

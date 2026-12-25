@@ -19,6 +19,17 @@ const pages: Record<string, { label: string; href: Href }> = {
   '#shipping': { label: 'Open Shipping', href: '/shipping' },
 };
 
+/** The site a web link leads to, without anything before or after it in the address. */
+const hostOf = (href: string) =>
+  /^https:\/\/(?:[^@/?#]*@)?([^:/?#]+)/.exec(href)?.[1]?.toLowerCase();
+
+/** Promises Meta only where the link goes to Meta. */
+function webLabel(href: string) {
+  const host = hostOf(href) ?? '';
+  const isMeta = host === 'facebook.com' || host.endsWith('.facebook.com');
+  return isMeta ? 'Open Meta Ads Manager' : 'Open in browser';
+}
+
 function Action({ text, href }: Advice['actions'][number]) {
   const router = useRouter();
   const page = href ? pages[href] : undefined;
@@ -30,7 +41,7 @@ function Action({ text, href }: Advice['actions'][number]) {
         <Button label={page.label} variant="quiet" onPress={() => router.push(page.href)} />
       ) : null}
       {href && isWebPage ? (
-        <Button label="Open Meta Ads Manager" variant="quiet" onPress={() => void openLink(href)} />
+        <Button label={webLabel(href)} variant="quiet" onPress={() => void openLink(href)} />
       ) : null}
     </>
   );
@@ -95,6 +106,7 @@ function AdviceCards({ advice, currency }: Props) {
 
 /** One piece of advice, with its steps and the numbers behind it. */
 export function AdviceScreen() {
+  const router = useRouter();
   const params = useLocalSearchParams<{ advice: string; days?: string }>();
   return (
     <StrategyPage title="Advice" parent="/strategy" days={daysOf(params.days)}>
@@ -105,6 +117,8 @@ export function AdviceScreen() {
           <EmptyState
             title="Nothing to do here any more"
             message="The newest orders no longer call for this. Go back for what they do call for."
+            icon="checkmark-done-outline"
+            action={{ label: 'Back to Strategy', onPress: () => router.dismissTo('/strategy') }}
           />
         );
       }}

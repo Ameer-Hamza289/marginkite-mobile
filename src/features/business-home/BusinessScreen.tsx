@@ -1,9 +1,9 @@
 import { type Href, useRouter } from 'expo-router';
 import { ScrollView, StyleSheet } from 'react-native';
 
-import { type Area, mayOpen, StoreGate } from '@/features/auth';
+import { type Area, mayOpen, NotForRole, StoreGate } from '@/features/auth';
 import { iconSize, spacing, useColors } from '@/shared/theme';
-import { Card, EmptyState, Icon, type IconName, ListRow, Screen } from '@/shared/ui';
+import { Card, Icon, type IconName, ListRow, Screen } from '@/shared/ui';
 
 import { type StatusName, type Statuses, type Store, useStatuses } from './useStatuses';
 
@@ -105,9 +105,7 @@ function MenuFor({ store }: { store: Store }) {
   const open = groupsFor(store.role);
   const statuses = useStatuses(store, statusesOf(open));
   if (!open.length) {
-    return (
-      <EmptyState title="Not open to your role" message="Ask the store owner if you need this." />
-    );
+    return <NotForRole storeName={store.name} what="the pages about the business" />;
   }
   return <Menu open={open} statuses={statuses} />;
 }

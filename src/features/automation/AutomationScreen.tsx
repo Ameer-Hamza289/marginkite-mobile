@@ -7,6 +7,7 @@ import { type Automation, readAutomation } from './api';
 import { Approvals } from './Approvals';
 import { sections, summaryOf } from './sections';
 import { Status } from './Status';
+import { useApprovals } from './useApprovals';
 import { useCouriers } from './useCouriers';
 
 function Settings({ settings }: Automation) {
@@ -33,10 +34,11 @@ function Settings({ settings }: Automation) {
 
 function Overview(page: Page<Automation>) {
   const router = useRouter();
+  const approvals = useApprovals(page.store);
   return (
     <>
       <Status {...page} />
-      <Approvals {...page} />
+      <Approvals page={page} approvals={approvals} />
       <Settings {...page.data} />
       <Button
         label="Activity"

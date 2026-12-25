@@ -1,5 +1,5 @@
 import type { StockedProduct } from '../api';
-import { bestSellers, byStock, lasts, leftOf, lowVariants, toRestock } from '../words';
+import { bestSellers, byStock, lasts, leftOf, lowVariants, restockNote, toRestock } from '../words';
 
 const product = (title: string, changes: Partial<StockedProduct> = {}): StockedProduct => ({
   id: title,
@@ -55,6 +55,8 @@ it.each([
   [{ tracked: true, inStock: 4 }, '4 left'],
   [{ tracked: true, inStock: 0 }, 'Out of stock'],
   [{ tracked: true, inStock: -3 }, 'Oversold by 3'],
+  [{ tracked: true, inStock: 1200 }, '1,200 left'],
+  [{ tracked: true, inStock: -1500 }, 'Oversold by 1,500'],
   [{ tracked: false, inStock: null }, 'Not counted'],
 ])('says how many are left: %j', (counted, text) => {
   expect(leftOf(counted)).toBe(text);
@@ -93,4 +95,14 @@ it('names three such sizes at most', () => {
 
 it('does not say how long something lasts that is not counted', () => {
   expect(lasts({ tracked: false, inStock: 5, daysLeft: 5 })).toBeUndefined();
+});
+
+// Its colour alone would be lost on a colour-blind owner and on a screen reader.
+it.each([
+  ['a few left, nothing sold lately', { inStock: 3, daysLeft: null }, 'Running low'],
+  ['a few days left', { inStock: 3, daysLeft: 2 }, 'Lasts about 2 days'],
+  ['plenty', { inStock: 50, daysLeft: null }, undefined],
+  ['out, which its figure says', { inStock: 0, daysLeft: null }, undefined],
+])('says in words when it runs low: %s', (_, left, text) => {
+  expect(restockNote({ tracked: true, ...left })).toBe(text);
 });

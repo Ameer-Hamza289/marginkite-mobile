@@ -1,6 +1,5 @@
 import { z } from 'zod';
 
-import { isManager, type Me } from '@/features/auth';
 import type { StoreRead } from '@/features/business';
 import { request } from '@/shared/api';
 
@@ -99,35 +98,35 @@ export const activityReply = z.array(
     source: z.string().nullish(),
   }),
 );
-export const settingsSavedReply = z.object({ autoBook: z.boolean() });
+/** `pendingApproval` is what a store manager saved that waits for the owner or an admin. */
+export const settingsSavedReply = z.object({
+  autoBook: z.boolean(),
+  pendingApproval: approval.nullish(),
+});
 export const decidedReply = z.object({ id: z.string() });
 
 export type Settings = z.infer<typeof settings>;
 export type CourierRule = z.infer<typeof rule>;
 export type Outcome = z.infer<typeof outcome>;
 export type Approval = z.infer<typeof approval>;
+export type SettingsSaved = z.infer<typeof settingsSavedReply>;
 export type ChangedValue = z.infer<typeof changedValue>;
 export type Event = z.infer<typeof activityReply>[number];
-export type Automation = z.infer<typeof automationReply> & z.infer<typeof approvalsReply>;
+export type Automation = z.infer<typeof automationReply>;
+export type Approvals = z.infer<typeof approvalsReply>;
 
 export const AUTOMATION = 'automation';
 export const ACTIVITY = 'activity';
+export const APPROVALS = 'approvals';
 
-const noApprovals = { approvals: [], canDecide: false };
-
-/** The server shows what waits for approval only to those who run the store. */
-export const readAutomation = ({ role }: NonNullable<Me['store']>): StoreRead<Automation> => ({
+export const readAutomation: StoreRead<Automation> = {
   name: AUTOMATION,
-  load: async (token) => {
-    const [service, approvals] = await Promise.all([
-      request('/api/ops/service', { schema: automationReply, token }),
-      isManager(role)
-        ? request('/api/approvals', { schema: approvalsReply, token })
-        : Promise.resolve(noApprovals),
-    ]);
-    return { ...service, ...approvals };
-  },
-});
+  load: (token) => request('/api/ops/service', { schema: automationReply, token }),
+};
+
+/** Read on its own, so that the page still shows when only this cannot be read. */
+export const readApprovals = (token: string) =>
+  request('/api/approvals', { schema: approvalsReply, token });
 
 export const readActivity: StoreRead<{ events: Event[] }> = {
   name: ACTIVITY,

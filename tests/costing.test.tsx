@@ -84,6 +84,16 @@ describe('the list of costs', () => {
     expect(screen.queryByText('Pearl Ring')).not.toBeOnTheScreen();
   });
 
+  it('clears a search with one press', async () => {
+    serve();
+    await open();
+    await type('Search costs', 'pearl');
+    await waitFor(() => expect(screen.queryByText('Leather Strap')).toBeNull());
+    await press('Clear search');
+    expect(await screen.findByText('Leather Strap')).toBeOnTheScreen();
+    expect(screen.getByLabelText('Search costs')).toHaveDisplayValue('');
+  });
+
   it('tells Shopify the costs once that is confirmed', async () => {
     const sent = serve();
     const asked = answerQuestions(true);
@@ -93,6 +103,38 @@ describe('the list of costs', () => {
     expect(asked[0]?.text).toMatch(/No price changes/);
     expect(sent).toEqual([{ method: 'POST', path: '/api/costing/sync-costs', body: {} }]);
     await waitFor(() => expect(screen.queryByText(/^Send 1 cost/)).toBeNull());
+  });
+
+  it.each([
+    ['fails', () => HttpResponse.json({ error: 'Something went wrong' }, { status: 500 })],
+    ['gets no answer', () => new Promise<never>(() => undefined)],
+  ])('tries once when sending costs %s, reads the list again and asks again', async (_, fail) => {
+    const fake = createFakeCosting();
+    let reads = 0;
+    let sends = 0;
+    server.use(
+      get('/api/costing', () => {
+        reads += 1;
+        return HttpResponse.json(fake('GET', '/api/costing', {})!.body as JsonBodyType);
+      }),
+      post('/api/costing/sync-costs', () => {
+        sends += 1;
+        return fail();
+      }),
+    );
+    const asked = answerQuestions(true);
+    await open();
+    await press('Send 1 cost to Shopify');
+    await waitFor(() => expect(sends).toBe(1));
+    await act(() => jest.advanceTimersByTimeAsync(180_000));
+    expect(await screen.findByText(/It may still have been saved/)).toBeOnTheScreen();
+    await waitFor(() => expect(reads).toBe(2));
+    expect(asked).toHaveLength(1);
+
+    const askedAgain = answerQuestions(false);
+    await press('Send 1 cost to Shopify');
+    await waitFor(() => expect(askedAgain).toHaveLength(1));
+    expect(sends).toBe(1);
   });
 
   it('shows nothing of the sample store', async () => {
@@ -150,7 +192,7 @@ describe('the cost of a product', () => {
     await waitFor(() => expect(asked).toHaveLength(1));
     expect(asked[0]).toMatchObject({
       title: 'Sell Pearl Ring at Rs 3,500?',
-      text: 'Customers pay this from now on for all 2 variants. It replaces Rs 2,500.',
+      text: 'Both variants get this one price, whatever each costs now. It replaces Rs 2,500.',
     });
     expect(sent).toEqual([]);
 
@@ -158,6 +200,95 @@ describe('the cost of a product', () => {
     await press('Save cost and price');
     expect(await button(/^Pearl Ring, RNG001, Rs 3,500/)).toBeOnTheScreen();
     expect(sent[0]?.body).toMatchObject({ applyPrice: true, price: 3500, compareAtPrice: null });
+  });
+
+  it('names every variant with what it costs now and after', async () => {
+    serve();
+    const all = createFakeCosting()('GET', '/api/costing', {})!.body as { rows: object[] };
+    const variants = [
+      { id: '1', title: 'Size 6', price: 2500 },
+      { id: '2', title: 'Size 7', price: 2800 },
+      { id: '3', title: null, price: 3200 },
+    ];
+    const ring = { ...all.rows[0], variants, priceMax: 3200 };
+    server.use(get('/api/costing', reply({ ...all, rows: [ring] } as JsonBodyType)));
+    const asked = answerQuestions(false);
+    await open('/costing/RNG001');
+    await fireEvent(await screen.findByLabelText('Also change the price'), 'valueChange', true);
+    await type('Price', '3500');
+    await type('Price before the sale (optional)', '');
+    await press('Save cost and price');
+    await waitFor(() => expect(asked).toHaveLength(1));
+    expect(asked[0]?.text).toBe(
+      [
+        'All 3 variants get this one price:',
+        'Size 6: Rs 2,500 now, Rs 3,500 after',
+        'Size 7: Rs 2,800 now, Rs 3,500 after',
+        'Variant 3: Rs 3,200 now, Rs 3,500 after',
+      ].join('\n'),
+    );
+  });
+
+  it('says that a price without one before the sale removes the crossed-out price', async () => {
+    serve();
+    const all = createFakeCosting()('GET', '/api/costing', {})!.body as { rows: object[] };
+    const onSale = { ...all.rows[0], compareAt: 2999 };
+    server.use(get('/api/costing', reply({ ...all, rows: [onSale] } as JsonBodyType)));
+    const asked = answerQuestions(false);
+    await open('/costing/RNG001');
+    await fireEvent(await screen.findByLabelText('Also change the price'), 'valueChange', true);
+    await type('Price before the sale (optional)', '');
+    await press('Save cost and price');
+    await waitFor(() => expect(asked).toHaveLength(1));
+    expect(asked[0]?.text).toBe(
+      'Both variants get this one price, whatever each costs now. It replaces Rs 2,500 and removes the crossed-out Rs 2,999.',
+    );
+  });
+
+  it('warns of a price below what it costs, and shows what that price leaves', async () => {
+    serve();
+    const asked = answerQuestions(false);
+    await open('/costing/RNG001');
+    await type('You pay for one', '2,000');
+    await fireEvent(await screen.findByLabelText('Also change the price'), 'valueChange', true);
+    expect(
+      await screen.findByLabelText('Leaves at Rs 5,299, before ads: Rs 2,654 · 50%'),
+    ).toBeOnTheScreen();
+    expect(screen.queryByText(/below what it costs you/)).toBeNull();
+
+    await type('Price', '2500');
+    expect(await screen.findByText('This is Rs 145 below what it costs you.')).toBeOnTheScreen();
+    expect(
+      screen.getByLabelText('Leaves at Rs 2,500, before ads: −Rs 145 · loss'),
+    ).toBeOnTheScreen();
+    await press('Save cost and price');
+    await waitFor(() => expect(asked).toHaveLength(1));
+    expect(asked[0]?.text).toMatch(/\nThis is Rs 145 below what it costs you\.$/);
+  });
+
+  it('changes a price once when the answer is unclear, and asks again before another try', async () => {
+    serve();
+    let saves = 0;
+    server.use(
+      put('/api/costing/items/RNG001', () => {
+        saves += 1;
+        return HttpResponse.json({ error: 'Something went wrong' }, { status: 500 });
+      }),
+    );
+    const asked = answerQuestions(true);
+    await open('/costing/RNG001');
+    await fireEvent(await screen.findByLabelText('Also change the price'), 'valueChange', true);
+    await type('Price', '3500');
+    await press('Save cost and price');
+    expect(await screen.findByText(/It may still have been saved/)).toBeOnTheScreen();
+    expect(saves).toBe(1);
+    expect(asked).toHaveLength(1);
+
+    const askedAgain = answerQuestions(false);
+    await press('Save cost and price');
+    await waitFor(() => expect(askedAgain).toHaveLength(1));
+    expect(askedAgain[0]?.title).toBe('Sell Pearl Ring at Rs 3,500?');
+    expect(saves).toBe(1);
   });
 
   it('gives a product without one its SKU, with the usual costs of its kind', async () => {
@@ -308,6 +439,25 @@ describe('the cost of a product', () => {
     expect(await screen.findByText('RING 01 cannot have a cost')).toBeOnTheScreen();
   });
 
+  it('gives no one SKU to several variants', async () => {
+    const all = createFakeCosting()('GET', '/api/costing', {})!.body as { rows: object[] };
+    const variants = [{ id: '1' }, { id: '2' }, { id: '3' }];
+    const row = { ...all.rows[2], variants };
+    server.use(get('/api/costing', reply({ ...all, rows: [row] } as JsonBodyType)));
+    await open('/costing/p%3A7003');
+    expect(await screen.findByText('Each variant needs its own SKU')).toBeOnTheScreen();
+    expect(screen.getByText(/^Rose Bracelet has 3 variants/)).toBeOnTheScreen();
+    expect(screen.queryByLabelText('SKU')).not.toBeOnTheScreen();
+  });
+
+  it('keeps Save under the thumb, and Remove cost in the page', async () => {
+    serve();
+    await open('/costing/RNG001');
+    const bar = await screen.findByTestId('bottom-bar');
+    expect(bar).toContainElement(await button('Save cost'));
+    expect(bar).not.toContainElement(await button('Remove cost'));
+  });
+
   it('says so when the product is gone', async () => {
     serve();
     await open('/costing/GONE1');
@@ -368,13 +518,41 @@ describe('the pricing rules', () => {
     });
   });
 
-  it('takes a cost out of every product', async () => {
+  it('takes a cost out of every product once that is confirmed', async () => {
     const sent = serve();
+    const asked = answerQuestions(false);
     await open('/costing/rules');
     await press('Take out Message card');
     await press('Save rules');
+    await waitFor(() => expect(asked).toHaveLength(1));
+    expect(asked[0]).toMatchObject({
+      title: 'Take Message card out of every product?',
+      text: 'Their costs and suggested prices drop by it.',
+      destructive: true,
+    });
+    expect(sent).toEqual([]);
+
+    answerQuestions(true);
+    await press('Save rules');
     await waitFor(() => expect(sent).toHaveLength(1));
     expect(sent[0]?.body).toMatchObject({ costFields: [], categories: [{ extras: {} }, {}] });
+  });
+
+  it('wants each kind to have its own prefix', async () => {
+    const sent = serve();
+    await open('/costing/rules');
+    await press('Add a kind');
+    await fireEvent.changeText(await screen.findByTestId('category-label'), 'Rings again');
+    await fireEvent.changeText(screen.getByTestId('category-prefix'), ' rng ');
+    await press('Save rules');
+    expect(await screen.findByText('RNG is used by Rings. Enter another')).toBeOnTheScreen();
+    expect(sent).toEqual([]);
+  });
+
+  it('keeps Save rules under the thumb', async () => {
+    serve();
+    await open('/costing/rules');
+    expect(await screen.findByTestId('bottom-bar')).toContainElement(await button('Save rules'));
   });
 
   it('opens the kind that is not right yet', async () => {

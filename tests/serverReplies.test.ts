@@ -142,6 +142,8 @@ const notRecorded = [
   'strategy: countedFrom',
   // Only sent by newer servers.
   'strategy: couriersSilent',
+  // Waits for the server to send it, as it does for marketing.
+  'strategy: metaAccount',
   // Only a store with finished orders gets these.
   ...['orders', 'aov', 'deliveryRate', 'productCostPct', 'adPerOrder', 'feeDelivered'].map(
     (field) => `strategy: planner.${field}`,
@@ -154,6 +156,9 @@ const notRecorded = [
   // Only a store with Meta Ads gets these.
   'expenses: items[].auto',
   'expenses: items[].superseded',
+  // The server sends only the ids of a product's variants yet, so a new price cannot list what each costs.
+  'costing: rows[].variants[].price',
+  'costing: rows[].variants[].title',
   'order: storeId', // The server says it for lists, but not yet for a single order.
   'tracked: storeId', // Nor yet for a tracked parcel.
 ];
@@ -167,6 +172,8 @@ function missingFields(schema: z.ZodType, values: unknown[], path = ''): string[
   ) {
     return missingFields(schema.unwrap() as z.ZodType, values, path);
   }
+  // A transform, such as one that drops lines it cannot read, still looks for the same fields.
+  if (schema instanceof z.ZodPipe) return missingFields(schema.in as z.ZodType, values, path);
   if (schema instanceof z.ZodArray) {
     return missingFields(schema.element as z.ZodType, values.flat(), `${path}[]`);
   }

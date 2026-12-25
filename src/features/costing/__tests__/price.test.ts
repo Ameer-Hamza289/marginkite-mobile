@@ -56,6 +56,18 @@ describe('the price a product needs', () => {
     expect(priceFor(costs(1000, { extras: { gone: 500 } }), rules).total).toBe(1000);
   });
 
+  it('never rounds down below what it costs', () => {
+    // 1,420 × 1 would round down to 1,399.
+    expect(priceFor(costs(1420, { markup: 1 }), rules)).toMatchObject({ price: 1499 });
+    expect(priceFor(costs(1499, { markup: 1 }), rules)).toMatchObject({ price: 1499 });
+  });
+
+  it('never rounds the crossed-out price down to the price or below', () => {
+    // 400 × 2.5 is 1,000, so 999; 999 and 10 percent is 1,098.90, which would round down to 999.
+    const upAt99 = { ...rules, roundCutoff: 99, comparePct: 10 };
+    expect(priceFor(costs(400), upAt99)).toMatchObject({ price: 999, compareAt: 1099 });
+  });
+
   it('has no crossed-out price when the store wants none', () => {
     expect(priceFor(costs(1000), { ...rules, comparePct: 0 }).compareAt).toBeNull();
   });

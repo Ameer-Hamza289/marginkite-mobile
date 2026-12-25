@@ -55,6 +55,17 @@ module.exports = defineConfig([
           ],
         },
       ],
+      // Given these props, a list or scroll view builds its own RefreshControl, which brings the crash back.
+      'no-restricted-syntax': [
+        'error',
+        ...['name.name', 'name.property.name'].flatMap((name) =>
+          ['onRefresh', 'refreshing'].map((prop) => ({
+            selector: `JSXOpeningElement[${name}=/^(FlatList|ScrollView|SectionList|VirtualizedList)$/] > JSXAttribute[name.name='${prop}']`,
+            message:
+              "Pass refreshControl={<PullToRefresh />} from '@/shared/ui', which does not crash on a closing page.",
+          })),
+        ),
+      ],
     },
   },
   {

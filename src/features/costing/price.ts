@@ -19,11 +19,18 @@ export const extrasOf = (saved: Pick<CostItem | Category, 'extras' | 'card'>, ru
     ]),
   );
 
-/** The store sells at prices that end in 99. */
-function endingIn99(amount: number, cutoff: number): number {
+/** The lowest price that ends in 99 and is not below this. */
+const atLeast99 = (least: number) => Math.max(0, Math.ceil((least - 99) / 100)) * 100 + 99;
+
+/**
+ * The store sells at prices that end in 99. Rounding down stops at `least`, such as the total cost, and goes up
+ * to the next 99 instead.
+ */
+function endingIn99(amount: number, cutoff: number, least = 0): number {
   if (amount <= 0) return 0;
   const hundred = Math.floor(amount / 100) * 100;
-  return amount >= hundred + cutoff ? hundred + 99 : Math.max(99, hundred - 1);
+  const rounded = amount >= hundred + cutoff ? hundred + 99 : Math.max(99, hundred - 1);
+  return rounded >= least ? rounded : atLeast99(least);
 }
 
 const toCents = (amount: number) => Math.round(amount * 100) / 100;
@@ -35,9 +42,9 @@ export function priceFor(costs: Costs, rules: Rules) {
   const total = toCents(costs.purchase + costs.packaging + costs.shipping + toCents(extras));
   const tier = rules.tiers.find(({ upTo }) => upTo === null || total <= upTo);
   const markup = costs.markup || tier?.markup || 1;
-  const price = endingIn99(total * markup, rules.roundCutoff);
+  const price = endingIn99(total * markup, rules.roundCutoff, total);
   const compareAt = rules.comparePct
-    ? endingIn99(price * (1 + rules.comparePct / 100), rules.roundCutoff)
+    ? endingIn99(price * (1 + rules.comparePct / 100), rules.roundCutoff, price + 1)
     : null;
   return { total, markup, price, compareAt };
 }

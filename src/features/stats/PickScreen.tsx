@@ -91,7 +91,9 @@ export function PickScreen() {
   const back = () => (router.canGoBack() ? router.back() : router.replace('/stats'));
   return (
     <Screen title="Pick two periods" onBack={back}>
-      <StoreGate>{(store) => <PickPeriods today={dayIn(store.timezone, new Date())} />}</StoreGate>
+      <StoreGate area="figures">
+        {(store) => <PickPeriods today={dayIn(store.timezone, new Date())} />}
+      </StoreGate>
     </Screen>
   );
 }

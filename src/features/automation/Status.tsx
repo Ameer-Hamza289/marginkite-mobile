@@ -1,6 +1,7 @@
 import { useFocusEffect } from 'expo-router';
 import { useCallback } from 'react';
 
+import { isManager } from '@/features/auth';
 import { type Page } from '@/features/business';
 import { momentIn } from '@/shared/format';
 import { Card, ErrorText, FigureRow, Text } from '@/shared/ui';
@@ -8,7 +9,7 @@ import { Card, ErrorText, FigureRow, Text } from '@/shared/ui';
 import type { Automation } from './api';
 import { CheckNow } from './CheckNow';
 import { useCouriers } from './useCouriers';
-import { isOn, nextCheckText, outcomeText } from './words';
+import { isOn, nextCheckText, ONLY_MANAGERS, outcomeText } from './words';
 
 const LOOK_AGAIN_MS = 5000;
 
@@ -67,7 +68,14 @@ export function Status(page: Page<Automation>) {
       />
       {result ? <FigureRow label="Result" value={outcomeText(result)} /> : null}
       <ErrorText message={result?.error && `The last check stopped: ${result.error}`} />
-      <CheckNow {...page} />
+      {/* A check books real parcels, which only those who run the store may have done. */}
+      {isManager(page.store.role) ? (
+        <CheckNow {...page} />
+      ) : (
+        <Text size="label" color="textMuted">
+          {ONLY_MANAGERS}
+        </Text>
+      )}
     </Card>
   );
 }

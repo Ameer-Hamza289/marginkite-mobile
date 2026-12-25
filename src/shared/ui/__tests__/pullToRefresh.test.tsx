@@ -1,5 +1,7 @@
 import { act, render, screen } from '@testing-library/react-native';
 
+import { lightColors } from '@/shared/theme';
+
 import { PullToRefresh } from '../PullToRefresh';
 
 jest.mock('react-native/Libraries/Components/RefreshControl/RefreshControl', () => {
@@ -44,4 +46,12 @@ it('shows a pull while it is being read again already', async () => {
   expect(isShown()).toBe(false);
   await act(pull);
   expect(isShown()).toBe(true);
+});
+
+// Android ignores the tint, and its own white disc glares in dark mode.
+it('gives the spinner the brand colour on its surface on Android too', async () => {
+  await render(page(false));
+  const spinner = screen.getByTestId('spinner').props;
+  expect(spinner.colors).toEqual([lightColors.brand]);
+  expect(spinner.progressBackgroundColor).toBe(lightColors.surface);
 });

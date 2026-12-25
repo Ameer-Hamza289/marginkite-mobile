@@ -55,6 +55,12 @@ const evidence = z.union([
   z.object({ text: z.string() }),
   z.object({ label: z.string(), value: z.string(), note: z.string().optional() }),
 ]);
+type Evidence = z.infer<typeof evidence>;
+
+/** A line a newer server writes in another shape is left out, rather than the whole page. */
+const evidenceLines = z
+  .array(evidence.nullable().catch(null))
+  .transform((lines) => lines.filter((line): line is Evidence => line !== null));
 
 /** One thing to do, with the numbers it rests on. The words are the server's. */
 const advice = z.object({
@@ -66,7 +72,7 @@ const advice = z.object({
   impact: z.object({ monthly: z.number(), text: z.string() }).nullable(),
   /** How many orders it rests on, in a word. */
   confidence: z.string(),
-  evidence: z.array(evidence),
+  evidence: evidenceLines,
   // Not worth losing the advice for: a newer server may know other kinds.
   table: table.nullish().catch(null),
   actions: z.array(z.object({ text: z.string(), href: z.string().nullish() })),
@@ -93,6 +99,8 @@ export const strategyReply = z.object({
     /** `error` also when only the campaigns could not be read. */
     meta: status.optional(),
   }),
+  /** The ad account's currency, null when Meta did not say it. Older servers do not send it. */
+  metaAccount: z.object({ currency: z.string().nullable(), fx: z.number() }).nullish(),
   /** Couriers that did not answer while others did. Older servers do not say. */
   couriersSilent: z.array(z.string()).optional(),
   /** Later than asked, when Shopify does not share older orders. */
@@ -134,6 +142,7 @@ const READ_TIMEOUT_MS = 90_000;
 export const readStrategy = (days: number): StoreRead<Strategy> => ({
   name: `strategy:${days}`,
   isSample: ({ connections }) => connections.orders === 'demo',
+  waiting: 'The first read of your orders can take a minute. Later ones are quicker.',
   load: (token, fresh) =>
     request(`/api/strategy?days=${days}${fresh ? '&refresh=1' : ''}`, {
       schema: strategyReply,

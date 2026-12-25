@@ -43,6 +43,12 @@ const item = z.object({
   note: z.string().nullish(),
 });
 
+/**
+ * A variant in Shopify. The server sends only its ids for now; its name and price are read when it sends them, so
+ * that a new price can say what each one costs before.
+ */
+const variant = z.object({ title: z.string().nullish(), price: z.number().nullish() });
+
 const row = z.object({
   /** The SKU, or for a product without one its id in Shopify. */
   key: z.string(),
@@ -53,7 +59,7 @@ const row = z.object({
   state: z.enum(['loss', 'below', 'no_cost', 'no_sku', 'ok', 'not_in_shopify']),
   inShopify: z.boolean(),
   products: z.array(z.object({ numericId: z.string() })),
-  variants: z.array(z.unknown()),
+  variants: z.array(variant),
   stock: z.number().nullable(),
   /** The lowest and the highest price among its variants. */
   price: z.number().nullable(),
@@ -93,6 +99,7 @@ export type Rules = z.infer<typeof rulesReply>;
 export type Category = Rules['categories'][number];
 export type CostRow = z.infer<typeof row>;
 export type CostItem = z.infer<typeof item>;
+export type CostVariant = z.infer<typeof variant>;
 
 export const COSTING = 'costing';
 

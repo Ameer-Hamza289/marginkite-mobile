@@ -93,6 +93,7 @@ function CourierMessage({ contacts, ...props }: Props & { contacts: Contacts }) 
           contacts={contacts}
           sending={sending}
           ready={ready && !news}
+          reading={refreshing}
           isMainStep={!shownNews}
           afterwards={(channel) =>
             shownNews ? null : (

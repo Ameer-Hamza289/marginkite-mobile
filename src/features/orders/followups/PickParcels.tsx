@@ -110,6 +110,7 @@ export function PickParcels(props: Props) {
               : 'Tick a parcel first'
           }
           disabled={!ready || !chosen.length || isTooMany}
+          loading={refreshing}
           onPress={() => onWrite(chosen)}
         />
       </BottomBar>

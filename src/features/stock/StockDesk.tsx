@@ -5,7 +5,7 @@ import type { Me } from '@/features/auth';
 import { type Page, StoreCards } from '@/features/business';
 import { quantity } from '@/shared/format';
 import { spacing } from '@/shared/theme';
-import { Button, Card, DetailRow, Stat, Text } from '@/shared/ui';
+import { Button, Card, DetailRow, Stat, StoreLine, Text } from '@/shared/ui';
 
 import { readStock, type Stock, type StockedProduct } from './api';
 import { StockRow } from './StockRow';
@@ -59,6 +59,7 @@ function Supplies({ supplies }: Stock) {
           title={name}
           details={lasts({ tracked: true, inStock: onHand, daysLeft })}
           value={onHand ? `${quantity(onHand)} left` : 'Out of stock'}
+          note={low ? 'Running low' : undefined}
           tone={low ? 'danger' : undefined}
           onPress={() => router.push({ pathname: '/supplies/[id]', params: { id } })}
         />
@@ -99,7 +100,8 @@ type Props = { store: NonNullable<Me['store']>; reloadStore: () => unknown };
 /** The Home of an inventory manager: what is out, what runs low and what sells. */
 export function StockDesk(props: Props) {
   return (
-    <StoreCards title="Stock" read={readStock} {...props}>
+    // Above the cards, so that it is there during the long first read too.
+    <StoreCards title="Stock" read={readStock} above={<StoreLine store={props.store} />} {...props}>
       {(page) => <Desk {...page} />}
     </StoreCards>
   );

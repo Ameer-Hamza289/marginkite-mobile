@@ -56,3 +56,6 @@ export function statusText({ status, decidedBy }: Approval): string {
   // A newer request for the same setting closes the older one, without anyone deciding it.
   return decidedBy ? `Not approved by ${decidedBy}` : 'Replaced by a newer request';
 }
+
+/** For staff, who may see how the store works but not change it. */
+export const ONLY_MANAGERS = 'Only the owner, an admin or a store manager can change this.';

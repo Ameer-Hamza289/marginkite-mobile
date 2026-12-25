@@ -1,3 +1,5 @@
+import { quantity } from '@/shared/format';
+
 import type { StockedProduct } from './api';
 
 /** Few enough to buy more, as on the web. */
@@ -38,8 +40,8 @@ export const bestSellers = (products: StockedProduct[]) =>
 export function leftOf({ tracked, inStock }: Pick<StockedProduct, 'tracked' | 'inStock'>): string {
   if (!tracked) return 'Not counted';
   const left = inStock ?? 0;
-  if (left < 0) return `Oversold by ${-left}`;
-  return left ? `${left} left` : 'Out of stock';
+  if (left < 0) return `Oversold by ${quantity(-left)}`;
+  return left ? `${quantity(left)} left` : 'Out of stock';
 }
 
 /** Undefined when there is nothing to say: it is out or not counted, or nothing was sold. */
@@ -49,13 +51,20 @@ export function lasts({ tracked, inStock, daysLeft }: Left) {
   return `Lasts about ${daysLeft} ${daysLeft === 1 ? 'day' : 'days'}`;
 }
 
+/** How long it lasts, or that it runs low when that is not known; its colour alone would not say so. */
+export function restockNote(left: Left) {
+  const lasting = lasts(left);
+  if (lasting || isOut(left) || !needsRestock(left)) return lasting;
+  return 'Running low';
+}
+
 const MOST_VARIANTS = 3;
 
 /** The sizes and colours of a product that run low, when it has any. */
 export function lowVariants({ variants }: StockedProduct): string[] {
   const low = variants
     .filter(({ title, tracked, qty }) => title && tracked && (qty ?? 0) <= LOW_FROM)
-    .map(({ title, qty }) => `${title}: ${qty ?? 0}`);
+    .map(({ title, qty }) => `${title}: ${quantity(qty ?? 0)}`);
   const more = low.length - MOST_VARIANTS;
   return more > 0 ? [...low.slice(0, MOST_VARIANTS), `${more} more`] : low;
 }
