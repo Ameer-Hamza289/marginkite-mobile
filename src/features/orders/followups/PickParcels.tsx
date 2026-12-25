@@ -1,8 +1,16 @@
 import { useState } from 'react';
-import { FlatList, RefreshControl, StyleSheet, View } from 'react-native';
+import { FlatList, StyleSheet, View } from 'react-native';
 
-import { spacing, useColors } from '@/shared/theme';
-import { BottomBar, Button, ChoiceList, Text, TickRow, useAnnounce } from '@/shared/ui';
+import { spacing } from '@/shared/theme';
+import {
+  PullToRefresh,
+  BottomBar,
+  Button,
+  ChoiceList,
+  Text,
+  TickRow,
+  useAnnounce,
+} from '@/shared/ui';
 
 import { idleText, type StuckParcel } from '../detail/followup/message';
 import { type CourierParcels, parcelsInWords } from './stuck';
@@ -60,7 +68,6 @@ function limitNote(count: number, isTooMany: boolean): string | undefined {
 /** The parcels a courier does nothing with, to leave out the ones not to ask about. */
 export function PickParcels(props: Props) {
   const { couriers, courier, onCourier, ready, refreshing, onRefresh, onWrite } = props;
-  const colors = useColors();
   const { chosen, isTicked, toggle } = useTicked(courier.parcels);
   const isTooMany = chosen.length > MOST_PARCELS;
   const note = limitNote(courier.parcels.length, isTooMany);
@@ -73,9 +80,7 @@ export function PickParcels(props: Props) {
         data={courier.parcels}
         keyExtractor={({ tracking }) => tracking}
         contentContainerStyle={styles.list}
-        refreshControl={
-          <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.brand} />
-        }
+        refreshControl={<PullToRefresh refreshing={refreshing} onRefresh={onRefresh} />}
         ListHeaderComponent={
           <View style={styles.header}>
             {couriers.length > 1 ? (

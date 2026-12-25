@@ -1,9 +1,9 @@
-import { RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
+import { ScrollView, StyleSheet, View } from 'react-native';
 
 import { PickupCard } from '@/features/pickup';
 import { fullDayIn } from '@/shared/format';
-import { spacing, useColors } from '@/shared/theme';
-import { OfflineBanner, QueryCard, Text } from '@/shared/ui';
+import { spacing } from '@/shared/theme';
+import { PullToRefresh, OfflineBanner, QueryCard, Text } from '@/shared/ui';
 
 import { MonthFigures, TodayFigures } from './FiguresCards';
 import type { Store } from './queries';
@@ -24,7 +24,6 @@ function StoreLine({ store }: { store: Store }) {
 
 /** `reloadStore` re-reads the store itself: its currency and time zone can change on the web. */
 export function StoreHome({ store, reloadStore }: { store: Store; reloadStore: () => unknown }) {
-  const colors = useColors();
   const { today, month, tasks, sample, offline, refreshing, reload, age } = useHome(store);
   const refresh = () => {
     void reloadStore();
@@ -34,9 +33,7 @@ export function StoreHome({ store, reloadStore }: { store: Store; reloadStore: (
   return (
     <ScrollView
       contentContainerStyle={styles.content}
-      refreshControl={
-        <RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={colors.brand} />
-      }
+      refreshControl={<PullToRefresh refreshing={refreshing} onRefresh={refresh} />}
     >
       <StoreLine store={store} />
       {offline ? <OfflineBanner /> : null}

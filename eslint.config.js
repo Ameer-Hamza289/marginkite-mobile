@@ -27,7 +27,7 @@ module.exports = defineConfig([
   },
   {
     files: ['src/**/*.tsx'],
-    ignores: ['src/shared/ui/Text.tsx'],
+    ignores: ['src/shared/ui/Text.tsx', 'src/shared/ui/PullToRefresh.tsx'],
     rules: {
       'no-restricted-imports': [
         'error',
@@ -37,6 +37,12 @@ module.exports = defineConfig([
               name: 'react-native',
               importNames: ['Text'],
               message: "Use Text from '@/shared/ui', which has the app's typeface and sizes.",
+            },
+            {
+              name: 'react-native',
+              importNames: ['RefreshControl'],
+              message:
+                "Use PullToRefresh from '@/shared/ui', which does not crash on a closing page.",
             },
           ],
         },

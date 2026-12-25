@@ -1,11 +1,11 @@
 import { type Href, useRouter } from 'expo-router';
 import type { ComponentProps, ReactElement, ReactNode } from 'react';
-import { RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
+import { ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { type Me, StoreGate } from '@/features/auth';
-import { spacing, useColors } from '@/shared/theme';
-import { EmptyState, ErrorState, LoadingState, Outdated, Screen } from '@/shared/ui';
+import { spacing } from '@/shared/theme';
+import { PullToRefresh, EmptyState, ErrorState, LoadingState, Outdated, Screen } from '@/shared/ui';
 
 import { type StoreRead, useStoreRead } from './useStoreRead';
 
@@ -25,7 +25,7 @@ export type Page<T> = {
   /** Reads this page again, without the rest of the store that pulling down also renews. */
   readAgain: () => Promise<unknown>;
   /** For a page that scrolls by itself, such as a long list. */
-  refreshControl: ReactElement<ComponentProps<typeof RefreshControl>>;
+  refreshControl: ReactElement<ComponentProps<typeof PullToRefresh>>;
   /** Said above the rest when the newest read failed. */
   outdated: ReactNode;
 };
@@ -66,7 +66,6 @@ function NotLoaded({ title, above, error, onRetry }: NotLoadedProps) {
 }
 
 function Loaded<T>({ store, reloadStore, title, read, above, children }: LoadedProps<T>) {
-  const colors = useColors();
   const query = useStoreRead(store.id, typeof read === 'function' ? read(store) : read);
   const { data, error, isRefetching, dataUpdatedAt, reload } = query;
 
@@ -94,9 +93,7 @@ function Loaded<T>({ store, reloadStore, title, read, above, children }: LoadedP
     isReading: isRefetching,
     update: query.update,
     readAgain: query.refetch,
-    refreshControl: (
-      <RefreshControl refreshing={isRefetching} onRefresh={refresh} tintColor={colors.brand} />
-    ),
+    refreshControl: <PullToRefresh refreshing={isRefetching} onRefresh={refresh} />,
     outdated: (
       <Outdated
         error={error}
