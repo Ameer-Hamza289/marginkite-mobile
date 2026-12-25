@@ -89,5 +89,6 @@ const styles = StyleSheet.create({
     borderTopLeftRadius: 3,
     borderTopRightRadius: 3,
   },
-  ends: { flexDirection: 'row', justifyContent: 'space-between' },
+  // Wraps, so that long labels in a large font do not run together.
+  ends: { flexDirection: 'row', flexWrap: 'wrap', columnGap: spacing.md, justifyContent: 'space-between' },
 });

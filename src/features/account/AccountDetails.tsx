@@ -12,7 +12,14 @@ export function AccountDetails() {
   const switchStore = useSwitchStore();
 
   if (me.isPending) return <LoadingState label="Loading your account" />;
-  if (!me.data) return <ErrorState message={me.error.message} onRetry={() => void me.refetch()} />;
+  if (!me.data)
+    return (
+      <ErrorState
+        title="Could not load your account"
+        message={me.error.message}
+        onRetry={() => void me.refetch()}
+      />
+    );
 
   return (
     <>
