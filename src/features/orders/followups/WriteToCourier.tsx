@@ -58,8 +58,16 @@ export function WriteToCourier(props: Props) {
   const what = parcelsInWords(courier.parcels.length);
 
   if (!contacts) {
-    if (error) return <ErrorState message={error.message} onRetry={() => void refetch()} />;
-    return <LoadingState label="Writing the message" />;
+    if (error) {
+      return (
+        <ErrorState
+          title="Could not get the courier's contact details"
+          message={error.message}
+          onRetry={() => void refetch()}
+        />
+      );
+    }
+    return <LoadingState label="Writing the message" shape="page" />;
   }
   return (
     <ScrollView

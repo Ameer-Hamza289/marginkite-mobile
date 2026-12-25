@@ -341,16 +341,21 @@ describe('when something goes wrong', () => {
   });
 
   it.each([
-    [page, '/api/ops/orders'],
-    ['/follow-ups/write?tracking=PX-1', '/api/ops/orders'],
-    ['/follow-ups/write?tracking=PX-1', '/api/ops/service'],
-  ])('offers another try on %s without %s', async (path, broken) => {
+    [page, '/api/ops/orders', 'Could not load your parcels'],
+    ['/follow-ups/write?tracking=PX-1', '/api/ops/orders', 'Could not load your parcels'],
+    [
+      '/follow-ups/write?tracking=PX-1',
+      '/api/ops/service',
+      "Could not get the courier's contact details",
+    ],
+  ])('offers another try on %s without %s', async (path, broken, title) => {
     let isDown = true;
     const down = get(broken, () =>
       isDown ? HttpResponse.json({ error: 'Down' }, { status: 503 }) : undefined,
     );
     await openWith(path, [stuck(1)], {}, down);
     await button('Try again');
+    expect(screen.getByRole('header', { name: title })).toBeOnTheScreen();
     isDown = false;
 
     await press('Try again');
