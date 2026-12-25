@@ -72,7 +72,7 @@ export function LabelForm(props: FormProps) {
   const { order, currency } = context;
   const form = useLabelForm(props);
   const { prices, price } = form;
-  const { submit, busy, disabled } = useSubmit(context);
+  const { submit, busy, disabled } = useSubmit(context, form.isChanged);
   const [attempts, setAttempts] = useState(0);
 
   const seePrices = () => {

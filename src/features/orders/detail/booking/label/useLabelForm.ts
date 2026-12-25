@@ -47,5 +47,6 @@ export function useLabelForm({ context, courier, draft, corrections, onCorrect }
     prices,
     price: chosenFrom(prices, chosen),
     choose: setChosen,
+    isChanged: Object.keys(corrections).length > 0 || cityName !== prepared.cityName,
   };
 }

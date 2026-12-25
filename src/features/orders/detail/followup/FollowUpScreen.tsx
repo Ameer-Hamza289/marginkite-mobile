@@ -1,4 +1,4 @@
-import { useRouter } from 'expo-router';
+import { useNavigation, useRouter } from 'expo-router';
 
 import { ErrorState, LoadingState } from '@/shared/ui';
 
@@ -10,9 +10,10 @@ import type { OrderDetail } from '../schemas';
 import { Line } from '../Section';
 import { type Contacts, useContacts } from './contacts';
 import { messageTo } from './message';
-import { MessageForm, useSending } from './MessageForm';
+import { MessageForm, useMessageGuard, useSending } from './MessageForm';
 import { useMarkFollowedUp } from './useMarkFollowedUp';
 import { WasItSent } from './WasItSent';
+import type { Channel } from './ways';
 
 /** The message rests on the parcel's last news, and on nobody else having asked meanwhile. */
 const followUpFacts: Facts = {
@@ -28,6 +29,7 @@ type FormProps = { context: OrderContext; followUp: FollowUp; contacts: Contacts
 
 function FollowUpForm({ context, followUp, contacts }: FormProps) {
   const router = useRouter();
+  const navigation = useNavigation();
   const { order, id, storeId } = context;
   const { name, address } = order.order;
   const parcel = {
@@ -37,9 +39,15 @@ function FollowUpForm({ context, followUp, contacts }: FormProps) {
     cod: order.px?.amount,
     followUp,
   };
-  const toOrder = () => router.dismissTo({ pathname: '/order/[id]', params: { id } });
-  const mark = useMarkFollowedUp(storeId, [parcel], toOrder);
-  const sending = useSending(messageTo([parcel], contacts, context), mark.forgetError);
+  const marking = useMarkFollowedUp(storeId, [parcel]);
+  const sending = useSending(messageTo([parcel], contacts, context), marking.forgetError);
+  const leave = useMessageGuard(sending, marking);
+  const toOrder = () => {
+    // The person may have gone elsewhere meanwhile.
+    if (navigation.isFocused())
+      leave(() => router.dismissTo({ pathname: '/order/[id]', params: { id } }));
+  };
+  const mark = { ...marking, run: (channel: Channel) => marking.run(channel, toOrder) };
 
   return (
     <MessageForm

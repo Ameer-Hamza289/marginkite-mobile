@@ -52,3 +52,20 @@ export function comparison({ diff }: Payout, currency: string) {
   if (diff > 0) return { text: `${money(diff, currency)} more`, tone: 'good' as const };
   return { text: `${money(-diff, currency)} less`, tone: 'danger' as const };
 }
+
+/** What is asked before a payout's amount is left unsaved, or while it is being saved. */
+export const leaving = {
+  discard: {
+    title: 'Discard the amount you typed?',
+    text: 'It has not been saved yet.',
+    yes: 'Discard',
+    no: 'Keep it',
+    destructive: true,
+  },
+  leaveIt: {
+    title: 'Leave while it is being saved?',
+    text: 'It goes on without this page. The list of payouts then shows whether it was saved.',
+    yes: 'Leave',
+    no: 'Stay',
+  },
+};

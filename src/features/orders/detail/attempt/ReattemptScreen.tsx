@@ -12,7 +12,7 @@ import { askToDeliverAgain, attemptFacts, canAskAgain } from './changes';
 function ReattemptForm(context: OrderContext) {
   const { order, currency } = context;
   const [note, setNote] = useState('');
-  const { submit, busy, disabled } = useSubmit(context);
+  const { submit, busy, disabled } = useSubmit(context, note !== '');
 
   return (
     <>
