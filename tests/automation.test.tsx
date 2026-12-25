@@ -576,6 +576,152 @@ describe('the settings', () => {
   });
 });
 
+describe('when no clear answer comes', () => {
+  const never = () => new Promise<never>(() => {});
+  const refused = () => HttpResponse.json({ error: 'Something broke' }, { status: 500 });
+
+  /** The change is answered by `answer`, and from then on the page cannot be read again. */
+  function failingChange(
+    method: typeof post,
+    path: string,
+    answer: () => Promise<Response> | Response,
+  ) {
+    let arrived = 0;
+    server.use(
+      method(path, () => {
+        arrived += 1;
+        server.use(get('/api/ops/service', reply({ error: 'Down' }, 503)));
+        return answer();
+      }),
+    );
+    return () => arrived;
+  }
+
+  /** The page can be read again, and is, as when the person comes back to the app. */
+  async function readsWorkAgain(settings: object = {}) {
+    server.use(serviceWith({ settings }));
+    await act(() => focusManager.setFocused(false));
+    await act(() => focusManager.setFocused(true));
+  }
+
+  /** Lets a change that never gets an answer run out of time. */
+  async function runOut(arrived: () => number, ms: number) {
+    await waitFor(() => expect(arrived()).toBe(1));
+    await act(() => jest.advanceTimersByTimeAsync(ms));
+  }
+
+  describe.each([
+    ['a 500', refused, 0],
+    ['no answer', never, 20_000],
+  ])('approving, after %s', (_case, answer, wait) => {
+    it('may have been approved, and cannot be tried again before the page is read', async () => {
+      serve();
+      answerQuestions(true);
+      await open();
+      await button('Approve');
+      const arrived = failingChange(post, '/api/approvals/:id/:decision', answer);
+      await press('Approve');
+      await runOut(arrived, wait);
+      expect(
+        await screen.findByText(
+          /It may still have been saved. Look above whether it is still waiting/,
+        ),
+      ).toBeOnTheScreen();
+      expect(await button('Approve')).toBeDisabled();
+      await readsWorkAgain();
+      await waitFor(() => expect(screen.getByRole('button', { name: 'Approve' })).toBeEnabled());
+      expect(arrived()).toBe(1);
+    });
+  });
+
+  describe.each([
+    ['a 500', refused, 0],
+    ['no answer', never, 20_000],
+  ])('saving, after %s', (_case, answer, wait) => {
+    it('may have been saved, and cannot be saved again before the page is read', async () => {
+      serve();
+      await open('/automation/money');
+      await type('Days after delivery until cash is late', '7');
+      const arrived = failingChange(put, '/api/settings', answer);
+      await press('Save');
+      await runOut(arrived, wait);
+      expect(
+        await screen.findByText(/It may still have been saved. Once this page is up to date/),
+      ).toBeOnTheScreen();
+      expect(await button('Save')).toBeDisabled();
+      await readsWorkAgain();
+      await waitFor(() => expect(screen.getByRole('button', { name: 'Save' })).toBeEnabled());
+      expect(arrived()).toBe(1);
+    });
+  });
+
+  it('may still be checking after no answer, and cannot be checked again before the page is read', async () => {
+    serve();
+    answerQuestions(true);
+    await switchOn();
+    const arrived = failingChange(post, '/api/ops/service/run', never);
+    await press('Check now');
+    await runOut(arrived, 180_000);
+    expect(
+      await screen.findByText(/took too long[^]*The check may still be going on/),
+    ).toBeOnTheScreen();
+    expect(await button('Check now')).toBeDisabled();
+    await readsWorkAgain({ autoBook: true });
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Check now' })).toBeEnabled());
+    expect(arrived()).toBe(1);
+  });
+
+  it('sends an approval once, however often it is pressed', async () => {
+    serve();
+    answerQuestions(true);
+    await open();
+    await button('Approve');
+    let answerIt = () => {};
+    const held = new Promise<void>((resolve) => (answerIt = resolve));
+    let sent = 0;
+    server.use(
+      post('/api/approvals/:id/:decision', async () => {
+        sent += 1;
+        await held;
+        return HttpResponse.json({ id: 'x' });
+      }),
+    );
+    await press('Approve');
+    await waitFor(() => expect(sent).toBe(1));
+    await fireEvent.press(screen.getByRole('button', { name: 'Approve' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Turn down' }));
+    answerIt();
+    await waitFor(() =>
+      expect(screen.queryByRole('button', { name: 'Approve' })).toBeOnTheScreen(),
+    );
+    expect(sent).toBe(1);
+  });
+
+  it('saves once, however often Save is pressed', async () => {
+    serve();
+    await open('/automation/money');
+    await type('Days after delivery until cash is late', '7');
+    let answerIt = () => {};
+    const held = new Promise<void>((resolve) => (answerIt = resolve));
+    let sent = 0;
+    server.use(
+      put('/api/settings', async () => {
+        sent += 1;
+        await held;
+        return HttpResponse.json({ autoBook: false });
+      }),
+    );
+    const save = await button('Save');
+    await fireEvent.press(save);
+    await fireEvent.press(save);
+    await waitFor(() => expect(sent).toBe(1));
+    await fireEvent.press(screen.getByRole('button', { name: 'Save' }));
+    answerIt();
+    await screen.findByTestId('screen-title-automation');
+    expect(sent).toBe(1);
+  });
+});
+
 it('lists what was done, and can show only what needs a look', async () => {
   serve();
   await open();
