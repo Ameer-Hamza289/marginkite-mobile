@@ -24,7 +24,13 @@ import {
 } from '@/features/costing/api';
 import { z } from 'zod';
 
-import { loginReply, meReply, okReply } from '@/features/auth/schemas';
+import {
+  inviteReply as invitationReply,
+  joinedReply,
+  loginReply,
+  meReply,
+  okReply,
+} from '@/features/auth/schemas';
 import { moneyReply, savedReply } from '@/features/courier-money/api';
 import { addedReply, changedReply, productReply, productsReply } from '@/features/products/api';
 import { doneReply, expenseSavedReply, expensesReply } from '@/features/expenses/api';
@@ -59,6 +65,8 @@ type Reader = { reads: RegExp; schema: z.ZodType };
 /** What the app reads each reply with, by the names the recorder gives them. */
 const readers: Record<string, Reader> = {
   login: { reads: /^login$/, schema: loginReply },
+  invitation: { reads: /^invitation$/, schema: invitationReply },
+  joined: { reads: /^invite accepted$/, schema: joinedReply },
   me: { reads: /^me\b/, schema: meReply },
   ok: { reads: /^(switch store|log out)$/, schema: okReply },
   dashboard: { reads: /\bdashboard\b/, schema: dashboardReply },

@@ -1,5 +1,6 @@
-export { type Area, isManager, mayManageStore, mayOpen, useMayOpen } from './access';
+export { type Area, roleNames, isManager, mayManageStore, mayOpen, useMayOpen } from './access';
 export { authApi } from './api';
+export { JoinScreen } from './join/JoinScreen';
 export { LoginScreen } from './LoginScreen';
 export type { Me } from './schemas';
 export { SessionProvider, useSession } from './SessionProvider';

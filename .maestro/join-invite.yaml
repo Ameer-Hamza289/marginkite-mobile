@@ -1,0 +1,76 @@
+# Someone with no account pastes the message with the invite link, makes an account and is in the store.
+appId: com.marginkite.app
+---
+- runFlow: shared/start-fresh.yaml
+- scrollUntilVisible:
+    element: I have an invite link
+    timeout: 180000
+- tapOn: I have an invite link
+- extendedWaitUntil:
+    visible:
+      id: invite-link
+    timeout: 180000
+- takeScreenshot: ${SCHEME}-join
+- tapOn:
+    id: invite-link
+- inputText: 'https://marginkite.example/login?invite=made-up'
+- scrollUntilVisible:
+    element: Continue
+    centerElement: true
+    timeout: 180000
+- tapOn: Continue
+- extendedWaitUntil:
+    visible: Pearl House, Staff
+    timeout: 180000
+- takeScreenshot: ${SCHEME}-join-invited
+- scrollUntilVisible:
+    element:
+      id: name
+    centerElement: true
+    timeout: 180000
+- tapOn:
+    id: name
+- inputText: Bilal Raza
+- scrollUntilVisible:
+    element:
+      id: email
+    centerElement: true
+    timeout: 180000
+- tapOn:
+    id: email
+- inputText: bilal@example.com
+- scrollUntilVisible:
+    element:
+      id: password
+    centerElement: true
+    timeout: 180000
+- tapOn:
+    id: password
+- inputText: right-password
+# Along the margin, as the middle of the screen is the password here, and dragging in it moves its cursor.
+- repeat:
+    times: 2
+    commands:
+      - swipe:
+          start: 97%, 45%
+          end: 97%, 20%
+          duration: 500
+- scrollUntilVisible:
+    element: Make account and join
+    centerElement: true
+    timeout: 180000
+- takeScreenshot: ${SCHEME}-join-account
+- tapOn: Make account and join
+# iOS may offer to save the password over the app. Opening the app again takes the offer away.
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - extendedWaitUntil:
+          visible: Home|Save Password\?
+          timeout: 180000
+      - launchApp
+- extendedWaitUntil:
+    visible:
+      id: screen-title-home
+    timeout: 180000

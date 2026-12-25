@@ -3,17 +3,18 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { ApiError } from '@/shared/api';
 
 import { authApi } from './api';
-import { useSession } from './SessionProvider';
+import { useToken } from './useToken';
 
-export function useSwitchStore() {
-  const { state } = useSession();
+/** Makes a change that opens another store, and loads everything again: it belonged to the one before. */
+export function useOpenAnotherStore<Input>(
+  open: (token: string, input: Input) => Promise<unknown>,
+) {
+  const token = useToken();
   const queryClient = useQueryClient();
-  const token = state.status === 'signedIn' ? state.token : '';
 
   return useMutation({
-    mutationFn: (storeId: string) => authApi.switchStore(token, storeId),
-    // Everything loaded so far belonged to the previous store. A clear refusal changed nothing; after
-    // any other failure the server may have switched anyway, so everything is loaded again.
+    mutationFn: (input: Input) => open(token, input),
+    // A clear refusal changed nothing; after any other failure the server may have switched anyway.
     onSettled: (_reply, error) => {
       const refused = error instanceof ApiError && ['refused', 'forbidden'].includes(error.kind);
       if (refused) return;
@@ -23,3 +24,5 @@ export function useSwitchStore() {
     },
   });
 }
+
+export const useSwitchStore = () => useOpenAnotherStore(authApi.switchStore);

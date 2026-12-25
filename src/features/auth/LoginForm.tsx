@@ -1,33 +1,17 @@
-import { type ComponentRef, useRef, useState } from 'react';
-import { Pressable, StyleSheet, type TextInput, View } from 'react-native';
+import { useRouter } from 'expo-router';
+import { type ComponentRef, useRef } from 'react';
+import { StyleSheet, type TextInput, View } from 'react-native';
 
-import { iconSize, spacing, touchTarget, useColors } from '@/shared/theme';
-import { Button, ErrorText, Icon, TextField } from '@/shared/ui';
+import { spacing } from '@/shared/theme';
+import { Button, ErrorText, TextField } from '@/shared/ui';
 
+import { PasswordField } from './PasswordField';
 import { useSession } from './SessionProvider';
 import { useLogin } from './useLogin';
 
-function ShowPasswordButton({ shown, onPress }: { shown: boolean; onPress: () => void }) {
-  const colors = useColors();
-  return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={shown ? 'Hide password' : 'Show password'}
-      onPress={onPress}
-      style={styles.show}
-    >
-      <Icon
-        name={shown ? 'eye-off-outline' : 'eye-outline'}
-        size={iconSize.md}
-        color={colors.textMuted}
-      />
-    </Pressable>
-  );
-}
-
 export function LoginForm() {
   const password = useRef<ComponentRef<typeof TextInput>>(null);
-  const [passwordShown, setPasswordShown] = useState(false);
+  const router = useRouter();
   const { state } = useSession();
   const form = useLogin();
   const message = form.error ?? (state.status === 'signedOut' ? state.notice : undefined);
@@ -47,36 +31,25 @@ export function LoginForm() {
         returnKeyType="next"
         onSubmitEditing={() => password.current?.focus()}
       />
-      <TextField
+      <PasswordField
         ref={password}
-        label="Password"
-        testID="password"
         value={form.password}
         onChangeText={form.setPassword}
-        autoCapitalize="none"
         autoComplete="current-password"
-        autoCorrect={false}
-        secureTextEntry={!passwordShown}
         onSubmitEditing={form.submit}
-        after={
-          <ShowPasswordButton
-            shown={passwordShown}
-            onPress={() => setPasswordShown(!passwordShown)}
-          />
-        }
       />
       <ErrorText message={message} />
       <Button label="Log in" onPress={form.submit} loading={form.busy} testID="log-in" />
+      <Button
+        label="I have an invite link"
+        variant="quiet"
+        disabled={form.busy}
+        onPress={() => router.push('/join')}
+      />
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   form: { gap: spacing.lg },
-  show: {
-    minWidth: touchTarget,
-    minHeight: touchTarget,
-    alignItems: 'flex-end',
-    justifyContent: 'center',
-  },
 });

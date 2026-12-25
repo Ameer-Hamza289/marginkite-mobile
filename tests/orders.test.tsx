@@ -191,6 +191,6 @@ describe('orders', () => {
   it('explains that a store is created on the web when there is none', async () => {
     await openOrders('/orders', get('/api/me', reply({ ...me, store: null, stores: [] })));
 
-    expect(await screen.findByText(/Create your store on the web/)).toBeOnTheScreen();
+    expect(await screen.findByText(/create your store on the web/)).toBeOnTheScreen();
   });
 });

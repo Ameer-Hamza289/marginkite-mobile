@@ -363,10 +363,26 @@ async function automate() {
   replies.activity = { status: 200, body: [...kinds.values()] };
 }
 
+/** Someone with a store of their own joins this one as well. */
+async function acceptAsStranger(invite: string | null) {
+  const owner = token;
+  const account = newAccount();
+  const names = { name: 'Stranger', storeName: 'Other Shop' };
+  expectStatus('sign up', await ask('/auth/signup', { ...account, ...names }), [200]);
+  const mobile = { headers: { 'x-mk-client': 'mobile' } };
+  token = (await ask('/auth/login', account, mobile)).body.token;
+  await record('invite accepted', '/api/invites/accept', { token: invite });
+  token = owner;
+}
+
 /** The store itself and who works in it. */
 async function runStore() {
   const currency = { name: 'Phone Shop', currency: 'PKR', timezone: 'Asia/Karachi' };
   await record('store saved', '/api/store', currency, { method: 'PUT' });
+  const { body: made } = await ask('/api/team/invites', { role: 'staff' });
+  const invite = new URL(made.link, BASE).searchParams.get('invite');
+  await record('invitation', `/auth/invite?token=${invite}`);
+  await acceptAsStranger(invite);
   await record('invite', '/api/team/invites', { role: 'staff' });
   replies.invite = { status: 200, body: { link: 'https://example.com/login?invite=made-up' } };
   const { members, invites } = await record('team', '/api/team');

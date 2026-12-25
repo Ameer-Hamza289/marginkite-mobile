@@ -41,7 +41,9 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     () => ({
       state,
       signIn: async (newToken) => {
-        await start(newToken);
+        const replaced = await start(newToken);
+        // Nobody holds that one anymore, so it should not stay valid on the server.
+        if (replaced) endSession(replaced);
         // The server was just reached, so this is a good moment.
         void finishLogouts();
       },

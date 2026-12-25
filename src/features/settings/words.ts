@@ -1,13 +1,8 @@
+import { roleNames } from '@/features/auth';
+
 import type { Role } from './api';
 
-export const roleNames: Record<Role, string> = {
-  owner: 'Owner',
-  admin: 'Admin',
-  manager: 'Store manager',
-  staff: 'Staff',
-  support: 'Customer support',
-  inventory: 'Inventory manager',
-};
+export { roleNames };
 
 /** What someone may do, for whoever hands the role out. */
 export const roleMeans: Record<Role, string> = {

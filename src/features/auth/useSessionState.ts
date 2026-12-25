@@ -21,10 +21,13 @@ export function useSessionState() {
     });
   }, []);
 
+  /** Resolves with the session it replaces, if there was one. */
   const start = useCallback(async (token: string) => {
     await tokenStore.save(token);
+    const replaced = current.current;
     current.current = token;
     setState({ status: 'signedIn', token });
+    return replaced === token ? null : replaced;
   }, []);
 
   /** Ends that session only: news about an earlier one must not log out the present one. */

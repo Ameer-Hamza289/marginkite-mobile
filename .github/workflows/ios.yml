@@ -68,7 +68,10 @@ jobs:
           xcrun simctl install "$device" build/Build/Products/Release-iphonesimulator/MarginKite.app
           maestro --device "$device" test --test-output-dir e2e-output -e SCHEME=light .maestro
           xcrun simctl ui "$device" appearance dark
-          maestro --device "$device" test --test-output-dir e2e-output -e SCHEME=dark .maestro
+          # Android runs every test in dark. Here only a few, for the clock, the keyboard and the phone's own
+          # menus: all of them twice take longer than the time limit above, on machines that are hard to get.
+          maestro --device "$device" test --test-output-dir e2e-output -e SCHEME=dark \
+            .maestro/log-in-and-out.yaml .maestro/confirm-book-cancel.yaml .maestro/follow-up.yaml .maestro/products.yaml
       - uses: actions/upload-artifact@v7
         if: success()
         with:

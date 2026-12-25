@@ -88,7 +88,7 @@ function Navigator() {
   return (
     <>
       <Stack screenOptions={{ headerShown: false }}>
-        <Stack.Protected guard={signedIn}>
+        <Stack.Protected guard={signedIn} redirectTo="login">
           {signedInPages.map((name) => (
             <Stack.Screen key={name} name={name} />
           ))}
@@ -96,6 +96,8 @@ function Navigator() {
         <Stack.Protected guard={!signedIn}>
           <Stack.Screen name="login" options={loginOptions} />
         </Stack.Protected>
+        {/* Also for someone who has no account yet. */}
+        <Stack.Screen name="join" />
       </Stack>
       <NotificationListener />
     </>
