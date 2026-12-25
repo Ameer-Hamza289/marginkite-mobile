@@ -61,6 +61,7 @@ appId: com.marginkite.app
     id: variant-Large-stock
 - inputText: '7'
 - takeScreenshot: ${SCHEME}-product-add-sizes
+- runFlow: shared/close-keyboard.yaml
 - scrollUntilVisible:
     element: Publish it now
     timeout: 180000
