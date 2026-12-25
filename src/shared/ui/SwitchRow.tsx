@@ -9,10 +9,12 @@ type Props = {
   /** What it does, below the label. */
   details?: string;
   value: boolean;
+  disabled?: boolean;
   onChange: (value: boolean) => void;
+  testID?: string;
 };
 
-export function SwitchRow({ label, details, value, onChange }: Props) {
+export function SwitchRow({ label, details, value, disabled, onChange, testID }: Props) {
   const colors = useColors();
   // Android would draw its own teal. On an iPhone the knob is white in every app.
   const androidThumb = value ? colors.onBrand : colors.inputBorder;
@@ -31,9 +33,11 @@ export function SwitchRow({ label, details, value, onChange }: Props) {
         ) : null}
       </View>
       <Switch
+        testID={testID}
         accessibilityLabel={label}
         accessibilityHint={details}
         value={value}
+        disabled={disabled}
         onValueChange={onChange}
         trackColor={{ true: colors.brand }}
         thumbColor={Platform.OS === 'android' ? androidThumb : undefined}

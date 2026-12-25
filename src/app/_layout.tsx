@@ -3,6 +3,7 @@ import { StatusBar } from 'expo-status-bar';
 import { Platform, StyleSheet, View } from 'react-native';
 
 import { SessionProvider, useSession } from '@/features/auth';
+import { NotificationListener } from '@/features/notifications';
 import { useColors } from '@/shared/theme';
 import { LoadingState, QuestionSheet } from '@/shared/ui';
 
@@ -69,6 +70,7 @@ const signedInPages = [
   'courier-money/index',
   'courier-money/[courier]/[date]',
   'new-order',
+  'notifications',
   'several-orders',
   'follow-ups/index',
   'follow-ups/write',
@@ -83,16 +85,19 @@ function Navigator() {
   const signedIn = state.status === 'signedIn';
 
   return (
-    <Stack screenOptions={{ headerShown: false }}>
-      <Stack.Protected guard={signedIn}>
-        {signedInPages.map((name) => (
-          <Stack.Screen key={name} name={name} />
-        ))}
-      </Stack.Protected>
-      <Stack.Protected guard={!signedIn}>
-        <Stack.Screen name="login" options={loginOptions} />
-      </Stack.Protected>
-    </Stack>
+    <>
+      <Stack screenOptions={{ headerShown: false }}>
+        <Stack.Protected guard={signedIn}>
+          {signedInPages.map((name) => (
+            <Stack.Screen key={name} name={name} />
+          ))}
+        </Stack.Protected>
+        <Stack.Protected guard={!signedIn}>
+          <Stack.Screen name="login" options={loginOptions} />
+        </Stack.Protected>
+      </Stack>
+      {signedIn ? <NotificationListener /> : null}
+    </>
   );
 }
 

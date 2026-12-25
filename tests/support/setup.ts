@@ -1,9 +1,11 @@
+import { phoneNotifications } from './phoneNotifications';
 import { brokenOperations, savedItems } from './secureStore';
 import { savedFiles } from './fileSystem';
 import { server } from './server';
 
 jest.mock('expo-secure-store', () => jest.requireActual('./secureStore').secureStoreMock);
 jest.mock('expo-file-system', () => jest.requireActual('./fileSystem').fileSystemMock);
+jest.mock('expo-notifications', () => jest.requireActual('./phoneNotifications').notificationsMock);
 jest.mock('expo-sharing', () => ({ shareAsync: jest.fn(async () => {}) }));
 jest.mock('@expo/ui/community/datetime-picker', () => jest.requireActual('./calendar'));
 // The phone makes these ids in native code; Node has its own.
@@ -15,6 +17,7 @@ jest.mock('expo-crypto', () => ({
 beforeAll(() => server.listen({ onUnhandledRequest: 'error' }));
 afterEach(() => {
   server.resetHandlers();
+  phoneNotifications.reset();
   savedItems.clear();
   savedFiles.clear();
   brokenOperations.clear();

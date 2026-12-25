@@ -13,4 +13,6 @@ export function resolveApiUrl(raw: string | undefined): string {
 
 export const config = {
   apiUrl: resolveApiUrl(process.env.EXPO_PUBLIC_API_URL),
+  /** The Expo project that notifications go through. Empty in a build that cannot get any. */
+  pushProjectId: process.env.EXPO_PUBLIC_PUSH_PROJECT_ID?.trim() ?? '',
 };

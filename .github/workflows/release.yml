@@ -40,6 +40,12 @@ jobs:
         with:
           cache-disabled: true
       - run: npm ci --no-audit --no-fund
+      # Without these two the app is built without notifications.
+      - name: Add the Firebase file
+        if: vars.GOOGLE_SERVICES_JSON != ''
+        env:
+          GOOGLE_SERVICES_JSON: ${{ vars.GOOGLE_SERVICES_JSON }}
+        run: printf '%s' "$GOOGLE_SERVICES_JSON" > google-services.json
       # The store refuses a build whose number is not higher than the last one.
       - run: npx expo prebuild --platform android
         env:
@@ -55,6 +61,8 @@ jobs:
         run: scripts/release/unpack-key.sh
       - name: Build
         working-directory: android
+        env:
+          EXPO_PUBLIC_PUSH_PROJECT_ID: ${{ vars.PUSH_PROJECT_ID }}
         run: ./gradlew assembleRelease bundleRelease
       - name: Remove the key
         if: always()

@@ -34,6 +34,26 @@ The commands are for PowerShell, in an empty folder outside this repository.
 When you first create the app in Google Play, choose to use your own signing key and upload this one. If Google
 makes its own, Play cannot update the phones that installed the APK.
 
+### Once: notifications
+
+Until this is done the app is built without them, and does not offer them.
+
+1. On [expo.dev](https://expo.dev), make a free account and a project named `marginkite`. Copy its **project ID**.
+2. On [console.firebase.google.com](https://console.firebase.google.com), make a project and add an Android app with
+   the package name `com.marginkite.app`. Download its `google-services.json`.
+3. In the same Firebase project, open **Project settings → Service accounts → Generate new private key**. In the Expo
+   project, open **Credentials → Android → com.marginkite.app** and upload that file as the **FCM V1 service account
+   key**. Keep the file private: whoever has it can send notifications in MarginKite's name.
+4. Give the first two to the release build. Both end up in the app itself, so they are not secret.
+
+   ```powershell
+   gh variable set PUSH_PROJECT_ID -R Ameer-Hamza289/marginkite-mobile
+   Get-Content google-services.json -Raw | gh variable set GOOGLE_SERVICES_JSON -R Ameer-Hamza289/marginkite-mobile
+   ```
+
+The first time, make sure on a real phone that a new order is told about while the app is closed. iPhones also need
+a push key from a paid Apple Developer account.
+
 ### Every release
 
 1. Raise `version` in `app.json` through a pull request. The build number goes up by itself.
