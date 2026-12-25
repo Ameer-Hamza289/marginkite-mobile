@@ -96,6 +96,7 @@ const notRecorded = [
   'expenses: items[].auto',
   'expenses: items[].superseded',
   'order: storeId', // The server says it for lists, but not yet for a single order.
+  'tracked: storeId', // Nor yet for a tracked parcel.
 ];
 
 /** Every field a schema knows, such as `order.lines[].title`, that is missing from all of `values`. */
