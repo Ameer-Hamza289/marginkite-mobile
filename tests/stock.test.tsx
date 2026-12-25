@@ -6,6 +6,16 @@ import { press } from './support/orderActions';
 import { savedItems } from './support/secureStore';
 import { get, meAs, reply, server } from './support/server';
 
+// React Native's own test stand-in for pull-to-refresh drops the handler, so it could not be pulled.
+jest.mock('react-native/Libraries/Components/RefreshControl/RefreshControl', () => {
+  const { createElement } = jest.requireActual('react');
+  const { View } = jest.requireActual('react-native');
+  return {
+    __esModule: true,
+    default: (props: object) => createElement(View, { ...props, testID: 'pull-to-refresh' }),
+  };
+});
+
 beforeEach(() => {
   jest.useFakeTimers({ now: new Date('2026-01-15T09:00:00Z') });
 });
@@ -89,6 +99,36 @@ describe('the Home of an inventory manager', () => {
     const [bag] = fakeStock.supplies;
     await open('/', { ...fakeStock, supplies: [{ ...bag, daysLeft: null }] });
     expect(await screen.findByLabelText('Mailer bag, 40 left, Running low')).toBeOnTheScreen();
+  });
+
+  it.each([
+    ['the server fails', () => HttpResponse.json({ error: 'Database is busy' }, { status: 500 })],
+    ['there is no reply', () => HttpResponse.error()],
+  ])('offers to try again when %s, and then shows the stock', async (_, failure) => {
+    let isDown = true;
+    const down = get('/api/desk/stock', () => (isDown ? failure() : undefined));
+    await open('/', fakeStock, down);
+    expect(await screen.findByText('Could not load stock')).toBeOnTheScreen();
+
+    isDown = false;
+    await press('Try again');
+
+    expect(await screen.findByLabelText('Out of stock: 1')).toBeOnTheScreen();
+  });
+
+  it('keeps the figures it has, saying they are old, when a later read fails', async () => {
+    let isDown = false;
+    const later = get('/api/desk/stock', () =>
+      isDown ? HttpResponse.json({ error: 'Database is busy' }, { status: 500 }) : undefined,
+    );
+    await open('/', fakeStock, later);
+    await screen.findByLabelText('Out of stock: 1');
+
+    isDown = true;
+    await fireEvent(screen.getByTestId('pull-to-refresh'), 'refresh');
+
+    expect(await screen.findByText(/Database is busy/)).toBeOnTheScreen();
+    expect(screen.getByLabelText('Out of stock: 1')).toBeOnTheScreen();
   });
 
   it('shows nothing invented before Shopify is connected', async () => {
