@@ -43,12 +43,24 @@ type Props<T> = {
   children: (page: Page<T>) => ReactNode;
 };
 
+type NotLoadedProps = {
+  title: string;
+  above?: ReactNode;
+  error: Error | null;
+  onRetry: () => void;
+};
+
 /** What there is to see before the page has been read. */
-function NotLoaded({ above, children }: { above?: ReactNode; children: ReactNode }) {
+function NotLoaded({ title, above, error, onRetry }: NotLoadedProps) {
+  const name = title.toLowerCase();
   return (
     <>
       {above ? <View style={styles.above}>{above}</View> : null}
-      {children}
+      {error ? (
+        <ErrorState title={`Could not load ${name}`} message={error.message} onRetry={onRetry} />
+      ) : (
+        <LoadingState label={`Loading ${name}`} />
+      )}
     </>
   );
 }
@@ -68,19 +80,7 @@ function Loaded<T>({ store, reloadStore, title, read, above, children }: LoadedP
     );
   }
   if (data === undefined) {
-    return (
-      <NotLoaded above={above}>
-        {error ? (
-          <ErrorState
-            title={`Could not load ${title.toLowerCase()}`}
-            message={error.message}
-            onRetry={() => void reload()}
-          />
-        ) : (
-          <LoadingState label={`Loading ${title.toLowerCase()}`} />
-        )}
-      </NotLoaded>
-    );
+    return <NotLoaded title={title} above={above} error={error} onRetry={() => void reload()} />;
   }
   const refresh = () => {
     void reloadStore();
