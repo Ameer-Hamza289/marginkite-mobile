@@ -496,6 +496,14 @@ describe('the settings', () => {
     });
   });
 
+  it('keep what was typed in a rule when its own kind is pressed again', async () => {
+    serve();
+    await open('/automation/couriers');
+    await type('City, rule 1', 'Sukkur');
+    await fireEvent.press((await screen.findAllByRole('button', { name: 'City' }))[0]!);
+    expect(screen.getByLabelText('City, rule 1')).toHaveDisplayValue('Sukkur');
+  });
+
   it('say when the courier of a rule is no longer connected', async () => {
     serve('owner', [
       courier('postex', 'PostEx'),

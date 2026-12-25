@@ -51,7 +51,10 @@ function Rule({ rule, kinds, index, problem, onChange, onRemove }: RuleProps) {
             key={id}
             label={label}
             selected={id === rule.when}
-            onPress={() => onChange({ when: id, value: '' })}
+            onPress={() => {
+              // What was typed fits only its own kind.
+              if (id !== rule.when) onChange({ when: id, value: '' });
+            }}
           />
         ))}
       </View>
