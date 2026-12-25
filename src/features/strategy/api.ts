@@ -17,6 +17,11 @@ const table = z.discriminatedUnion('kind', [
         spend: z.number(),
         orders: z.number(),
         profit: z.number(),
+        /** What came back for each one spent, counted in profit: below 1 loses money. */
+        profitRoas: rate.optional(),
+        /** What an order cost in ads, and what it earns before them. */
+        cpa: rate.optional(),
+        earns: rate.optional(),
       }),
     ),
   }),
@@ -81,7 +86,15 @@ const plan = z.object({
 });
 
 export const strategyReply = z.object({
-  connections: z.object({ orders: status, adSpend: status, postex: status }),
+  connections: z.object({
+    orders: status,
+    adSpend: status,
+    postex: status,
+    /** `error` also when only the campaigns could not be read. */
+    meta: status.optional(),
+  }),
+  /** Couriers that did not answer while others did. Older servers do not say. */
+  couriersSilent: z.array(z.string()).optional(),
   /** Later than asked, when Shopify does not share older orders. */
   countedFrom: z.string().optional(),
   headline: z.object({
@@ -104,6 +117,10 @@ export type Strategy = z.infer<typeof strategyReply>;
 export type Advice = z.infer<typeof advice>;
 export type Table = z.infer<typeof table>;
 export type Plan = z.infer<typeof plan>;
+
+/** What advice is worth, unless that comes to nothing. */
+export const worthOf = ({ impact }: Advice) =>
+  impact && Math.round(impact.monthly) > 0 ? impact : null;
 
 /** How many days back the server can look for its advice. */
 export const strategyDays = [30, 60, 90];

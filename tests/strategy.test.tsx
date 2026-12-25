@@ -1,6 +1,6 @@
 import { HttpResponse } from 'msw';
 
-import { profitOf } from '@/features/strategy/plan';
+import { planAfter, profitOf } from '@/features/strategy/plan';
 
 import { strategyReport } from '../e2e/strategy.ts';
 
@@ -44,9 +44,7 @@ describe('strategy', () => {
     expect(
       screen.getByLabelText('Ask for an advance where parcels come back, Returns'),
     ).toBeOnTheScreen();
-    expect(
-      screen.getByLabelText('Courier fees and packaging of returns: Rs 6,100'),
-    ).toBeOnTheScreen();
+    expect(screen.getByLabelText('Returns (fees + packaging): Rs 6,100')).toBeOnTheScreen();
     expect(asked).toEqual(['?days=60']);
   });
 
@@ -72,9 +70,11 @@ describe('strategy', () => {
     expect(
       await screen.findByLabelText('Worth about this much a month: Rs 4,200'),
     ).toBeOnTheScreen();
-    expect(screen.getByLabelText('Lost on them: Rs 8,400')).toBeOnTheScreen();
+    expect(screen.getByLabelText('Lost on them: Rs 8,400, after product cost')).toBeOnTheScreen();
     expect(
-      screen.getByLabelText('Watches, retargeting, Rs 30,000 spent · 32 orders, −Rs 8,400, Loss'),
+      screen.getByLabelText(
+        'Watches, retargeting, Rs 30,000 spent · 32 orders · Profit ROAS 0.72× · Rs 938 in ads an order · an order earns Rs 675, −Rs 8,400, Loss',
+      ),
     ).toBeOnTheScreen();
     expect(screen.getByText('Open Meta Ads Manager')).toBeOnTheScreen();
   });
@@ -110,7 +110,39 @@ describe('strategy', () => {
     const table = { kind: 'hours', rows: [{ hour: 9 }] };
     answer({ plays: [{ ...strategyReport.plays[0], table }] });
     await open('/strategy/campaigns-pause');
-    expect(await screen.findByLabelText('Lost on them: Rs 8,400')).toBeOnTheScreen();
+    expect(await screen.findByLabelText(/^Lost on them: Rs 8,400/)).toBeOnTheScreen();
+  });
+
+  it.each([
+    ['WITH_ISSUES', /^Watches, retargeting, Rs 30,000/],
+    ['CAMPAIGN_PAUSED', /^Watches, retargeting, Paused · Rs 30,000/],
+  ])('knows whether a campaign still spends: %s', async (status, row) => {
+    const [play] = strategyReport.plays;
+    const table = { kind: 'campaigns', rows: [{ ...play!.table.rows[0], status }] };
+    answer({ plays: [{ ...play, table }] });
+    await open('/strategy/campaigns-pause');
+    expect(await screen.findByLabelText(row)).toBeOnTheScreen();
+  });
+
+  it('names no amount for advice that is worth none', async () => {
+    const impact = { monthly: 0, text: 'what they lost a month, ads included' };
+    answer({ plays: [{ ...strategyReport.plays[0], impact }] });
+    await open();
+    await press('Pause the campaigns that lose money, Ads');
+    expect(await screen.findByText('What to do')).toBeOnTheScreen();
+    expect(screen.queryByLabelText(/^Worth about/)).not.toBeOnTheScreen();
+  });
+
+  it.each([
+    [
+      { connections: { ...strategyReport.connections, meta: 'error' } },
+      /^Your campaigns could not/,
+    ],
+    [{ couriersSilent: ['TCS'] }, /^TCS did not answer/],
+  ])('says what is missing: %j', async (changes, gap) => {
+    answer(changes);
+    await open();
+    expect(await screen.findByText(gap)).toBeOnTheScreen();
   });
 
   it('says so when advice no longer holds', async () => {
@@ -156,7 +188,7 @@ describe('strategy', () => {
   });
 
   it('leaves ads out when their cost is not known', async () => {
-    answer({ headline: { ...strategyReport.headline, spend: 0 } }, { adSpend: 'error' });
+    answer({ headline: { ...strategyReport.headline, spend: 0 }, leaks: [] }, { adSpend: 'error' });
     await open();
     expect(await screen.findByLabelText('Profit before ads: Rs 61,000')).toBeOnTheScreen();
     expect(screen.getByText(/^Ad spend is not known/)).toBeOnTheScreen();
@@ -165,29 +197,27 @@ describe('strategy', () => {
 });
 
 describe('trying out a change', () => {
-  // 100 orders × (0.8 × (2,500 × 0.6 − 250) − 0.2 × 300 − 420) − 1,500
-  const now = 50_500;
-
-  it('counts as the server does', () => {
-    expect(profitOf(strategyReport.planner)).toBeCloseTo(now);
+  it('starts from the profit the server tells', () => {
+    // 100 orders × (0.8 × (2,500 × 0.6 − 250) − 0.2 × 300 − 420) − 21,500
+    expect(profitOf(strategyReport.planner)).toBeCloseTo(strategyReport.headline.profitMonth);
   });
 
   it('shows what a change would do, and goes back', async () => {
     answer();
     await open();
     await press('Try out a change');
-    expect(await screen.findByLabelText('Profit a month: Rs 50,500')).toBeOnTheScreen();
+    expect(await screen.findByLabelText('Profit a month: Rs 30,500')).toBeOnTheScreen();
     expect(screen.getByText(/^This is how it is now/)).toBeOnTheScreen();
     expect(screen.getByLabelText('Most an order can cost in ads: Rs 940')).toBeOnTheScreen();
 
     // 125 more an order: 100 × 0.8 × 125 × 0.6
     await press('Average order: more');
-    expect(await screen.findByLabelText('Profit a month: Rs 56,500')).toBeOnTheScreen();
+    expect(await screen.findByLabelText('Profit a month: Rs 36,500')).toBeOnTheScreen();
     expect(screen.getByText('+Rs 6,000 a month compared with now.')).toBeOnTheScreen();
     expect(screen.getByLabelText('Average order: Rs 2,625, now Rs 2,500')).toBeOnTheScreen();
 
     await press('Back to how it is now');
-    expect(await screen.findByLabelText('Profit a month: Rs 50,500')).toBeOnTheScreen();
+    expect(await screen.findByLabelText('Profit a month: Rs 30,500')).toBeOnTheScreen();
   });
 
   it('compares single changes', async () => {
@@ -195,6 +225,45 @@ describe('trying out a change', () => {
     await open('/strategy/planner');
     expect(await screen.findByLabelText('Average order 10% higher: +Rs 12,000')).toBeOnTheScreen();
     expect(screen.getByLabelText('Ad cost per order 20% lower: +Rs 8,400')).toBeOnTheScreen();
+  });
+
+  it('comes back to exactly how it is, one press up and one down', async () => {
+    answer({ planner: { ...strategyReport.planner, deliveryRate: 5 / 7 } });
+    await open('/strategy/planner');
+    await press('Parcels delivered: more');
+    expect(await screen.findByText(/compared with now/)).toBeOnTheScreen();
+    await press('Parcels delivered: less');
+    expect(await screen.findByText(/^This is how it is now/)).toBeOnTheScreen();
+    expect(screen.getByLabelText('Parcels delivered: 71%')).toBeOnTheScreen();
+  });
+
+  it('never lowers a product cost that is already above the limit', async () => {
+    answer({ planner: { ...strategyReport.planner, productCostPct: 0.95 } });
+    await open('/strategy/planner');
+    await press('Product cost, of the price: more');
+    expect(await screen.findByLabelText('Product cost, of the price: 95%')).toBeOnTheScreen();
+  });
+
+  it('moves along when newer figures come', () => {
+    const newer = { ...strategyReport.planner, orders: 200 };
+    expect(planAfter(newer, {})).toEqual(newer);
+    expect(planAfter(newer, { orders: 1 }).orders).toBe(210);
+  });
+
+  it('leaves ads out while their cost is not known', async () => {
+    answer({ planner: { ...strategyReport.planner, adPerOrder: 0 } }, { adSpend: 'error' });
+    await open('/strategy/planner');
+    expect(await screen.findByLabelText(/^Profit a month, before ads:/)).toBeOnTheScreen();
+    expect(screen.getByText(/^Ad spend is not known/)).toBeOnTheScreen();
+    expect(screen.queryByLabelText(/^Ad cost per order/)).not.toBeOnTheScreen();
+  });
+
+  it('takes useful steps for a store that has no ads yet', async () => {
+    answer({ planner: { ...strategyReport.planner, adPerOrder: 0 } });
+    await open('/strategy/planner');
+    // A twentieth of the 940 an order can cost.
+    await press('Ad cost per order: more');
+    expect(await screen.findByLabelText('Ad cost per order: Rs 47, now Rs 0')).toBeOnTheScreen();
   });
 
   it('goes no further than all parcels, and no lower than none', async () => {

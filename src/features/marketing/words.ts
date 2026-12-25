@@ -39,9 +39,12 @@ export function adsProblem(report: MarketingReport, currency: string): string | 
 /** Orders came from it, but Meta does not know it, so what it cost is within the other campaigns. */
 export const isUnnamed = ({ status, spend }: Campaign) => status === null && spend === 0;
 
+/** Meta has more words for one that still runs, such as WITH_ISSUES. */
+export const isStopped = (status: string) => /PAUSED|ARCHIVED|DELETED/.test(status);
+
 const statusText = (status: string | null) => {
   if (!status) return null;
-  return status === 'ACTIVE' ? 'Running' : 'Paused';
+  return isStopped(status) ? 'Paused' : 'Running';
 };
 
 /** A campaign in one line: what it cost, and what it left. */

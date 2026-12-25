@@ -95,6 +95,8 @@ const notRecorded = [
   // Only when Shopify does not share older orders.
   'period: countedFrom',
   'strategy: countedFrom',
+  // Only sent by newer servers.
+  'strategy: couriersSilent',
   // Only a store with finished orders gets these.
   ...['orders', 'aov', 'deliveryRate', 'productCostPct', 'adPerOrder', 'feeDelivered'].map(
     (field) => `strategy: planner.${field}`,
