@@ -22,4 +22,18 @@ describe('the bottom bar', () => {
     const rising = screen.getByTestId('bottom-bar-rise');
     expect(rising).toContainElement(screen.getByTestId('bottom-bar'));
   });
+
+  it('lets its words grow with large text only so far, so that it does not cover the page', async () => {
+    await render(
+      <SafeAreaProvider initialMetrics={metrics}>
+        <BottomBar>
+          <Text>Order total</Text>
+        </BottomBar>
+        <Text>On the page</Text>
+      </SafeAreaProvider>,
+    );
+
+    expect(screen.getByText('Order total').props.maxFontSizeMultiplier).toBe(1.4);
+    expect(screen.getByText('On the page').props.maxFontSizeMultiplier).toBeUndefined();
+  });
 });
