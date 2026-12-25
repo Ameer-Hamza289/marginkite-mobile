@@ -20,6 +20,8 @@ export type Page<T> = {
   isOutdated: boolean;
   /** It is being read again right now. */
   isReading: boolean;
+  /** What is shown is the read before, kept while the one asked for loads. See `StoreRead.keepShown`. */
+  isPlaceholder: boolean;
   /** Shows a change that was just saved, before it is read again. */
   update: (change: (data: T) => T) => void;
   /** Reads this page again, without the rest of the store that pulling down also renews. */
@@ -92,6 +94,7 @@ function Loaded<T>({ store, reloadStore, title, read, above, children }: LoadedP
     canChange: store.role !== 'staff',
     isOutdated: Boolean(error),
     isReading: isRefetching,
+    isPlaceholder: query.isPlaceholderData,
     update: query.update,
     readAgain: query.refetch,
     refreshControl: (

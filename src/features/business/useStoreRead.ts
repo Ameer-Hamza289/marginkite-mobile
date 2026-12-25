@@ -2,7 +2,7 @@ import { useQueryClient } from '@tanstack/react-query';
 
 import { useToken } from '@/features/auth';
 import { useSampleCheck } from '@/features/orders';
-import { useReloadable, useStoreCheck } from '@/shared/api';
+import { type KeepShown, useReloadable, useStoreCheck } from '@/shared/api';
 
 /** What a page is about: its own name in the cache, and how the server is asked for it. */
 export type StoreRead<T> = {
@@ -10,6 +10,11 @@ export type StoreRead<T> = {
   load: (token: string, fresh: boolean) => Promise<T & { storeId?: string }>;
   /** For a reply that tells by itself that it is invented, which saves asking for that first. */
   isSample?: (reply: T) => boolean;
+  /**
+   * Keeps the last read of the same store on screen while one of another name loads, such as other days.
+   * Its data must then say what it is of, as the page's own choice already names the new one.
+   */
+  keepShown?: boolean;
 };
 
 /**
@@ -24,11 +29,18 @@ export function useStoreRead<T>(storeId: string, read: StoreRead<T>) {
   const queryClient = useQueryClient();
   const queryKey = [read.name, storeId];
 
-  const query = useReloadable<T | null>(queryKey, async (fresh) => {
-    if (!read.isSample && (await checkSample(fresh))) return null;
-    const reply = ofThisStore(await read.load(token, fresh));
-    return read.isSample?.(reply) ? null : reply;
-  });
+  // Never another store's figures under this one's name.
+  const isSameStore: KeepShown = (previousKey) => previousKey[1] === storeId;
+  const query = useReloadable<T | null>(
+    queryKey,
+    async (fresh) => {
+      if (!read.isSample && (await checkSample(fresh))) return null;
+      const reply = ofThisStore(await read.load(token, fresh));
+      return read.isSample?.(reply) ? null : reply;
+    },
+    true,
+    read.keepShown ? isSameStore : undefined,
+  );
   /** Shows a change that was just saved, before it is read again. */
   const update = (change: (data: T) => T) =>
     queryClient.setQueryData<T | null>(queryKey, (data) => (data ? change(data) : data));

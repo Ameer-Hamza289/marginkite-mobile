@@ -263,6 +263,53 @@ describe('two periods', () => {
     ]);
   });
 
+  describe('while another month is read', () => {
+    /** Answers for December 2024 by `reply`, and the rest as usual. */
+    function answerLastYear(reply: () => Promise<Response> | Response) {
+      answer();
+      server.use(
+        get('/api/stats/period', ({ request }) =>
+          new URL(request.url).searchParams.get('from') === '2024-12-01' ? reply() : undefined,
+        ),
+      );
+    }
+
+    it('keep the last figures, under their own names', async () => {
+      let release = () => {};
+      const gate = new Promise<void>((resolve) => (release = resolve));
+      answerLastYear(async () => {
+        await gate;
+        return HttpResponse.json({ ...earlier, revenue: 20_000 });
+      });
+      await open('/stats/2025-12');
+      expect(await screen.findByLabelText(/^Sales, November 2025/)).toBeOnTheScreen();
+
+      await press('A year earlier');
+      expect(await button('A year earlier')).toBeSelected();
+      expect(
+        screen.getByText('Reading Dec 1 – Dec 31, 2025 and Dec 1 – Dec 31, 2024…'),
+      ).toBeOnTheScreen();
+      expect(
+        screen.getByLabelText('Sales, November 2025: Rs 50,000, Rs 40,000, −20%'),
+      ).toBeOnTheScreen();
+
+      await act(async () => release());
+      expect(await screen.findByLabelText(/^Sales, December 2024: Rs 20,000/)).toBeOnTheScreen();
+      expect(screen.queryByText(/^Reading/)).not.toBeOnTheScreen();
+    });
+
+    it('can go back to the month before when the read fails', async () => {
+      answerLastYear(() => HttpResponse.json({ error: 'Shopify said 400' }, { status: 400 }));
+      await open('/stats/2025-12');
+      expect(await screen.findByLabelText(/^Sales, November 2025/)).toBeOnTheScreen();
+
+      await press('A year earlier');
+      expect(await screen.findByText('Shopify said 400')).toBeOnTheScreen();
+      await press('The month before');
+      expect(await screen.findByLabelText(/^Sales, November 2025/)).toBeOnTheScreen();
+    });
+  });
+
   it('draw long periods by the week', async () => {
     const days = Array.from({ length: 70 }, (_, index) => ({
       label: new Date(Date.UTC(2025, 10, 1 + index)).toISOString().slice(0, 10),
