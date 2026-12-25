@@ -38,3 +38,10 @@ it('shows a pull until everything has been read again', async () => {
   await screen.rerender(page(true, onRefresh));
   expect(isShown()).toBe(false);
 });
+
+it('shows a pull while it is being read again already', async () => {
+  await render(page(true));
+  expect(isShown()).toBe(false);
+  await act(pull);
+  expect(isShown()).toBe(true);
+});

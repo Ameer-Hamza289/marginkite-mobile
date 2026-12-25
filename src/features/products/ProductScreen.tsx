@@ -137,7 +137,12 @@ function OneProduct(page: Page<Product>) {
       ))}
       <Notes product={product} />
       <Outcome product={product} edit={edit} />
-      <Button label="Save" loading={saving.isPending} disabled={!canSave} onPress={save} />
+      <Button
+        label="Save"
+        loading={saving.isPending || (isChanged && page.isReading)}
+        disabled={!canSave}
+        onPress={save}
+      />
       {product.adminUrl?.startsWith('https://') ? (
         <Button
           label="Open in Shopify"

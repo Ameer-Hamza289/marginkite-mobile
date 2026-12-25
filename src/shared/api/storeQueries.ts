@@ -11,13 +11,15 @@ export function useReloadable<T>(
   const queryClient = useQueryClient();
   const query = useQuery({ queryKey, queryFn: () => read(false), enabled });
 
-  const reload = () =>
-    enabled
-      ? queryClient
-          .fetchQuery({ queryKey, queryFn: () => read(true), staleTime: 0, retry: false })
-          // The failure is kept on the query, where the screen shows it.
-          .catch(() => undefined)
-      : Promise.resolve();
+  const reload = async () => {
+    if (!enabled) return;
+    // A read that is under way would be joined, and that one may be answered from the server's cache.
+    await queryClient.cancelQueries({ queryKey, exact: true });
+    await queryClient
+      .fetchQuery({ queryKey, queryFn: () => read(true), staleTime: 0, retry: false })
+      // The failure is kept on the query, where the screen shows it.
+      .catch(() => undefined);
+  };
 
   return { ...query, reload };
 }
