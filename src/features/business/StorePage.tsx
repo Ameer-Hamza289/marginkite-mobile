@@ -1,11 +1,11 @@
 import { type Href, useRouter } from 'expo-router';
 import type { ComponentProps, ReactElement, ReactNode } from 'react';
-import { RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
+import { ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { type Me, StoreGate } from '@/features/auth';
-import { spacing, useColors } from '@/shared/theme';
-import { EmptyState, ErrorState, LoadingState, Outdated, Screen } from '@/shared/ui';
+import { type Area, type Me, StoreGate } from '@/features/auth';
+import { spacing } from '@/shared/theme';
+import { PullToRefresh, EmptyState, ErrorState, LoadingState, Outdated, Screen } from '@/shared/ui';
 
 import { type StoreRead, useStoreRead } from './useStoreRead';
 
@@ -14,8 +14,6 @@ type Store = NonNullable<Me['store']>;
 export type Page<T> = {
   data: T;
   store: Store;
-  /** Staff can look, but the server lets only these two change the store's money and settings. */
-  canChange: boolean;
   /** The last read failed. What is shown may be old, so nothing can be saved until a read succeeds. */
   isOutdated: boolean;
   /** It is being read again right now. */
@@ -29,7 +27,7 @@ export type Page<T> = {
   /** Reads it from the server right now, such as just before a change. Fails when it cannot be read. */
   readNow: () => Promise<T | null>;
   /** For a page that scrolls by itself, such as a long list. */
-  refreshControl: ReactElement<ComponentProps<typeof RefreshControl>>;
+  refreshControl: ReactElement<ComponentProps<typeof PullToRefresh>>;
   /** Said above the rest when the newest read failed. */
   outdated: ReactNode;
 };
@@ -44,6 +42,8 @@ type Props<T> = {
   action?: ReactNode;
   /** Stays above the page while it is read and when that fails, such as a choice of days. */
   above?: ReactNode;
+  /** The part of the store it is about, for roles that may open only some. */
+  area?: Area;
   children: (page: Page<T>) => ReactNode;
 };
 
@@ -81,8 +81,7 @@ function NotConnected({ title, onCheck }: { title: string; onCheck: () => void }
   );
 }
 
-function Loaded<T>({ store, reloadStore, title, read, above, children }: LoadedProps<T>) {
-  const colors = useColors();
+function Loaded<T>({ store, reloadStore, title, read, above, children }: PartProps<T>) {
   const storeRead = typeof read === 'function' ? read(store) : read;
   const query = useStoreRead(store.id, storeRead);
   const { data, error, isRefetching, dataUpdatedAt, reload } = query;
@@ -108,16 +107,13 @@ function Loaded<T>({ store, reloadStore, title, read, above, children }: LoadedP
   return children({
     data,
     store,
-    canChange: store.role !== 'staff',
     isOutdated: Boolean(error),
     isReading: isRefetching,
     isPlaceholder: query.isPlaceholderData,
     update: query.update,
     readAgain: reload,
     readNow: query.readNow,
-    refreshControl: (
-      <RefreshControl refreshing={isRefetching} onRefresh={refresh} tintColor={colors.brand} />
-    ),
+    refreshControl: <PullToRefresh refreshing={isRefetching} onRefresh={refresh} />,
     outdated: (
       <Outdated
         error={error}
@@ -128,7 +124,10 @@ function Loaded<T>({ store, reloadStore, title, read, above, children }: LoadedP
   });
 }
 
-type LoadedProps<T> = Props<T> & { store: Store; reloadStore: () => unknown };
+type PartProps<T> = Pick<Props<T>, 'title' | 'read' | 'above' | 'children'> & {
+  store: Store;
+  reloadStore: () => unknown;
+};
 
 /** What the pages about the business share: way back, the read and its states. The page scrolls by itself. */
 export function StoreFrame<T>(props: Props<T>) {
@@ -137,7 +136,7 @@ export function StoreFrame<T>(props: Props<T>) {
 
   return (
     <Screen title={props.title} onBack={back} action={props.action}>
-      <StoreGate>
+      <StoreGate area={props.area ?? 'figures'}>
         {(store, reloadStore) => <Loaded store={store} reloadStore={reloadStore} {...props} />}
       </StoreGate>
     </Screen>
@@ -162,6 +161,8 @@ export function StoreScroll({ page, above, bar, children }: ScrollProps) {
       <ScrollView
         contentContainerStyle={[styles.content, { paddingBottom: end }]}
         keyboardShouldPersistTaps="handled"
+        // An iPhone's number keyboard has no key that closes it, and covers the bar.
+        keyboardDismissMode="on-drag"
         automaticallyAdjustKeyboardInsets
         refreshControl={page.refreshControl}
       >
@@ -171,6 +172,19 @@ export function StoreScroll({ page, above, bar, children }: ScrollProps) {
       </ScrollView>
       {bar}
     </>
+  );
+}
+
+/** Cards about the store below each other, for a screen that has its own title. */
+export function StoreCards<T>({ children, ...props }: PartProps<T>) {
+  return (
+    <Loaded {...props}>
+      {(page) => (
+        <StoreScroll page={page} above={props.above}>
+          {children(page)}
+        </StoreScroll>
+      )}
+    </Loaded>
   );
 }
 

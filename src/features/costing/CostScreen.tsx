@@ -1,0 +1,81 @@
+import { useLocalSearchParams } from 'expo-router';
+import { useState } from 'react';
+
+import { type Page, StorePage } from '@/features/business';
+import { Button, EmptyState, ErrorText, Text } from '@/shared/ui';
+
+import { type Costing, type CostRow, readCosting } from './api';
+import { CostAmounts, Kind, ShopifyPrice } from './CostFields';
+import { CostSum } from './CostSum';
+import { costsOf, hasPurchase, isUsableSku } from './fields';
+import { useCostForm } from './useCostForm';
+import { nameOf } from './words';
+
+type Props = { row: CostRow; page: Page<Costing> };
+
+const Name = ({ row }: { row: CostRow }) => (
+  <Text strong>{[nameOf(row), row.title ? row.sku : null].filter(Boolean).join(' · ')}</Text>
+);
+
+function CostForm({ row, page }: Props) {
+  const { data: costing, store, isOutdated } = page;
+  const { card, save, remove, isPending, message } = useCostForm(row, page);
+  const { fields } = card;
+  return (
+    <>
+      <Name row={row} />
+      <CostSum
+        costs={hasPurchase(fields) ? costsOf(fields, costing) : undefined}
+        rules={costing.rules}
+        currency={store.currency}
+        price={row.price}
+      />
+      <Kind {...card} />
+      <CostAmounts {...card} />
+      <ShopifyPrice {...card} />
+      <ErrorText message={message} />
+      <Button
+        label={fields.setsPrice ? 'Save cost and price' : 'Save cost'}
+        loading={isPending}
+        disabled={isOutdated}
+        onPress={() => void save()}
+      />
+      {row.item ? (
+        <Button
+          label="Remove cost"
+          variant="quiet"
+          disabled={isOutdated || isPending}
+          onPress={() => void remove()}
+        />
+      ) : null}
+    </>
+  );
+}
+
+function OneCost(page: Page<Costing>) {
+  const { key } = useLocalSearchParams<{ key: string }>();
+  const found = page.data.rows.find((row) => row.key === key);
+  // A product that is given an SKU goes on under that, before this page has closed.
+  const [row, setRow] = useState(found);
+  if (found && found !== row) setRow(found);
+
+  if (!row) return <EmptyState title="Product not found" message="Shopify may not have it now." />;
+  if (row.sku && !isUsableSku(row.sku)) {
+    return (
+      <EmptyState
+        title={`${row.sku} cannot have a cost`}
+        message="Costs are kept by SKU, with only letters, digits, dots and dashes. Change this SKU in Shopify first."
+      />
+    );
+  }
+  return <CostForm row={row} page={page} />;
+}
+
+/** What one product costs the store, and the price it needs. */
+export function CostScreen() {
+  return (
+    <StorePage title="Cost" parent="/costing" read={readCosting}>
+      {(page) => <OneCost {...page} />}
+    </StorePage>
+  );
+}

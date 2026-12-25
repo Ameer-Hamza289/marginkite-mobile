@@ -1,8 +1,15 @@
 import { useNavigation } from 'expo-router';
-import { RefreshControl, ScrollView, StyleSheet } from 'react-native';
+import { ScrollView, StyleSheet } from 'react-native';
 
-import { spacing, useColors } from '@/shared/theme';
-import { Button, ErrorState, LoadingState, useAnnounce, WithFooter } from '@/shared/ui';
+import { spacing } from '@/shared/theme';
+import {
+  PullToRefresh,
+  Button,
+  ErrorState,
+  LoadingState,
+  useAnnounce,
+  WithFooter,
+} from '@/shared/ui';
 
 import type { Store } from '../create/store';
 import { type Contacts, useContacts } from '../detail/followup/contacts';
@@ -60,7 +67,6 @@ function useGuardedMessage(props: Props, contacts: Contacts, unchanged: CourierP
 /** The message once it is known who signs it. */
 function CourierMessage({ contacts, ...props }: Props & { contacts: Contacts }) {
   const { courier, rows, ready, refreshing, onRefresh } = props;
-  const colors = useColors();
   const changed = changedSince(courier.parcels, rows);
   // Only these are still as the message says: the others are not marked, even once it was sent.
   const unchanged = courier.parcels.filter((parcel) => !changed.includes(parcel));
@@ -75,10 +81,10 @@ function CourierMessage({ contacts, ...props }: Props & { contacts: Contacts }) 
       <ScrollView
         contentContainerStyle={styles.content}
         keyboardShouldPersistTaps="handled"
+        // An iPhone's number keyboard has no key that closes it, and covers the bar.
+        keyboardDismissMode="on-drag"
         automaticallyAdjustKeyboardInsets
-        refreshControl={
-          <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.brand} />
-        }
+        refreshControl={<PullToRefresh refreshing={refreshing} onRefresh={onRefresh} />}
       >
         {shownNews ? <NewsSection news={shownNews} onDone={toParcels} /> : null}
         <MessageForm

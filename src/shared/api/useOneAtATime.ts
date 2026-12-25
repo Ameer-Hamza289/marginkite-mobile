@@ -13,7 +13,7 @@ export function useOneAtATime<Input, Result>(task: (input: Input) => Promise<Res
   });
 
   /** `onDone` is for the screen itself, and is left out when that has gone meanwhile. */
-  const run = (input: Input, onDone?: () => void) => {
+  const run = (input: Input, onDone?: (result: Result) => void) => {
     if (isRunning.current) return;
     isRunning.current = true;
     mutate(input, { onSuccess: onDone });

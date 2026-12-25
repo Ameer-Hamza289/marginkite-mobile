@@ -1,5 +1,8 @@
 import { createFakeBusiness } from './business.ts';
+import { createFakeSettings } from './settings.ts';
 import { fakeTracking, marketingReport, shippingReport } from './reports.ts';
+import { fakeStrategy } from './strategy.ts';
+import { fakeStock } from './stock.ts';
 import { fakeStats } from './stats.ts';
 import { printedPage } from './printedPage.ts';
 import {
@@ -31,6 +34,9 @@ const ok = (body: unknown): Answer => ({ status: 200, body });
 const refused = (status: number, error: string): Answer => ({ status, body: { error } });
 
 const TOKEN = 'e2e-session';
+/** For whoever logs in with `stockEmail`, an inventory manager of the same store. */
+const STOCK_TOKEN = 'e2e-stock-session';
+const stockEmail = 'stock@example.com';
 const storeId = 's1';
 const live = { status: 'live' };
 const cities = ['Karachi', 'Lahore', 'Lala Musa', 'Multan', 'Rawalpindi'];
@@ -51,22 +57,6 @@ const waitingForRider = (orders: FakeOrder[]) =>
         ]
       : [],
   );
-
-const me = {
-  user: { id: 'u1', email: 'sana@example.com', name: 'Sana Iqbal' },
-  stores: [
-    { id: storeId, name: 'Pearl House', role: 'owner' },
-    { id: 's2', name: 'Second Shop', role: 'staff' },
-  ],
-  store: {
-    id: storeId,
-    name: 'Pearl House',
-    role: 'owner',
-    currency: 'PKR',
-    timezone: 'Asia/Karachi',
-  },
-  couriers: [{ id: 'postex', name: 'PostEx', connected: true, caps: { loadSheet: true } }],
-};
 
 function rowOf(fake: FakeOrder) {
   const { id, order, stage, flags, tracking, courier, courierName, followup, px } = fake;
@@ -279,6 +269,20 @@ const actions: Record<string, Action> = {
  * Stands in for the MarginKite server while the built app is tested on a device. It keeps orders in memory
  * and has nothing behind it: no store, no courier. Logging in starts again with the same orders.
  */
+const costs = ['unitCost', 'value'];
+const withoutCosts = (body: unknown): unknown =>
+  JSON.parse(JSON.stringify(body, (key, value) => (costs.includes(key) ? undefined : value)));
+
+/** What an inventory manager may open: counts, without costs. */
+function forStock(method: string, path: string, business: ReturnType<typeof createFakeBusiness>) {
+  if (path === '/api/me') return createFakeSettings('inventory')(method, path, {})!;
+  if (path === '/api/desk/stock') return ok(fakeStock);
+  const isOpen = method === 'GET' && path.startsWith('/api/supplies');
+  const answer = isOpen && business(method, path, {});
+  if (answer) return { ...answer, body: withoutCosts(answer.body) };
+  return refused(403, "Inventory manager can't open this.");
+}
+
 export function createFakeServer() {
   let orders = freshOrders();
   let business = createFakeBusiness();
@@ -287,7 +291,7 @@ export function createFakeServer() {
     if (body?.password !== 'right-password') return refused(401, 'Wrong email or password.');
     orders = freshOrders();
     business = createFakeBusiness();
-    return ok({ token: TOKEN });
+    return ok({ token: body.email === stockEmail ? STOCK_TOKEN : TOKEN });
   }
 
   function change(id: string, name: string, body: Call['body']): Answer {
@@ -335,15 +339,8 @@ export function createFakeServer() {
 
   function read(path: string, query: URLSearchParams): Answer {
     const search = (query.get('q') ?? '').toLowerCase();
-    if (path === '/api/me') return ok(me);
     if (path === '/api/dashboard') return ok(dashboard(query));
     if (path === '/api/ops/orders') return ok(listOf(orders));
-    if (path === '/api/ops/service')
-      return ok({
-        autoBook: false,
-        settings: { notifyCustomer: false, postexWhatsapp: '0300 7654321' },
-        contactDefaults: { name: 'Pearl House', email: 'care@example.com', phone: '0300 1112223' },
-      });
     if (path === '/api/ops/new-order') return ok(newOrderSetup);
     if (path === '/api/ops/pickup') return ok(waitingForRider(orders));
     if (path === '/api/couriers/postex/label')
@@ -358,8 +355,9 @@ export function createFakeServer() {
     if (method !== 'GET' && !marked)
       return refused(403, 'The call does not say it is from the app.');
     if (path === '/auth/login') return logIn(body);
-    if (token !== TOKEN) return refused(401, 'Please log in.');
+    if (token !== TOKEN && token !== STOCK_TOKEN) return refused(401, 'Please log in.');
     if (path === '/auth/logout') return ok({ ok: true });
+    if (token === STOCK_TOKEN) return forStock(method, path, business);
     const [, id, name] = path.match(/^\/api\/ops\/orders\/(\d+)\/([a-z-]+)$/) ?? [];
     if (method === 'POST' && id && name) return change(id, name, body);
     if (method === 'POST' && path === '/api/ops/new-order') return takeOrder(body);
@@ -370,7 +368,8 @@ export function createFakeServer() {
         : refused(400, 'The app named no parcels.');
     const aboutBusiness = business(method, path, body ?? {});
     if (aboutBusiness) return aboutBusiness;
-    const other = fakeStats(method, path, query) ?? fakeTracking(method, path);
+    const other =
+      fakeStats(method, path, query) ?? fakeTracking(method, path) ?? fakeStrategy(method, path);
     if (other) return other;
     return method === 'GET' ? read(path, query) : refused(404, `The fake server has no ${path}.`);
   };

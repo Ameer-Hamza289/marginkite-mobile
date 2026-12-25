@@ -32,7 +32,12 @@ function NotFound() {
 export function SupplyPage({ title, isForm, children }: SupplyPageProps) {
   const { id } = useLocalSearchParams<{ id: string }>();
   return (
-    <StoreFrame title={title} parent={isForm ? supplyRoute(id) : '/supplies'} read={readSupply(id)}>
+    <StoreFrame
+      title={title}
+      parent={isForm ? supplyRoute(id) : '/supplies'}
+      read={readSupply(id)}
+      area={isForm ? 'stockChanges' : 'stock'}
+    >
       {(page) => (page.data.supply ? children(page.data.supply, page) : <NotFound />)}
     </StoreFrame>
   );

@@ -25,7 +25,7 @@ appId: com.marginkite.app
 - eraseText: 5
 - inputText: '25'
 - takeScreenshot: ${SCHEME}-product-edit
-# Saving sits in the bar at the bottom, which rises above the keyboard.
+- runFlow: shared/close-keyboard.yaml
 - tapOn:
     text: Save changes
     enabled: true

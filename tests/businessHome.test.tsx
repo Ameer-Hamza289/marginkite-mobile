@@ -4,7 +4,7 @@ import { delay, HttpResponse } from 'msw';
 import { act, fireEvent, openApp, screen, waitFor } from './support/app';
 import { press } from './support/orderActions';
 import { savedItems } from './support/secureStore';
-import { answerDashboard, get, server } from './support/server';
+import { get, meAs, meWithoutShopify, reply, server } from './support/server';
 
 const totals = { owedCount: 12, net: 38_270, late: 0, lateAmt: 0, short: 0, shortAmt: 0 };
 const money = (owed: number) => ({
@@ -95,8 +95,9 @@ function serve(answer: (path: keyof Replies, body: object) => Response | Promise
 }
 const replying = (replies: Replies) => (path: keyof Replies) => HttpResponse.json(replies[path]);
 
-async function openBusiness() {
+async function openBusiness(me: object = meAs('owner')) {
   savedItems.set('marginkite.session', 'tok-1');
+  server.use(get('/api/me', reply(me)));
   await openApp('/business');
 }
 const row = (name: string | RegExp) => screen.findByRole('button', { name });
@@ -115,7 +116,10 @@ describe('the Business tab', () => {
     expect(await row('Products, 2 low on stock')).toBeOnTheScreen();
     expect(await row('Expenses, Rs 2,200 spent this month')).toBeOnTheScreen();
     expect(screen.getByText('Rs 41,500 still with couriers')).toBeOnTheScreen();
-    for (const name of ['Shipping', 'Stats', 'Marketing']) {
+    for (const name of ['Shipping', 'Costing', 'Stats', 'Strategy', 'Marketing']) {
+      expect(screen.getByRole('button', { name })).toBeOnTheScreen();
+    }
+    for (const name of ['Automation', 'Settings']) {
       expect(screen.getByRole('button', { name })).toBeOnTheScreen();
     }
   });
@@ -167,11 +171,7 @@ describe('the Business tab', () => {
 
   it('says nothing about invented figures when Shopify is not connected', async () => {
     serve(replying(filled));
-    const demo = { status: 'demo', error: null };
-    server.use(
-      get('/api/dashboard', answerDashboard({ connections: { shopify: demo, orders: demo } })),
-    );
-    await openBusiness();
+    await openBusiness(meWithoutShopify);
 
     await act(() => jest.advanceTimersByTimeAsync(1000));
     for (const name of plainRows) expect(await row(name)).toBeOnTheScreen();
@@ -199,5 +199,27 @@ describe('the Business tab', () => {
     await fireEvent.press(await row(/^Packing supplies/));
 
     expect(await screen.findByText('In stock')).toBeOnTheScreen();
+  });
+
+  it('shows an inventory manager only packing supplies, and reads nothing else', async () => {
+    const reads = serve(replying(filled));
+    await openBusiness(meAs('inventory'));
+
+    expect(await row('Packing supplies, 1 running low')).toBeOnTheScreen();
+    await act(() => jest.advanceTimersByTimeAsync(1000));
+    expect(reads).toEqual({ cod: 0, supplies: 1, products: 0, expenses: 0 });
+    const others = ['Courier money', 'Shipping', 'Products', 'Costing', 'Stats', 'Expenses'];
+    for (const name of [...others, 'Strategy', 'Marketing', 'Automation', 'Settings']) {
+      expect(screen.queryByRole('button', { name: new RegExp(`^${name}`) })).not.toBeOnTheScreen();
+    }
+  });
+
+  it('tells customer support, led there by a link, that it is not open to them', async () => {
+    const reads = serve(replying(filled));
+    await openBusiness(meAs('support'));
+
+    expect(await screen.findByText('Not open to your role')).toBeOnTheScreen();
+    await act(() => jest.advanceTimersByTimeAsync(1000));
+    expect(reads).toEqual({ cod: 0, supplies: 0, products: 0, expenses: 0 });
   });
 });
