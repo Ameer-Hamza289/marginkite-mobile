@@ -1,5 +1,6 @@
 import { focusManager } from '@tanstack/react-query';
 import { HttpResponse, type JsonBodyType } from 'msw';
+import { AccessibilityInfo } from 'react-native';
 
 import { type Question, questions } from '@/shared/ui';
 
@@ -187,6 +188,37 @@ describe('a check right now', () => {
     await press('Check now');
     expect(await screen.findByText(/^Another check was already going on/)).toBeOnTheScreen();
     expect(screen.queryByLabelText(/^Your check/)).not.toBeOnTheScreen();
+  });
+
+  it('reads its result out', async () => {
+    serve();
+    answerQuestions(true);
+    await switchOn();
+    const announce = jest.spyOn(AccessibilityInfo, 'announceForAccessibility');
+    await press('Check now');
+    await waitFor(() =>
+      expect(announce).toHaveBeenCalledWith('Your check: 1 booked, 1 fulfilled, 1 to look at'),
+    );
+  });
+
+  it('reads out that another check was going on, and drops that once its result came', async () => {
+    serve();
+    answerQuestions(true);
+    await switchOn();
+    const announce = jest.spyOn(AccessibilityInfo, 'announceForAccessibility');
+    server.use(post('/api/ops/service/run', reply(null)));
+    await press('Check now');
+    expect(await screen.findByText(/^Another check was already going on/)).toBeOnTheScreen();
+    expect(announce).toHaveBeenCalledWith(expect.stringMatching(/^Another check was already/));
+
+    const other = { ...outcome, booked: 2, at: '2026-01-15T09:00:09Z', trigger: 'shopify' };
+    server.use(
+      serviceWith({ settings: { autoBook: true }, lastRun: other.at, lastSummary: other }),
+    );
+    await act(() => focusManager.setFocused(false));
+    await act(() => focusManager.setFocused(true));
+    expect(await screen.findByLabelText('Result: 2 booked')).toBeOnTheScreen();
+    expect(screen.queryByText(/^Another check was already going on/)).not.toBeOnTheScreen();
   });
 
   it('keeps its own result when a newer check took its place', async () => {
