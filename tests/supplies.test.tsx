@@ -159,6 +159,26 @@ describe('adding stock', () => {
     ]);
   });
 
+  it('goes back to the supply at once, while it is read again', async () => {
+    const held = shop();
+    await open(`/supplies/${id}`);
+    await press('Add stock');
+    await type('How many you bought', '100');
+    let answerRead = () => {};
+    const slowRead = () =>
+      new Promise<Response>((done) => {
+        answerRead = () => done(HttpResponse.json({ supplies: held.all }));
+      });
+    server.use(get('/api/supplies', slowRead as never));
+    await fireEvent.press(save());
+
+    await waitFor(() => expect(screen.queryByTestId('restock-save')).not.toBeOnTheScreen());
+    expect(screen.getByLabelText('In stock: 40')).toBeOnTheScreen();
+    held.all = [{ ...bag, onHand: 140 }];
+    answerRead();
+    expect(await screen.findByLabelText('In stock: 140')).toBeOnTheScreen();
+  });
+
   it.each([
     ['', '', 'Enter how many, such as 100'],
     ['0', '', 'Enter how many, such as 100'],
