@@ -80,6 +80,17 @@ describe('strategy', () => {
   });
 
   it.each([
+    ['https://business.facebook.com/adsmanager', 'Open Meta Ads Manager'],
+    ['https://admin.shopify.com/store/phone-shop/orders', 'Open in browser'],
+    ['https://facebook.com.example.com/ads', 'Open in browser'],
+  ])('names a web link for where it leads: %s', async (href, label) => {
+    const actions = [{ text: 'Have a look', href }];
+    answer({ plays: [{ ...strategyReport.plays[0], actions }] });
+    await open('/strategy/campaigns-pause');
+    expect(await screen.findByText(label)).toBeOnTheScreen();
+  });
+
+  it.each([
     [
       { kind: 'products', rows: [{ title: 'Ring', orders: 1, returnRate: null, earns: -200 }] },
       'Ring, 1 order, −Rs 200, an order, before ads',
