@@ -246,6 +246,24 @@ describe('one product', () => {
     await waitFor(() => expect(held.sent).toEqual([{ variantId: '1', price: 2400 }]));
   });
 
+  it('does not raise the price above the price before the sale that Shopify has', async () => {
+    const onSale = { ...ring, variants: [{ ...ring.variants[0], compareAtPrice: 3000 }] };
+    const held = await openRing(saved, onSale);
+    await fireEvent.changeText(field('Price'), '3200');
+    await press('Save');
+
+    expect(
+      await screen.findByText('Now less than the price: raise it or leave it empty'),
+    ).toBeOnTheScreen();
+    expect(held.sent).toEqual([]);
+    await fireEvent.changeText(field('Price before the sale (optional)'), '');
+    await press('Save');
+
+    await waitFor(() =>
+      expect(held.sent).toEqual([{ variantId: '1', price: 3200, compareAtPrice: null }]),
+    );
+  });
+
   it('saves once when pressed twice', async () => {
     const held = await openRing();
     await fireEvent.changeText(field('In stock'), '25');
