@@ -6,6 +6,7 @@ import { Button, Card, ErrorText, Text, TextField } from '@/shared/ui';
 
 import {
   aboutSupply,
+  type Count,
   type Restock,
   restock,
   saveCount,
@@ -109,7 +110,7 @@ function CountForm({ supply, page }: FormProps) {
   const [wrong, setWrong] = useState<string>();
   const { run, isPending, problem } = useStoreChange({
     storeId: page.store.id,
-    change: (token, body: { count: number; note: string }) => saveCount(token, supply.id, body),
+    change: (token, body: Count) => saveCount(token, supply.id, body, supply.onHand),
     stale: aboutSupply(supply.id),
     next: supplyRoute(supply.id),
     ifUnclear: checkFirst,

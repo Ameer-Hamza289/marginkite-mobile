@@ -259,15 +259,78 @@ describe('adding stock', () => {
   });
 });
 
-it('correcting the count sends what was counted, also none', async () => {
-  const held = shop();
-  await open(`/supplies/${id}/count`);
-  await press('Save count');
-  expect(await screen.findByText('Enter how many you counted, such as 80')).toBeOnTheScreen();
-  await type('How many you counted', '0');
-  await press('Save count');
+const failures = [
+  ['the connection dropped', () => HttpResponse.error()],
+  ['the server broke', broken],
+] as const;
 
-  await waitFor(() => expect(held.sent[0]?.body).toEqual({ count: 0, note: '' }));
+describe('correcting the count', () => {
+  const page = `/supplies/${id}/count`;
+
+  it('sends what was counted, also none', async () => {
+    const held = shop();
+    await open(page);
+    await press('Save count');
+    expect(await screen.findByText('Enter how many you counted, such as 80')).toBeOnTheScreen();
+    await type('How many you counted', '0');
+    await press('Save count');
+
+    await waitFor(() => expect(held.sent[0]?.body).toEqual({ count: 0, note: '' }));
+  });
+
+  it.each(failures)('takes it as saved when %s but the count arrived', async (_, fail) => {
+    const held = shop();
+    held.answer = () => {
+      held.all = [{ ...bag, onHand: 80 }];
+      return fail();
+    };
+    await open(`/supplies/${id}`);
+    await press('Correct the count');
+    await type('How many you counted', '80');
+    await press('Save count');
+
+    expect(await screen.findByLabelText('In stock: 80')).toBeOnTheScreen();
+    expect(screen.queryByRole('button', { name: 'Save count' })).not.toBeOnTheScreen();
+    expect(held.sent).toHaveLength(1);
+  });
+
+  it.each(failures)('asks to check the count when %s and it did not arrive', async (_, fail) => {
+    const held = shop();
+    held.answer = fail;
+    await open(page);
+    await type('How many you counted', '80');
+    await press('Save count');
+
+    expect(
+      await screen.findByText(/may still have been saved. Check the count of this supply/),
+    ).toBeOnTheScreen();
+    expect(held.sent).toHaveLength(1);
+  });
+
+  it('cannot tell from a count that was already right', async () => {
+    const held = shop();
+    held.answer = broken;
+    await open(page);
+    await type('How many you counted', '40');
+    await press('Save count');
+
+    expect(await screen.findByText(/may still have been saved/)).toBeOnTheScreen();
+    expect(held.sent).toHaveLength(1);
+  });
+});
+
+it.each(failures)('says to look at the list when removing fails as %s', async (_, fail) => {
+  const held = shop();
+  held.answer = fail;
+  jest.spyOn(questions, 'ask').mockResolvedValue(true);
+  await open(`/supplies/${id}`);
+  await press('Remove');
+
+  expect(
+    await screen.findByText(/may still have been saved. Go back to the list to see whether/),
+  ).toBeOnTheScreen();
+  expect(screen.getByLabelText('In stock: 40')).toBeOnTheScreen();
+  expect(held.sent).toHaveLength(1);
 });
 
 describe('the form', () => {
