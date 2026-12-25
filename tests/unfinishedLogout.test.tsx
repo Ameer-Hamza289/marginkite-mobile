@@ -2,6 +2,7 @@ import { HttpResponse } from 'msw';
 import { AppState, type AppStateStatus } from 'react-native';
 
 import { act, fireEvent, openApp, screen, waitFor } from './support/app';
+import { answerQuestions } from './support/orderActions';
 import { brokenOperations, savedItems } from './support/secureStore';
 import { get, me, post, reply, server } from './support/server';
 
@@ -32,6 +33,7 @@ async function logOut() {
   savedItems.set(SESSION, 'tok-1');
   await openApp('/account');
   await screen.findByText('sana@example.com');
+  answerQuestions(true);
   await fireEvent.press(screen.getByRole('button', { name: 'Log out' }));
   await screen.findByRole('button', { name: 'Log in' });
 }
@@ -129,6 +131,7 @@ it('does not lose the waiting logouts when the phone cannot read them', async ()
   await logIn('tok-3');
 
   await fireEvent.press(screen.getByTestId('tab-account'));
+  answerQuestions(true);
   await fireEvent.press(await screen.findByRole('button', { name: 'Log out' }));
 
   await waitFor(() => expect(asked).toEqual(['tok-3']));

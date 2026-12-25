@@ -1,3 +1,4 @@
+import { answerQuestions } from './support/orderActions';
 import { savedItems } from './support/secureStore';
 import { fireEvent, openApp, screen, waitFor } from './support/app';
 import { get, me, post, reply, server } from './support/server';
@@ -34,6 +35,7 @@ describe('a link opened while logged out', () => {
     savedItems.set('marginkite.session', 'tok-0');
     server.use(post('/auth/logout', reply({ ok: true })));
     const router = await openApp('/account');
+    answerQuestions(true);
     await fireEvent.press(await screen.findByRole('button', { name: 'Log out' }));
 
     await logIn();

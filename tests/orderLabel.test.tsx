@@ -208,6 +208,7 @@ describe('the label of a parcel', () => {
     await waitFor(() => expect(savedFiles.size).toBe(1));
     await fireEvent.press(await button('Back'));
     await fireEvent.press(await screen.findByTestId('tab-account'));
+    answerQuestions(true);
 
     await press('Log out');
 
