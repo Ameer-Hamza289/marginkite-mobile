@@ -22,3 +22,12 @@ export function useMayOpen(...areas: Area[]): boolean {
   const role = useMe().data?.store?.role;
   return !role || areas.some((area) => mayOpen(role, area));
 }
+
+export const roleNames: Record<Role, string> = {
+  owner: 'Owner',
+  admin: 'Admin',
+  manager: 'Store manager',
+  staff: 'Staff',
+  support: 'Customer support',
+  inventory: 'Inventory manager',
+};

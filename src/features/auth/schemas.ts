@@ -9,6 +9,11 @@ export const loginReply = z.object({ token: z.string().min(1) });
 
 export const okReply = z.object({ ok: z.literal(true) });
 
+/** What someone is invited to. */
+export const inviteReply = z.object({ store: z.string(), role });
+
+export const joinedReply = z.object({ store: z.string() });
+
 const courier = z.object({
   id: z.string(),
   name: z.string(),
@@ -29,4 +34,5 @@ export const meReply = z.object({
   couriers: z.array(courier).catch([]),
 });
 
+export type Invitation = z.infer<typeof inviteReply>;
 export type Me = z.infer<typeof meReply>;

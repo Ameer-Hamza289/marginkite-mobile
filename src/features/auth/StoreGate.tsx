@@ -33,6 +33,7 @@ function NotForRole({ storeName }: { storeName: string }) {
 /** Screens about a store render once there is one the phone can show truthfully. */
 export function StoreGate({ area, children }: Props) {
   const me = useMe();
+  const router = useRouter();
 
   if (me.isPending) return <LoadingState label="Loading your store" />;
   if (!me.data)
@@ -48,7 +49,8 @@ export function StoreGate({ area, children }: Props) {
     return (
       <EmptyState
         title="No store yet"
-        message="Create your store on the web dashboard, then open the app again."
+        message="Join one with an invite link, or create your store on the web dashboard."
+        action={{ label: 'I have an invite link', onPress: () => router.push('/join') }}
       />
     );
   }

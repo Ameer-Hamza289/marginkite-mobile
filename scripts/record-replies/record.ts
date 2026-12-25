@@ -367,6 +367,10 @@ async function automate() {
 async function runStore() {
   const currency = { name: 'Phone Shop', currency: 'PKR', timezone: 'Asia/Karachi' };
   await record('store saved', '/api/store', currency, { method: 'PUT' });
+  const { body: made } = await ask('/api/team/invites', { role: 'staff' });
+  const token = new URL(made.link, BASE).searchParams.get('invite');
+  await record('invitation', `/auth/invite?token=${token}`);
+  await record('invite accepted', '/api/invites/accept', { token });
   await record('invite', '/api/team/invites', { role: 'staff' });
   replies.invite = { status: 200, body: { link: 'https://example.com/login?invite=made-up' } };
   const { members, invites } = await record('team', '/api/team');

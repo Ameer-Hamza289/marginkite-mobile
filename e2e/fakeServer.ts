@@ -354,9 +354,15 @@ export function createFakeServer() {
   return function answer({ method, path, query, token, marked, body }: Call): Answer {
     if (method !== 'GET' && !marked)
       return refused(403, 'The call does not say it is from the app.');
+    if (path === '/auth/invite')
+      return query.get('token') === 'made-up'
+        ? ok({ store: 'Pearl House', role: 'staff' })
+        : refused(400, 'This invite link is invalid or has expired. Ask for a new one.');
+    if (path === '/auth/signup') return ok({ ok: true });
     if (path === '/auth/login') return logIn(body);
     if (token !== TOKEN && token !== STOCK_TOKEN) return refused(401, 'Please log in.');
     if (path === '/auth/logout') return ok({ ok: true });
+    if (path === '/api/invites/accept') return ok({ store: 'Pearl House' });
     if (token === STOCK_TOKEN) return forStock(method, path, business);
     const [, id, name] = path.match(/^\/api\/ops\/orders\/(\d+)\/([a-z-]+)$/) ?? [];
     if (method === 'POST' && id && name) return change(id, name, body);
