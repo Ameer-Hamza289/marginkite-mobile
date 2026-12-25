@@ -66,7 +66,7 @@ function ExpenseForm({ page, expense }: FormProps) {
       <Button
         testID="expense-save"
         label={expense ? 'Save' : 'Add expense'}
-        loading={isPending}
+        loading={isPending || page.isReading}
         disabled={page.isOutdated || page.isReading}
         onPress={submit}
       />

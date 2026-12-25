@@ -7,7 +7,7 @@ type Props = Omit<ComponentProps<typeof RefreshControl>, 'tintColor'> & { onRefr
 
 /**
  * Reads a page again when it is pulled down. The spinner is only for a pull: what is read again by itself
- * needs none, and on Android the app crashes when a spinner starts or stops on a page that is closing.
+ * needs none, and on Android the app crashes when a spinner starts on a page that is closing.
  */
 export function PullToRefresh({ refreshing, onRefresh, ...rest }: Props) {
   const colors = useColors();

@@ -7,6 +7,15 @@ import { button, press } from './support/orderActions';
 import { savedItems } from './support/secureStore';
 import { get, post, put, remove, server } from './support/server';
 
+const mockSpinners = jest.fn();
+jest.mock('react-native/Libraries/Components/RefreshControl/RefreshControl', () => ({
+  __esModule: true,
+  default: ({ refreshing, children }: { refreshing: boolean; children: React.ReactNode }) => {
+    mockSpinners(refreshing);
+    return children;
+  },
+}));
+
 const id = '11111111-1111-4111-8111-111111111111';
 const bag = {
   id,
@@ -157,6 +166,9 @@ describe('adding stock', () => {
     expect(held.sent).toEqual([
       { body: { qty: 1000, unitCost: 3.25, note: 'From the market' }, id: expect.any(String) },
     ]);
+    // A spinner that starts on the page that closes ends the app on Android.
+    expect(mockSpinners).toHaveBeenCalled();
+    expect(mockSpinners).not.toHaveBeenCalledWith(true);
   });
 
   it.each([
