@@ -67,6 +67,8 @@ export function useStoreChange<Input>(options: Options<Input>) {
   };
   return {
     run: (input: Input) => saving.run(input, goOn),
+    /** Goes on as after a save, for a change that the page, read again, shows was made already. */
+    goOn,
     isPending: saving.isPending,
     problem: savingProblem(saving.error, ifUnclear),
   };

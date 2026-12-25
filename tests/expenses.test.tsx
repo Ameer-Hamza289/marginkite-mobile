@@ -370,6 +370,27 @@ describe('one expense', () => {
     await waitFor(() => expect(held.sent).toHaveLength(2));
   });
 
+  it.each([
+    ['the connection dropped', () => HttpResponse.error()],
+    ['the server broke', () => HttpResponse.json({ error: 'Busy' }, { status: 500 })],
+  ])('takes its own save as done when %s but the server has it', async (_, fail) => {
+    const held = books();
+    await open('/expenses/e1');
+    await type('Note (optional)', ' For January ');
+    held.answer = () => {
+      held.now = { ...held.now, items: [{ ...lunch, note: 'For January' }] };
+      return fail();
+    };
+    await press('Save');
+    await screen.findByText(/may still have been saved/);
+    await waitFor(() => expect(screen.getByTestId('expense-save')).toBeEnabled());
+    await press('Save');
+
+    expect(await screen.findByLabelText('Spent: Rs 1,500')).toBeOnTheScreen();
+    expect(screen.queryByText(/was changed meanwhile/)).not.toBeOnTheScreen();
+    expect(held.sent).toHaveLength(1);
+  });
+
   it('never changes the past when a change from this month on may have been saved already', async () => {
     const held = books();
     await open('/expenses/rent');
