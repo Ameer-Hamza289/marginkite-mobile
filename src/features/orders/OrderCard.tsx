@@ -61,7 +61,8 @@ function OrderSummary({ order, currency, timezone, onOpen }: Props) {
   const warnings = warningsOf(order);
   const stage = stageName(order.stage);
   const who = [order.customer, order.city].filter(Boolean).join(', ');
-  const facts = [who, total, order.payment, order.items, stage, placed, ...warnings];
+  // What an owner looks for first, then what can wait.
+  const facts = [who, total, order.payment, stage, `placed ${placed}`, ...warnings, order.items];
   const spoken = [`Order ${order.name}`, ...facts].filter(Boolean).join(', ');
   const { android_ripple, pressedStyle } = usePressFeedback();
 
