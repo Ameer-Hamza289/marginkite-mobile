@@ -16,7 +16,8 @@ appId: com.marginkite.app
     timeout: 180000
 - tapOn: Leather Strap, .*
 - extendedWaitUntil:
-    visible: Kind of product
+    visible:
+      id: screen-title-cost
     timeout: 180000
 - scrollUntilVisible:
     element:
@@ -47,6 +48,7 @@ appId: com.marginkite.app
     timeout: 180000
 - tapOn: Pricing rules
 - extendedWaitUntil:
-    visible: Price by total cost
+    visible:
+      id: screen-title-pricing rules
     timeout: 180000
 - takeScreenshot: ${SCHEME}-costing-rules
