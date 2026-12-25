@@ -207,7 +207,7 @@ describe('what the person is told before agreeing', () => {
     ).toBeOnTheScreen();
     expect(cancel.sent).toEqual([{ tracking: 'PX-889' }]);
     expect(asked[0]).toMatch(/only if the customer did not pay Rs 1,000/);
-    expect(asked[0]).toMatch(/carrier can still refuse/);
+    expect(asked[0]).toMatch(/courier on the label can still refuse/);
     expect(asked[0]).toMatch(/#1042 stays open, and you can book it again/);
   });
 });

@@ -71,7 +71,7 @@ function TrackingNumberForm(context: OrderContext) {
       <Section title={order.order.name}>
         {choices.length ? <ParcelField {...field} choices={choices} /> : <NumberField {...field} />}
       </Section>
-      <Button label="Mark fulfilled" loading={busy} disabled={disabled} onPress={send} />
+      <Button label="Mark as sent" loading={busy} disabled={disabled} onPress={send} />
     </>
   );
 }

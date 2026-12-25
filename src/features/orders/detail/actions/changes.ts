@@ -134,7 +134,7 @@ export function rebook({ order, fulfilled }: OrderDetail, fix: CodFix, currency:
     : '';
   const fulfils = fulfilled
     ? 'Shopify gets the new tracking number.'
-    : 'The order is also marked fulfilled in Shopify, which may message the customer.';
+    : 'The order is also marked as sent in Shopify, which may message the customer.';
 
   return {
     question: {

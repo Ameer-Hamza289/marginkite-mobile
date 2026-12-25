@@ -61,15 +61,15 @@ const book: Task = {
 
 const fulfil: Task = {
   id: 'fulfil',
-  verb: 'Mark fulfilled',
+  verb: 'Mark as sent',
   doing: 'Marking',
-  finished: 'Marked fulfilled',
+  finished: 'Marked as sent',
   about: 'Shopify gets the tracking number of each parcel.',
   warning: fulfilmentWarning,
-  ifUnclear: 'It may be marked fulfilled all the same.',
+  ifUnclear: 'It may be marked as sent all the same.',
   send: async (api) => {
     const { tracking } = await api.fulfill();
-    return done(`Fulfilled with ${tracking}`);
+    return done(`Marked as sent with ${tracking}`);
   },
 };
 

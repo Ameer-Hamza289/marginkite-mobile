@@ -97,7 +97,7 @@ describe('an order with more parcels than it should have', () => {
     await open('/order/1042', unlisted);
 
     expect(await screen.findByText(/has 2 parcels. Cancel the extra one first/)).toBeOnTheScreen();
-    expect(screen.queryByText('Mark fulfilled')).not.toBeOnTheScreen();
+    expect(screen.queryByText('Mark as sent')).not.toBeOnTheScreen();
   });
 
   it('says where to look when it is not known whether the parcel was cancelled', async () => {

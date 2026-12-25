@@ -59,6 +59,7 @@ describe('search', () => {
 describe('how a stage is shown', () => {
   it.each([
     ['to_book', 'Ready to book', 'warning'],
+    ['to_fulfill', 'Booked, not sent', 'warning'],
     ['delivered', 'Delivered', 'brand'],
     ['returned', 'Returned', 'danger'],
     ['added_later_on_the_server', 'Open', 'neutral'],

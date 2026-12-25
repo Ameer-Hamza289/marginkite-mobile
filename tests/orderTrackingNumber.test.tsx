@@ -23,16 +23,16 @@ const couriers = [
 const reply = { tracking: 'LE-775', trackUrl: 'https://example.com/LE-775' };
 
 describe('an order shipped without MarginKite', () => {
-  it('is marked fulfilled with the number on its label', async () => {
+  it('is marked as sent with the number on its label', async () => {
     const asked = answerQuestions(true);
     const fulfil = action('fulfill', reply, 200, shipped);
     await open('/order/1042', toBook, fulfil.handler, service(false, true));
     await press('Shipped another way');
     await typeNumber(' LE-775 ');
 
-    await press('Mark fulfilled');
+    await press('Mark as sent');
 
-    expect(await screen.findByText(/marked fulfilled in Shopify with LE-775/)).toBeVisible();
+    expect(await screen.findByText(/marked as sent in Shopify with LE-775/)).toBeVisible();
     expect(asked[0]).toMatch(/LE-775.*No courier is booked.*messages the customer/s);
     expect(fulfil.sent).toEqual([{ tracking: 'LE-775' }]);
     expect(fulfil.requestIds[0]).toBeTruthy();
@@ -44,7 +44,7 @@ describe('an order shipped without MarginKite', () => {
     const fulfil = action('fulfill', reply);
     await open(form, toBook, fulfil.handler);
 
-    await press('Mark fulfilled');
+    await press('Mark as sent');
 
     expect(await screen.findByText('Enter the tracking number on the label')).toBeOnTheScreen();
     expect(asked).toEqual([]);
@@ -57,9 +57,9 @@ describe('an order shipped without MarginKite', () => {
     await open(form, newOrder, fulfil.handler);
     await typeNumber('LE-775');
 
-    await press('Mark fulfilled');
+    await press('Mark as sent');
 
-    expect(await button('Mark fulfilled')).toBeEnabled();
+    expect(await button('Mark as sent')).toBeEnabled();
     expect(asked[0]).toMatch(/has not confirmed this order/);
     expect(fulfil.sent).toEqual([]);
   });
@@ -70,9 +70,9 @@ describe('an order shipped without MarginKite', () => {
     await open(form, { ...toBook, unclearBooking: { at, courierName: 'TCS', reason: null } });
     await typeNumber('LE-775');
 
-    await press('Mark fulfilled');
+    await press('Mark as sent');
 
-    expect(await button('Mark fulfilled')).toBeEnabled();
+    expect(await button('Mark as sent')).toBeEnabled();
     expect(asked[0]).toMatch(/may already be booked with TCS/);
   });
 
@@ -83,7 +83,7 @@ describe('an order shipped without MarginKite', () => {
     await typeNumber('LE-775');
     store.order = booked;
 
-    await press('Mark fulfilled');
+    await press('Mark as sent');
 
     expect(await screen.findByText(/changed.*the stage/)).toBeOnTheScreen();
     expect(fulfil.sent).toEqual([]);
@@ -95,12 +95,12 @@ describe('an order shipped without MarginKite', () => {
     await open(form, toBook, fulfil.handler);
     await typeNumber('LE-775');
     store.order = notFulfilled;
-    await press('Mark fulfilled');
+    await press('Mark as sent');
 
     await press('Start again with the latest');
 
     expect(await screen.findByText('This order takes no tracking number now.')).toBeOnTheScreen();
-    expect(screen.queryByRole('button', { name: 'Mark fulfilled' })).not.toBeOnTheScreen();
+    expect(screen.queryByRole('button', { name: 'Mark as sent' })).not.toBeOnTheScreen();
     expect(fulfil.sent).toEqual([]);
   });
 
@@ -110,7 +110,7 @@ describe('an order shipped without MarginKite', () => {
     await open(form, toBook, action('fulfill', refusal, 400).handler);
     await typeNumber('LE-775');
 
-    await press('Mark fulfilled');
+    await press('Mark as sent');
 
     expect(await screen.findByText(/nothing left to fulfil/)).toBeOnTheScreen();
     expect(screen.getByLabelText('Tracking number')).toHaveDisplayValue('LE-775');
@@ -122,7 +122,7 @@ describe('an order shipped without MarginKite', () => {
     await open(form, toBook, fulfil.handler);
     await typeNumber('LE-775');
 
-    await press('Mark fulfilled');
+    await press('Mark as sent');
 
     expect(await screen.findByText('Check this order')).toBeOnTheScreen();
     expect(fulfil.sent).toHaveLength(1);
@@ -160,9 +160,9 @@ describe('booked, but Shopify has no tracking number', () => {
     await press('Add tracking number');
     await typeNumber('LE-775');
 
-    await press('Mark fulfilled');
+    await press('Mark as sent');
 
-    expect(await screen.findByText(/marked fulfilled in Shopify with LE-775/)).toBeVisible();
+    expect(await screen.findByText(/marked as sent in Shopify with LE-775/)).toBeVisible();
     expect(asked[0]).not.toMatch(/No courier is booked/);
   });
 
@@ -179,12 +179,12 @@ describe('booked, but Shopify has no tracking number', () => {
     expect(await button('TCS · TCS-2 · Returned')).toBeOnTheScreen();
     expect(screen.queryByRole('button', { name: /PX-3/ })).not.toBeOnTheScreen();
 
-    await press('Mark fulfilled');
+    await press('Mark as sent');
     expect(await screen.findByText('Choose one of the parcels first')).toBeOnTheScreen();
     await press('PostEx · PX-1 · Booked');
-    await press('Mark fulfilled');
+    await press('Mark as sent');
 
-    expect(await screen.findByText(/marked fulfilled in Shopify with PX-1/)).toBeVisible();
+    expect(await screen.findByText(/marked as sent in Shopify with PX-1/)).toBeVisible();
     expect(asked).toHaveLength(1);
     expect(fulfil.sent).toEqual([{ tracking: 'PX-1' }]);
   });
@@ -200,9 +200,9 @@ describe('booked, but Shopify has no tracking number', () => {
     await press('Choose the parcel');
     await press('PostEx · PX-2 · In transit');
 
-    await press('Mark fulfilled');
+    await press('Mark as sent');
 
-    expect(await screen.findByText(/marked fulfilled in Shopify with PX-2/)).toBeVisible();
+    expect(await screen.findByText(/marked as sent in Shopify with PX-2/)).toBeVisible();
     expect(asked[0]).toMatch(/Not cancelled by this: PX-1\./);
   });
 });

@@ -15,7 +15,7 @@ function aboutTheOrder(detail: OrderDetail) {
 const inWords = ({ tracking, courier, isBoughtLabel }: Parcel) =>
   isBoughtLabel
     ? {
-        ask: `${courier} is asked to refund the label. The carrier can still refuse that. This cannot be undone.`,
+        ask: `${courier} is asked to refund the label. The courier on the label can still refuse that. This cannot be undone.`,
         done: `Parcel ${tracking} is cancelled. ${courier} was asked to refund the label.`,
       }
     : {

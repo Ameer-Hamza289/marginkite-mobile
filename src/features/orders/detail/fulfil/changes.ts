@@ -10,15 +10,15 @@ import { isNotShipped } from './trackingNumber';
 /** Marks the order fulfilled with the number of the parcel MarginKite knows. */
 export const markFulfilled = ({ order, tracking }: OrderDetail): Change => ({
   question: {
-    title: `Mark ${order.name} fulfilled?`,
+    title: `Mark ${order.name} as sent?`,
     text: `Shopify gets the tracking number ${tracking ?? ''}.`,
-    yes: 'Mark fulfilled',
+    yes: 'Mark as sent',
   },
   alwaysAsk: true,
   warning: fulfilmentWarning,
   send: async (api) => {
     const reply = await api.fulfill();
-    return done(`${order.name} is marked fulfilled in Shopify with ${reply.tracking}.`);
+    return done(`${order.name} is marked as sent in Shopify with ${reply.tracking}.`);
   },
 });
 
@@ -51,7 +51,7 @@ function aboutOtherParcels(detail: OrderDetail, chosen: string) {
 export const fulfilWith = (detail: OrderDetail, tracking: string): Change => ({
   ...markFulfilled({ ...detail, tracking }),
   question: {
-    title: `Mark ${detail.order.name} fulfilled?`,
+    title: `Mark ${detail.order.name} as sent?`,
     text: [
       `Shopify gets the tracking number ${tracking}. Check it, as the customer will follow it.`,
       aboutOtherParcels(detail, tracking),
@@ -59,12 +59,12 @@ export const fulfilWith = (detail: OrderDetail, tracking: string): Change => ({
     ]
       .filter(Boolean)
       .join('\n\n'),
-    yes: 'Mark fulfilled',
+    yes: 'Mark as sent',
   },
   tellsLastBooking: Boolean(detail.unclearBooking),
   restsOn: trackingNumberFacts,
   send: async (api) => {
     const reply = await api.fulfill(tracking);
-    return done(`${detail.order.name} is marked fulfilled in Shopify with ${reply.tracking}.`);
+    return done(`${detail.order.name} is marked as sent in Shopify with ${reply.tracking}.`);
   },
 });

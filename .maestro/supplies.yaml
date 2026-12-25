@@ -1,11 +1,11 @@
-# Adding bought packaging to the count, and seeing it in the history.
+# Adding bought packing supplies to the count, and seeing it in the history.
 appId: com.marginkite.app
 ---
 - runFlow: shared/log-in.yaml
 - runFlow:
     file: shared/open-business.yaml
     env:
-      PAGE: Supplies
+      PAGE: Packing supplies
 - extendedWaitUntil:
     visible: Mailer bag, .*, 40, Running low
     timeout: 180000
