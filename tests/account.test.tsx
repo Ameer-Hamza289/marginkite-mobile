@@ -2,6 +2,7 @@ import { HttpResponse } from 'msw';
 
 import { savedItems } from './support/secureStore';
 import { fireEvent, openApp, screen, waitFor } from './support/app';
+import { answerQuestions } from './support/orderActions';
 import { get, me, post, reply, server } from './support/server';
 
 const TOKEN_KEY = 'marginkite.session';
@@ -98,6 +99,7 @@ describe('account', () => {
     ['the server agrees', reply({ ok: true })],
     ['the server cannot be reached', () => HttpResponse.error()],
   ])('logs out and forgets the token when %s', async (_case, resolver) => {
+    answerQuestions(true);
     server.use(get('/api/me', reply(me)), post('/auth/logout', resolver));
     await openApp('/account');
     await screen.findByText('sana@example.com');
@@ -106,5 +108,27 @@ describe('account', () => {
 
     expect(await screen.findByRole('button', { name: 'Log in' })).toBeOnTheScreen();
     await waitFor(() => expect(savedItems.has(TOKEN_KEY)).toBe(false));
+  });
+
+  it('asks before logging out, and stays logged in on Cancel', async () => {
+    const asked = answerQuestions(false);
+    let toldServer = false;
+    server.use(
+      get('/api/me', reply(me)),
+      post('/auth/logout', () => {
+        toldServer = true;
+        return HttpResponse.json({ ok: true });
+      }),
+    );
+    await openApp('/account');
+    await screen.findByText('sana@example.com');
+
+    await logOut();
+
+    await waitFor(() => expect(asked).toHaveLength(1));
+    expect(asked[0]).toMatch(/^Log out of MarginKite\?\n/);
+    expect(screen.getByText('sana@example.com')).toBeOnTheScreen();
+    expect(savedItems.get(TOKEN_KEY)).toBe('tok-1');
+    expect(toldServer).toBe(false);
   });
 });

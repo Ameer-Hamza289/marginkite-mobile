@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { Keyboard, StyleSheet, View } from 'react-native';
 
 import { spacing } from '@/shared/theme';
 import { Button, Card, ErrorText, ProductPicture, Text, TextField, useAnnounce } from '@/shared/ui';
@@ -87,6 +87,8 @@ function ProductSearch({
   const pick = (product: Product) => {
     onPick(product);
     setTyped('');
+    // The search has done its job; without the keyboard the order and its bar stay in sight.
+    Keyboard.dismiss();
   };
   return (
     <>

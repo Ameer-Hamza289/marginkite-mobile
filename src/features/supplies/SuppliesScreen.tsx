@@ -17,11 +17,11 @@ function Supplies({ data, store }: Page<{ supplies: Supply[] }>) {
   if (!supplies.length) {
     return (
       <EmptyState
-        title="No supplies yet"
+        title="No packing supplies yet"
         message={
           mayChange
-            ? 'Add your packaging and how many you have. Each booked parcel then takes what it uses, and you see it before you run out.'
-            : 'You see the packaging here once an owner, admin or store manager has added it.'
+            ? 'Add your packing supplies and how many you have. Each booked parcel then takes what it uses, and you see it before you run out.'
+            : 'You see the packing supplies here once an owner, admin or store manager has added it.'
         }
         action={
           mayChange ? { label: 'Add supply', onPress: () => router.push(newSupply) } : undefined
@@ -32,7 +32,7 @@ function Supplies({ data, store }: Page<{ supplies: Supply[] }>) {
   const worth = supplies.reduce((total, { value }) => total + value, 0);
   return (
     <>
-      <Card title="Packaging" icon="cube-outline">
+      <Card title="In stock" icon="cube-outline">
         {supplies.map((supply) => (
           <DetailRow
             key={supply.id}
@@ -57,7 +57,7 @@ function Supplies({ data, store }: Page<{ supplies: Supply[] }>) {
 /** What the store uses up with its parcels, and how long it lasts. */
 export function SuppliesScreen() {
   return (
-    <StorePage title="Supplies" parent="/business" read={readSupplies} area="stock">
+    <StorePage title="Packing supplies" parent="/business" read={readSupplies} area="stock">
       {(page) => <Supplies {...page} />}
     </StorePage>
   );

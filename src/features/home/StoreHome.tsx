@@ -5,7 +5,7 @@ import { PickupCard } from '@/features/pickup';
 import { spacing } from '@/shared/theme';
 import { LinkCard, OfflineBanner, PullToRefresh, QueryCard, StoreLine } from '@/shared/ui';
 
-import { MonthFigures, TodayFigures } from './FiguresCards';
+import { MonthFigures, monthFiguresHeight, TodayFigures, todayFiguresHeight } from './FiguresCards';
 import type { Store } from './queries';
 import { useHome } from './useHome';
 import { WaitingCard } from './WaitingCard';
@@ -20,7 +20,7 @@ function TodayCard({ home: { today, age, offline }, currency }: CardProps) {
       query={today}
       age={age(today.data?.generatedAt)}
       quiet={offline}
-      loadingHeight={136}
+      loadingHeight={todayFiguresHeight}
     >
       {(data) => <TodayFigures dashboard={data} currency={currency} />}
     </QueryCard>
@@ -34,7 +34,7 @@ function MonthCard({ home: { month, age, offline }, currency }: CardProps) {
       query={month}
       age={age(month.data?.generatedAt)}
       quiet={offline}
-      loadingHeight={208}
+      loadingHeight={monthFiguresHeight}
     >
       {(data) => <MonthFigures dashboard={data} currency={currency} />}
     </QueryCard>

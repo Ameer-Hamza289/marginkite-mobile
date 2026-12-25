@@ -6,7 +6,7 @@ import type { OrderRow } from './schemas';
 export const stages = [
   { id: 'to_confirm', label: 'To confirm' },
   { id: 'to_book', label: 'Ready to book' },
-  { id: 'to_fulfill', label: 'Booked, not fulfilled' },
+  { id: 'to_fulfill', label: 'Booked, not sent' },
   { id: 'followup', label: 'Courier follow-up' },
   { id: 'in_transit', label: 'In transit' },
   { id: 'delivered', label: 'Delivered' },

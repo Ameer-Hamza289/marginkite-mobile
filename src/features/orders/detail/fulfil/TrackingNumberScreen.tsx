@@ -47,7 +47,7 @@ function TrackingNumberForm(context: OrderContext) {
   const choices = parcelChoices(order);
   const [value, setValue] = useState('');
   const [problem, setProblem] = useState<string>();
-  const { submit, busy, disabled } = useSubmit(context);
+  const { submit, busy, disabled } = useSubmit(context, value !== '');
 
   const change = (next: string) => {
     setValue(next);
@@ -71,7 +71,7 @@ function TrackingNumberForm(context: OrderContext) {
       <Section title={order.order.name}>
         {choices.length ? <ParcelField {...field} choices={choices} /> : <NumberField {...field} />}
       </Section>
-      <Button label="Mark fulfilled" loading={busy} disabled={disabled} onPress={send} />
+      <Button label="Mark as sent" loading={busy} disabled={disabled} onPress={send} />
     </>
   );
 }

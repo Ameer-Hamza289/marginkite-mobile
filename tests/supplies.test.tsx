@@ -6,7 +6,7 @@ import { fireEvent, openApp, screen, waitFor } from './support/app';
 import { staysBelowTheScroll } from './support/layout';
 import { button, press } from './support/orderActions';
 import { savedItems } from './support/secureStore';
-import { get, post, put, remove, server } from './support/server';
+import { get, post, put, quietBusiness, remove, server } from './support/server';
 
 const mockSpinners = jest.fn();
 jest.mock('react-native/Libraries/Components/RefreshControl/RefreshControl', () => ({
@@ -86,9 +86,12 @@ const broken = () => HttpResponse.json({ error: 'Broken' }, { status: 500 });
 
 describe('the supplies', () => {
   it('open from the Business tab and say what is running out', async () => {
+    server.use(...quietBusiness);
     shop();
     await open('/business');
-    await press('Supplies');
+    await press(/^Packing supplies/);
+
+    expect(await screen.findByText('In stock')).toBeOnTheScreen();
 
     expect(await button('Mailer bag, Lasts about 5 days, 40, Running low')).toBeOnTheScreen();
     expect(await button('Gift box, Not used in the last 30 days, 320')).toBeOnTheScreen();
@@ -107,6 +110,7 @@ describe('the supplies', () => {
   it('offer to add the first one', async () => {
     shop([]);
     await open('/supplies');
+    expect(await screen.findByText('No packing supplies yet')).toBeOnTheScreen();
     await press('Add supply');
     expect(await screen.findByLabelText('How many you have now')).toBeOnTheScreen();
   });

@@ -41,6 +41,13 @@ appId: com.marginkite.app
     timeout: 180000
 - tapOn: Log out
 - extendedWaitUntil:
+    visible: Log out of MarginKite\?
+    timeout: 180000
+- tapOn:
+    id: question-yes
+    # A press right after the question opens is ignored on purpose.
+    retryTapIfNoChange: true
+- extendedWaitUntil:
     visible:
       id: screen-title-marginkite
     timeout: 180000

@@ -53,14 +53,14 @@ appId: com.marginkite.app
 - runFlow: shared/close-keyboard.yaml
 - scrollUntilVisible:
     element:
-      text: Mark fulfilled
+      text: Mark as sent
       enabled: true
     timeout: 180000
 - tapOn:
-    text: Mark fulfilled
+    text: Mark as sent
     enabled: true
 - extendedWaitUntil:
-    visible: "Mark #1039 fulfilled\\?"
+    visible: "Mark #1039 as sent\\?"
     timeout: 180000
 - takeScreenshot: ${SCHEME}-tracking-number-question
 - tapOn:
@@ -68,5 +68,5 @@ appId: com.marginkite.app
     # A press right after the question opens is ignored on purpose.
     retryTapIfNoChange: true
 - extendedWaitUntil:
-    visible: '#1039 is marked fulfilled in Shopify with LE-1039.'
+    visible: '#1039 is marked as sent in Shopify with LE-1039.'
     timeout: 180000

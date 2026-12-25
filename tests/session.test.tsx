@@ -1,6 +1,7 @@
 import { HttpResponse } from 'msw';
 
 import { fireEvent, openApp, screen, waitFor } from './support/app';
+import { answerQuestions } from './support/orderActions';
 import { brokenOperations, savedItems } from './support/secureStore';
 import { get, me, post, reply, server } from './support/server';
 
@@ -12,7 +13,10 @@ async function logInAgain(token = 'tok-2') {
   await fireEvent.changeText(screen.getByLabelText('Password'), 'long-password-1');
   await fireEvent.press(screen.getByRole('button', { name: 'Log in' }));
 }
-const logOut = () => fireEvent.press(screen.getByRole('button', { name: 'Log out' }));
+async function logOut() {
+  answerQuestions(true);
+  await fireEvent.press(screen.getByRole('button', { name: 'Log out' }));
+}
 
 async function openAccount() {
   savedItems.set(TOKEN_KEY, 'tok-1');

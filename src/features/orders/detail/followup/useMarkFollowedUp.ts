@@ -14,8 +14,9 @@ export const followUpReply = z.object({ ok: z.literal(true) });
 /**
  * Has MarginKite remember that the courier was asked about the parcels. That note changes nothing about
  * their orders, so this does not go the way of the changes that do, and repeating it only adds another note.
+ * Without `onMarked`, what follows is for `run` to say.
  */
-export function useMarkFollowedUp(storeId: string, parcels: StuckParcel[], onMarked: () => void) {
+export function useMarkFollowedUp(storeId: string, parcels: StuckParcel[], onMarked?: () => void) {
   const token = useToken();
   const navigation = useNavigation();
   const queryClient = useQueryClient();
@@ -39,7 +40,7 @@ export function useMarkFollowedUp(storeId: string, parcels: StuckParcel[], onMar
       void queryClient.invalidateQueries({ queryKey: ['order', storeId] });
     }
     // The person may have gone elsewhere meanwhile.
-    if (navigation.isFocused()) onMarked();
+    if (onMarked && navigation.isFocused()) onMarked();
   });
   return { ...oneAtATime, marked };
 }

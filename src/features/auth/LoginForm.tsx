@@ -1,20 +1,22 @@
 import { type ComponentRef, useRef, useState } from 'react';
 import { Pressable, StyleSheet, type TextInput, View } from 'react-native';
 
-import { iconSize, spacing, touchTarget, useColors } from '@/shared/theme';
-import { Button, ErrorText, Icon, TextField } from '@/shared/ui';
+import { iconSize, radius, spacing, touchTarget, useColors } from '@/shared/theme';
+import { Button, ErrorText, Icon, TextField, usePressFeedback } from '@/shared/ui';
 
 import { useSession } from './SessionProvider';
 import { useLogin } from './useLogin';
 
 function ShowPasswordButton({ shown, onPress }: { shown: boolean; onPress: () => void }) {
   const colors = useColors();
+  const { android_ripple, pressedStyle } = usePressFeedback();
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={shown ? 'Hide password' : 'Show password'}
       onPress={onPress}
-      style={styles.show}
+      android_ripple={android_ripple}
+      style={({ pressed }) => [styles.show, pressedStyle(pressed)]}
     >
       <Icon
         name={shown ? 'eye-off-outline' : 'eye-outline'}
@@ -73,10 +75,13 @@ export function LoginForm() {
 
 const styles = StyleSheet.create({
   form: { gap: spacing.lg },
+  // Round and clipped, so that the ripple keeps to the button around the eye.
   show: {
     minWidth: touchTarget,
     minHeight: touchTarget,
-    alignItems: 'flex-end',
+    alignItems: 'center',
     justifyContent: 'center',
+    borderRadius: radius.round,
+    overflow: 'hidden',
   },
 });

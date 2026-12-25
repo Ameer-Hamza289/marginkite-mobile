@@ -46,6 +46,7 @@ describe('buying a shipping label', () => {
     await press('See prices');
     expect(await button('Buy label for $7.42')).toBeOnTheScreen();
     expect(screen.getByText(/USPS Ground, \$7.42, 4 days/)).toBeOnTheScreen();
+    expect(screen.getByText('Courier and price')).toBeOnTheScreen();
     expect(screen.getByText('DHL Parcel, $40.50')).toBeOnTheScreen();
     await press('UPS NextDay, $31, 1 day');
     await press('Buy label for $31');
@@ -55,7 +56,7 @@ describe('buying a shipping label', () => {
     expect(asked[0]).toMatch(/Dana Reed, \+15125550100/);
     expect(asked[0]).toMatch(/12 Oak Street, Unit 4\nAustin, TX, 78701, US/);
     expect(asked[0]).toMatch(/UPS NextDay for \$31/);
-    expect(asked[0]).toMatch(/collect Rs 4,500 \(PKR\) from the customer/);
+    expect(asked[0]).toMatch(/UPS is asked to collect Rs 4,500 \(PKR\) from the customer/);
     expect(asked[0]).toMatch(/priced in USD: check that EasyPost collects in PKR/);
     expect(asked[0]).toMatch(/spends real money/);
     expect(quote.sent).toEqual([sentAddress]);
@@ -232,12 +233,12 @@ describe('buying a shipping label', () => {
     expect(screen.getByText(/USPS Ground/)).toBeOnTheScreen();
   });
 
-  it('says so when no carrier offers a price', async () => {
+  it('says so when no courier offers a price', async () => {
     const quote = action('rates', { ...prices, rates: [] });
     await openForm(quote.handler);
     await press('See prices');
 
-    expect(await screen.findByText(/No carrier offers a price for this address/)).toBeOnTheScreen();
+    expect(await screen.findByText(/No courier offers a price for this address/)).toBeOnTheScreen();
     expect(screen.queryByRole('button', { name: /Buy label/ })).not.toBeOnTheScreen();
     await press('See prices');
     await waitFor(() => expect(quote.sent).toHaveLength(2));

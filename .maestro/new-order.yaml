@@ -59,21 +59,19 @@ appId: com.marginkite.app
     element: PostEx delivers to Lahore
     timeout: 180000
 - takeScreenshot: ${SCHEME}-new-order-customer
-# Without a phone number it is refused, and the page stays where it says so.
-- scrollUntilVisible:
-    element: Create and book
-    centerElement: true
-    timeout: 180000
+# Without a phone number it is refused. The bar with the button steps aside while typing, and a drag
+# of the page closes the keyboard and brings it back.
+- scroll
 - tapOn: Create and book
 - extendedWaitUntil:
     visible: Not created yet.*
     timeout: 180000
 - takeScreenshot: ${SCHEME}-new-order-refused
+# Not centred: with large text the bar at the bottom leaves too little page to centre a field in.
 - scrollUntilVisible:
     element:
       id: new-order-phone
     direction: UP
-    centerElement: true
     timeout: 180000
 - tapOn:
     id: new-order-phone
@@ -85,7 +83,7 @@ appId: com.marginkite.app
     timeout: 180000
 - tapOn: EID10 · 10% off
 - scrollUntilVisible:
-    element: Create and book
+    element: 'Collect on delivery.*'
     centerElement: true
     timeout: 180000
 - takeScreenshot: ${SCHEME}-new-order-total

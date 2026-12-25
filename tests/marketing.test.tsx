@@ -8,7 +8,7 @@ import { marketingReport } from '../e2e/reports.ts';
 import { openApp, screen } from './support/app';
 import { press } from './support/orderActions';
 import { savedItems } from './support/secureStore';
-import { get, server } from './support/server';
+import { get, quietBusiness, server } from './support/server';
 
 const live = { status: 'live' };
 
@@ -35,6 +35,7 @@ beforeEach(() => {
 });
 
 it('shows what the ads cost and brought in', async () => {
+  server.use(...quietBusiness);
   answer();
   await open('/business');
   await press('Marketing');

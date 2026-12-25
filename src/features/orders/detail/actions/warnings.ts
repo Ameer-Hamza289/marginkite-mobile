@@ -23,17 +23,17 @@ async function storeSettings(token: string) {
 export const autoBookingWarning: Warning = async (token) => {
   const settings = await storeSettings(token);
   if (!settings) {
-    return 'Could not check whether auto-booking is on. If it is, MarginKite may book a parcel with your courier within minutes. The order is then marked fulfilled and Shopify may message the customer.';
+    return 'Could not check whether auto-booking is on. If it is, MarginKite may book a parcel with your courier within minutes. The order is then marked as sent and Shopify may message the customer.';
   }
   if (!settings.autoBook) return null;
   const message = settings.messagesCustomer ? ' and Shopify may message the customer' : '';
-  return `Auto-booking is on, so MarginKite may book a parcel with your courier within minutes. The order is then marked fulfilled${message}.`;
+  return `Auto-booking is on, so MarginKite may book a parcel with your courier within minutes. The order is then marked as sent${message}.`;
 };
 
 /** Marking an order fulfilled messages the customer when the store has that on. */
 export const fulfilmentWarning: Warning = async (token) => {
   const settings = await storeSettings(token);
-  const fulfilled = 'The order is marked fulfilled in Shopify';
+  const fulfilled = 'The order is marked as sent in Shopify';
   if (!settings) return `${fulfilled}, which may message the customer.`;
   return settings.messagesCustomer ? `${fulfilled}, which messages the customer.` : `${fulfilled}.`;
 };

@@ -1,13 +1,23 @@
+import type { Glance } from '@/features/business';
 import { money } from '@/shared/format';
 import type { PillTone } from '@/shared/ui';
 
-import type { ListedProduct } from './api';
+import { type ListedProduct, readProducts } from './api';
 
 const LOW_FROM = 3;
 
 /** Few enough left to think about buying more, as on the web. */
 export const isLow = ({ tracksInventory, totalInventory }: ListedProduct) =>
   tracksInventory && (totalInventory ?? 0) <= LOW_FROM;
+
+/** On the way to the page: how many products are low on stock. */
+export const productsGlance: Glance<{ products: ListedProduct[] }> = {
+  read: readProducts,
+  status: ({ products }) => {
+    const low = products.filter(isLow).length;
+    return low ? `${low} low on stock` : undefined;
+  },
+};
 
 export const filters = [
   { id: 'all', label: 'All', takes: () => true },

@@ -79,11 +79,25 @@ function parseJson(text: string): unknown {
   }
 }
 
-function failureOf({ status, text }: Failure) {
+/** Short, one line and with no code in it, such as "PostEx refused to cancel PX-1". */
+const readsAsSentence = (text: string) =>
+  text.length <= 160 && !/[\n{}<>]|\bat \S+\(|^\w*Error\b|ECONN|stack/i.test(text);
+
+/**
+ * The server's own words for why it failed. A 5xx keeps them only when they read as a plain sentence,
+ * as its text can also be a stack trace or an internal message.
+ */
+function refusalText({ status, text }: Failure) {
   const body = parseJson(text) as { error?: unknown } | null | undefined;
-  const message = typeof body?.error === 'string' ? body.error : undefined;
+  const message = typeof body?.error === 'string' ? body.error.trim() : undefined;
+  if (!message || status < 500) return message || undefined;
+  return readsAsSentence(message) ? message : undefined;
+}
+
+function failureOf(failure: Failure) {
+  const { status } = failure;
   const kind = kindByStatus[status] ?? (status >= 500 ? 'server' : 'refused');
-  return apiError(kind, message, status);
+  return apiError(kind, refusalText(failure), status);
 }
 
 /** One call to the MarginKite server. It never retries: that is the caller's decision, for reads only. */

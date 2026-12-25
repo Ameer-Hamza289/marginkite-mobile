@@ -367,9 +367,9 @@ describe('doing something to several orders', () => {
     await openWith('/several-orders?stage=to_fulfill', rows, fulfil.handler);
     await tick(/#1/);
 
-    await press('Mark fulfilled 1');
+    await press('Mark as sent 1');
 
-    expect(await screen.findByText('#1: Fulfilled with PX-1')).toBeOnTheScreen();
+    expect(await screen.findByText('#1: Marked as sent with PX-1')).toBeOnTheScreen();
     expect(fulfil.calls[0]?.body).toEqual({});
   });
 
@@ -458,9 +458,9 @@ describe('leaving and returning', () => {
     await act(async () => router.push('/several-orders?stage=to_fulfill'));
     await tick(/#1042/);
 
-    await press('Mark fulfilled 1');
+    await press('Mark as sent 1');
 
-    await press(/^#1042: Fulfilled with PX-7/);
+    await press(/^#1042: Marked as sent with PX-7/);
     expect(asked[1]?.text).toMatch(/#1042: check the last change: Booked with PostEx/);
     expect(await screen.findByText('Done')).toBeOnTheScreen();
     expect(screen.queryByText('Check this order')).not.toBeOnTheScreen();

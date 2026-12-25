@@ -2,7 +2,7 @@ import { type ReactNode, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { spacing } from '@/shared/theme';
-import { BottomBar, Button, ButtonRow, Footer, TextField } from '@/shared/ui';
+import { BottomBar, Button, ButtonRow, Footer, TextField, useLeaveGuard } from '@/shared/ui';
 
 import { Line, Section } from '../Section';
 import type { Contacts } from './contacts';
@@ -11,6 +11,7 @@ import { type Channel, type Way, waysToSend } from './ways';
 
 /** The message as the person changed it, and the app it was last handed to. */
 export function useSending(written: Message, onSend: () => void) {
+  const [first] = useState(written);
   const [message, setMessage] = useState(written);
   const [opened, setOpened] = useState<Channel | null>(null);
 
@@ -20,10 +21,38 @@ export function useSending(written: Message, onSend: () => void) {
     setOpened(channel);
     if (!(await open(message))) setOpened(null);
   };
-  return { message, change: setMessage, opened, send };
+  const isChanged = message.subject !== first.subject || message.body !== first.body;
+  return { message, change: setMessage, isChanged, opened, send };
 }
 
 export type Sending = ReturnType<typeof useSending>;
+
+const leaving = {
+  discard: {
+    title: 'Discard your changes to the message?',
+    text: 'It has not been sent yet.',
+    yes: 'Discard',
+    no: 'Keep them',
+    destructive: true,
+  },
+  leaveIt: {
+    title: 'Leave while it is being marked?',
+    text: 'It goes on without this page. The order then shows whether the courier was asked.',
+    yes: 'Leave',
+    no: 'Stay',
+  },
+};
+
+type Marking = { isPending: boolean; isBusy: () => boolean };
+
+/**
+ * Asks before changes to the message are lost, or while it is being marked as sent. Once it was handed
+ * to another app, what was typed is there. Returns a way to leave without the question.
+ */
+export function useMessageGuard({ isChanged, opened }: Sending, { isPending, isBusy }: Marking) {
+  const filledIn = isChanged && !opened;
+  return useLeaveGuard({ filledIn, busy: isPending, isBusy }, leaving);
+}
 
 type Props = {
   title: string;

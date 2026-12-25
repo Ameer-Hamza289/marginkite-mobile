@@ -9,3 +9,4 @@ export { useOpenStore, useSameStore } from './useSameStore';
 export { useSwitchStore } from './useSwitchStore';
 export { StoreGate } from './StoreGate';
 export { useToken } from './useToken';
+export { useLinkThroughLogin } from './useLinkThroughLogin';

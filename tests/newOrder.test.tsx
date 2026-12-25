@@ -1,9 +1,9 @@
-import { Keyboard } from 'react-native';
+import { AccessibilityInfo, Keyboard } from 'react-native';
 import { HttpResponse, type JsonBodyType } from 'msw';
 
 import { type Question, questions } from '@/shared/ui';
 
-import { act, fireEvent, openApp, screen, waitFor } from './support/app';
+import { act, fireEvent, openApp, screen, waitFor, within } from './support/app';
 import { newOrder as detail } from './support/orderActions';
 import { brokenOperations, savedItems } from './support/secureStore';
 import { get, me, post, reply, server } from './support/server';
@@ -167,6 +167,17 @@ describe('filling in a new order', () => {
     expect(screen.getByLabelText('Total: Rs 1,000')).toBeOnTheScreen();
   });
 
+  it('closes the keyboard once a product is picked, so the rest of the order can be seen', async () => {
+    shop();
+    await open();
+    const dismiss = jest.spyOn(Keyboard, 'dismiss');
+
+    await addRing();
+
+    expect(dismiss).toHaveBeenCalled();
+    dismiss.mockRestore();
+  });
+
   it('closes the keyboard, so that the page stays where it says what is missing', async () => {
     const dismiss = jest.spyOn(Keyboard, 'dismiss');
     shop();
@@ -177,6 +188,24 @@ describe('filling in a new order', () => {
     expect(dismiss).toHaveBeenCalled();
   });
 
+  it('keeps the total and the next step under the thumb, and reads out what is missing', async () => {
+    const announce = jest.spyOn(AccessibilityInfo, 'announceForAccessibility');
+    shop();
+    await open();
+    const bar = () => within(screen.getByTestId('bottom-bar'));
+    await addRing();
+
+    await press('Create and book');
+
+    expect(bar().getByRole('button', { name: 'Create and book' })).toBeOnTheScreen();
+    expect(bar().getByLabelText('Order total: Rs 1,500')).toBeOnTheScreen();
+    expect(
+      bar().getByText(/^Not created yet\. \d things to fix, starting with: .*customer's name/),
+    ).toBeOnTheScreen();
+    expect(announce).toHaveBeenCalledWith(expect.stringMatching(/^Not created yet\./));
+    expect(bar().queryByLabelText('Add a product')).not.toBeOnTheScreen();
+  });
+
   it('says what is missing, and sends and asks nothing', async () => {
     const sent = shop();
     const asked = answerQuestions(true);
@@ -184,7 +213,9 @@ describe('filling in a new order', () => {
 
     await press('Create and book');
 
-    expect(screen.getByText(/^Not created yet\. To fix: .*Add a product/)).toBeOnTheScreen();
+    expect(
+      screen.getByText(/^Not created yet\. \d things to fix, starting with: Add a product/),
+    ).toBeOnTheScreen();
     expect(asked).toEqual([]);
     expect(sent).toEqual([]);
   });

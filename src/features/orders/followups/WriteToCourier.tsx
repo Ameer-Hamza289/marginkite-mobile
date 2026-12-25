@@ -1,3 +1,4 @@
+import { useNavigation } from 'expo-router';
 import { ScrollView, StyleSheet } from 'react-native';
 
 import { spacing } from '@/shared/theme';
@@ -13,9 +14,10 @@ import {
 import type { Store } from '../create/store';
 import { type Contacts, useContacts } from '../detail/followup/contacts';
 import { messageTo } from '../detail/followup/message';
-import { MessageForm, useSending } from '../detail/followup/MessageForm';
+import { MessageForm, useMessageGuard, useSending } from '../detail/followup/MessageForm';
 import { useMarkFollowedUp } from '../detail/followup/useMarkFollowedUp';
 import { WasItSent } from '../detail/followup/WasItSent';
+import type { Channel } from '../detail/followup/ways';
 import { Line, Section } from '../detail/Section';
 import type { OrderRow } from '../schemas';
 import { leftOutOfMark, type News, newsFor } from './news';
@@ -43,14 +45,32 @@ function NewsSection({ news, onDone }: { news: News; onDone: () => void }) {
   );
 }
 
+/**
+ * The message and its mark, which ask before what was typed is lost. Back to the parcels once marked, or
+ * when the person starts again: the news then says the message is no longer right.
+ */
+function useGuardedMessage(props: Props, contacts: Contacts, unchanged: CourierParcels['parcels']) {
+  const { store, courier, onDone } = props;
+  const navigation = useNavigation();
+  const marking = useMarkFollowedUp(store.id, unchanged);
+  const sending = useSending(messageTo(courier.parcels, contacts, store), marking.forgetError);
+  const leave = useMessageGuard(sending, marking);
+  const toParcels = () => leave(onDone);
+  const afterMark = () => {
+    // The person may have gone elsewhere meanwhile.
+    if (navigation.isFocused()) toParcels();
+  };
+  const mark = { ...marking, run: (channel: Channel) => marking.run(channel, afterMark) };
+  return { mark, sending, toParcels };
+}
+
 /** The message once it is known who signs it. */
 function CourierMessage({ contacts, ...props }: Props & { contacts: Contacts }) {
-  const { store, courier, rows, ready, refreshing, onRefresh, onDone } = props;
+  const { courier, rows, ready, refreshing, onRefresh } = props;
   const changed = changedSince(courier.parcels, rows);
   // Only these are still as the message says: the others are not marked, even once it was sent.
   const unchanged = courier.parcels.filter((parcel) => !changed.includes(parcel));
-  const mark = useMarkFollowedUp(store.id, unchanged, onDone);
-  const sending = useSending(messageTo(courier.parcels, contacts, store), mark.forgetError);
+  const { mark, sending, toParcels } = useGuardedMessage(props, contacts, unchanged);
   const news = newsFor(changed, rows, mark);
   // The person may have sent it already: then news about some parcels only leaves those out.
   const marksTheRest = Boolean(sending.opened && news?.kind === 'changed' && unchanged.length);
@@ -66,7 +86,7 @@ function CourierMessage({ contacts, ...props }: Props & { contacts: Contacts }) 
         automaticallyAdjustKeyboardInsets
         refreshControl={<PullToRefresh refreshing={refreshing} onRefresh={onRefresh} />}
       >
-        {shownNews ? <NewsSection news={shownNews} onDone={onDone} /> : null}
+        {shownNews ? <NewsSection news={shownNews} onDone={toParcels} /> : null}
         <MessageForm
           title={`${parcelsInWords(courier.parcels.length)} · ${courier.name}`}
           courier={courier.id}

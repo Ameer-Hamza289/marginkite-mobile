@@ -126,8 +126,15 @@ export function readNewOrder(fields: Fields, known: Known): Read | { problems: P
   return { order, totals, collects: Math.max(0, totals.total - paid.amount) };
 }
 
-/** One line for beside the button, as the fields with problems may be out of sight. */
+/**
+ * One short line for beside the button, as the fields with problems may be out of sight. Each field
+ * names its own problem, so with several the line names the first on the page and how many there are:
+ * a long list would fill the bar, and with large text the screen.
+ */
 export function summaryOf(problems: Problems): string | undefined {
-  const all = Object.values(problems);
-  return all.length ? `Not created yet. To fix: ${all.join('. ')}.` : undefined;
+  const { lines, ...rest } = problems;
+  const all = [lines, ...Object.values(rest)].filter((one): one is string => Boolean(one));
+  if (!all.length) return undefined;
+  if (all.length === 1) return `Not created yet. To fix: ${all[0]}.`;
+  return `Not created yet. ${all.length} things to fix, starting with: ${all[0]}.`;
 }

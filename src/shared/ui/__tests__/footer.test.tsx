@@ -1,8 +1,20 @@
-import { fireEvent, render, screen } from '@testing-library/react-native';
+import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { useState } from 'react';
-import { ScrollView } from 'react-native';
+import { Keyboard, ScrollView } from 'react-native';
 
 import { Button, Footer, Text, WithFooter } from '@/shared/ui';
+
+/** Lets a test say that the keyboard came up or went down. */
+function fakeKeyboard() {
+  const listeners = new Map<string, () => void>();
+  jest.spyOn(Keyboard, 'addListener').mockImplementation((event, listener) => {
+    listeners.set(event, listener as () => void);
+    return { remove: () => listeners.delete(event) } as ReturnType<typeof Keyboard.addListener>;
+  });
+  const fire = (name: string) => () =>
+    [...listeners].forEach(([event, listener]) => event.endsWith(name) && listener());
+  return { show: fire('Show'), hide: fire('Hide') };
+}
 
 /** A form deep in a page, whose next step changes with what is done in it. */
 function Form() {
@@ -51,5 +63,31 @@ describe('the footer of a form', () => {
     );
 
     expect(screen.getByTestId('page')).toContainElement(screen.getByRole('button'));
+  });
+
+  it('steps aside while typing when the page asks, and comes back after', async () => {
+    const keyboard = fakeKeyboard();
+    await render(
+      <WithFooter hideWhileTyping>
+        <Form />
+      </WithFooter>,
+    );
+
+    await act(keyboard.show);
+    expect(screen.queryByRole('button')).not.toBeOnTheScreen();
+
+    await act(keyboard.hide);
+    expect(screen.getByRole('button', { name: 'Pressed 0' })).toBeOnTheScreen();
+    jest.restoreAllMocks();
+  });
+
+  it('stays while typing otherwise, where its step must stay in reach', async () => {
+    const keyboard = fakeKeyboard();
+    await render(<Page hasForm />);
+
+    await act(keyboard.show);
+
+    expect(screen.getByRole('button', { name: 'Pressed 0' })).toBeOnTheScreen();
+    jest.restoreAllMocks();
   });
 });

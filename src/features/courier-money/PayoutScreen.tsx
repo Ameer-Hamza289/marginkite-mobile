@@ -14,10 +14,11 @@ import {
   questions,
   Text,
   TextField,
+  useLeaveGuard,
 } from '@/shared/ui';
 
 import { type CourierMoney, type Payout, readMoney, saveReceived } from './api';
-import { comparison, counted, percent, withReceived } from './words';
+import { comparison, counted, leaving, percent, withReceived } from './words';
 
 /** How the expected amount is made up. */
 function Expected({ payout, page }: { payout: Payout; page: Page<CourierMoney> }) {
@@ -45,15 +46,14 @@ function Expected({ payout, page }: { payout: Payout; page: Page<CourierMoney> }
 
 type OwnPayout = { payout: Payout; page: Page<CourierMoney> };
 
-/** Saves what reached the bank, then returns to the list, which says whether it matches. */
-function useSave({ payout, page }: OwnPayout) {
+/**
+ * Saves what reached the bank, then returns to the list, which says whether it matches. Until then,
+ * leaving asks first when something was typed, or while it is being saved.
+ */
+function useSave({ payout, page }: OwnPayout, isTyped: boolean) {
   const token = useToken();
   const router = useRouter();
   const navigation = useNavigation();
-  // The person may have gone elsewhere meanwhile.
-  const backToList = () => {
-    if (navigation.isFocused()) router.dismissTo('/courier-money');
-  };
 
   const save = useOneAtATime(async (amount: number | null) => {
     try {
@@ -63,14 +63,21 @@ function useSave({ payout, page }: OwnPayout) {
       // Also after a failure: the amount may have been saved all the same.
       void page.readAgain();
     }
-    backToList();
   });
+  const leave = useLeaveGuard(
+    { filledIn: isTyped, busy: save.isPending, isBusy: save.isBusy },
+    leaving,
+  );
+  // The person may have gone elsewhere meanwhile.
+  const backToList = () => {
+    if (navigation.isFocused()) leave(() => router.dismissTo('/courier-money'));
+  };
   /** For a save whose answer was lost, once reading again shows that it went through. */
   const savedAfterAll = () => {
     save.forgetError();
     backToList();
   };
-  return { ...save, savedAfterAll };
+  return { ...save, run: (amount: number | null) => save.run(amount, backToList), savedAfterAll };
 }
 
 /** The amount typed; null for an empty field, undefined when it is not an amount. */
@@ -89,7 +96,8 @@ type Typing = { text: string; known: number | null };
 function useReceived({ payout, page }: OwnPayout) {
   const [typing, setTyping] = useState<Typing>();
   const [problem, setProblem] = useState<string>();
-  const save = useSave({ payout, page });
+  const isTyped = typing !== undefined && typing.text !== String(typing.known ?? '');
+  const save = useSave({ payout, page }, isTyped);
   const { text, known } = typing ?? {
     text: String(payout.received ?? ''),
     known: payout.received,

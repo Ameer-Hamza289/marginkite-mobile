@@ -6,7 +6,7 @@ import { shippingReport } from '../e2e/reports.ts';
 import { act, fireEvent, openApp, screen } from './support/app';
 import { button, press } from './support/orderActions';
 import { savedItems } from './support/secureStore';
-import { get, me, reply, server } from './support/server';
+import { get, me, quietBusiness, reply, server } from './support/server';
 
 const live = { status: 'live' };
 type Connection = { status: string; error?: string; partial?: string[] };
@@ -37,6 +37,7 @@ beforeEach(() => {
 
 describe('shipping', () => {
   it('shows how the parcels turned out', async () => {
+    server.use(...quietBusiness);
     answer();
     await open('/business');
     await press('Shipping');

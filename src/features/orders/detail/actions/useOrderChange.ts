@@ -115,5 +115,11 @@ export function useOrderChange({ storeId, id, order, ready, refreshing }: OrderC
   };
 
   // While the order is read again the buttons cannot be pressed, and say why by showing they are busy.
-  return { make, busy: mutation.isPending || refreshing, disabled: !ready || running };
+  return {
+    make,
+    busy: mutation.isPending || refreshing,
+    /** As it is right now, for code that waited since the last render. */
+    isBusy: () => queryClient.isMutating({ mutationKey }) > 0,
+    disabled: !ready || running,
+  };
 }

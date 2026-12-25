@@ -91,7 +91,7 @@ describe('the Home of an inventory manager', () => {
     const products = fakeStock.products.filter(({ title }) => title === 'Gift Card Holder');
     await open('/', { ...fakeStock, products, supplies: [] });
     expect(await screen.findByText('Nothing is running low.')).toBeOnTheScreen();
-    expect(screen.queryByText('Supplies')).not.toBeOnTheScreen();
+    expect(screen.queryByText('Packing supplies')).not.toBeOnTheScreen();
     expect(screen.queryByText('Best sellers')).not.toBeOnTheScreen();
   });
 
@@ -198,9 +198,9 @@ describe('all stock', () => {
 describe('the pages about the business', () => {
   it('are only the supplies, to look at', async () => {
     await open('/business');
-    expect(await screen.findByRole('button', { name: 'Supplies' })).toBeOnTheScreen();
-    expect(screen.queryByRole('button', { name: 'Expenses' })).not.toBeOnTheScreen();
-    await press('Supplies');
+    expect(await screen.findByRole('button', { name: /^Packing supplies/ })).toBeOnTheScreen();
+    expect(screen.queryByRole('button', { name: /^Expenses/ })).not.toBeOnTheScreen();
+    await press(/^Packing supplies/);
     const bag = await screen.findByLabelText(/^Mailer bag, .*, 40, Running low$/);
     expect(screen.queryByRole('button', { name: 'Add supply' })).not.toBeOnTheScreen();
     await fireEvent.press(bag);

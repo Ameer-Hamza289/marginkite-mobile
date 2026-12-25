@@ -43,7 +43,7 @@ describe('booking a courier', () => {
     expect(asked[0]).toMatch(/House 12, Model Town, Punjab, Lahore/);
     expect(asked[0]).toMatch(/collect Rs 4,500.*0.5 kg.*1 piece/s);
     expect(asked[0]).toMatch(/real PostEx parcel/);
-    expect(asked[0]).toMatch(/fulfilled in Shopify, which messages the customer/);
+    expect(asked[0]).toMatch(/marked as sent in Shopify, which messages the customer/);
     expect(book.sent).toEqual([
       {
         courier: 'postex',
@@ -65,7 +65,7 @@ describe('booking a courier', () => {
     await open('/order/1042/book', toBook, service(false, false));
     await press('Book with PostEx');
     await waitFor(() => expect(asked).toHaveLength(1));
-    expect(asked[0]).toMatch(/fulfilled in Shopify\./);
+    expect(asked[0]).toMatch(/marked as sent in Shopify\./);
     expect(asked[0]).not.toMatch(/message/);
   });
 
@@ -510,15 +510,15 @@ describe('booked, but not fulfilled in Shopify', () => {
     await press('Book courier');
     await press('Book with PostEx');
     expect(
-      await screen.findByText(/PX-1.*did not mark the order fulfilled: No access/),
+      await screen.findByText(/PX-1.*did not mark the order as sent: No access/),
     ).toBeVisible();
 
-    await press('Mark fulfilled');
+    await press('Mark as sent');
 
-    expect(await screen.findByText(/marked fulfilled in Shopify with PX-1/)).toBeOnTheScreen();
+    expect(await screen.findByText(/marked as sent in Shopify with PX-1/)).toBeOnTheScreen();
     expect(asked[1]).toMatch(/PX-1.*messages the customer/s);
     expect(fulfil.sent).toEqual([{}]);
-    expect(screen.queryByRole('button', { name: 'Mark fulfilled' })).not.toBeOnTheScreen();
+    expect(screen.queryByRole('button', { name: 'Mark as sent' })).not.toBeOnTheScreen();
   });
 
   it('says Shopify has the old number when a cancelled parcel was booked again', async () => {
@@ -532,7 +532,7 @@ describe('booked, but not fulfilled in Shopify', () => {
 
     expect(await screen.findByText(/still has the old tracking number: No access/)).toBeVisible();
     expect(asked[0]).toMatch(/Shopify gets the new tracking number/);
-    expect(screen.queryByText(/Use "Mark fulfilled"/)).not.toBeOnTheScreen();
+    expect(screen.queryByText(/Use "Mark as sent"/)).not.toBeOnTheScreen();
   });
 
   it('asks to cancel an extra parcel first', async () => {
@@ -544,6 +544,6 @@ describe('booked, but not fulfilled in Shopify', () => {
     await open('/order/1042', { ...notFulfilled, pxAll });
 
     expect(await screen.findByText(/2 parcels. Cancel the extra one first/)).toBeOnTheScreen();
-    expect(screen.queryByRole('button', { name: 'Mark fulfilled' })).not.toBeOnTheScreen();
+    expect(screen.queryByRole('button', { name: 'Mark as sent' })).not.toBeOnTheScreen();
   });
 });
