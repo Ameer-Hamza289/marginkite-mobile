@@ -87,6 +87,19 @@ describe('the list of products', () => {
     expect(screen.queryByText('Rose Bracelet')).not.toBeOnTheScreen();
   });
 
+  it('says that only the products changed last were searched, when there are more', async () => {
+    const many = Array.from({ length: 300 }, (_, i) => listed(String(100 + i), `Bangle ${i}`));
+    await open('/products', list(many));
+    await button(/^Bangle 0,/);
+    await fireEvent.changeText(screen.getByLabelText('Search products'), 'pearl');
+
+    expect(
+      await screen.findByText(
+        'No product matches among the 300 changed last. Look for older ones in Shopify.',
+      ),
+    ).toBeOnTheScreen();
+  });
+
   it('says so when there are none', async () => {
     await open('/products', list([]));
     expect(await screen.findByText('No products yet')).toBeOnTheScreen();
