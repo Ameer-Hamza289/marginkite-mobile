@@ -20,7 +20,7 @@ const groups: { title: string; entries: Entry[] }[] = [
     title: 'Stock',
     entries: [
       { label: 'Products', icon: 'bag-handle-outline', href: '/products' },
-      { label: 'Supplies', icon: 'cube-outline', href: '/supplies' },
+      { label: 'Packing supplies', icon: 'cube-outline', href: '/supplies' },
     ],
   },
   {

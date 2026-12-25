@@ -12,12 +12,12 @@ function inWords(price: Price): string {
 
 type Props = { prices: Prices; chosen: Price; onChoose: (key: string) => void };
 
-/** What each carrier asks. The one the store's own rule would take is chosen at first. */
+/** What each courier asks. The one the store's own rule would take is chosen at first. */
 export function PriceList({ prices, chosen, onChoose }: Props) {
   const choices = prices.rates.map((price) => ({ id: price.key, name: inWords(price) }));
   useAnnounce(`${choices.length} prices. Chosen: ${inWords(chosen)}`);
   return (
-    <Section title="Carrier and price" icon="pricetag-outline">
+    <Section title="Courier and price" icon="pricetag-outline">
       <Line tone="muted">{`Your store picks the ${prices.rule} one. You can pick another.`}</Line>
       <ChoiceList choices={choices} chosen={chosen.key} onChoose={onChoose} />
     </Section>

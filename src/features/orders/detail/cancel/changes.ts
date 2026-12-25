@@ -50,7 +50,7 @@ const nameOf = ({ tracking }: { tracking: string }) =>
 function aboutStock({ fulfilled }: OrderDetail, restock: boolean): string {
   if (!restock) return 'Items do not go back into stock.';
   if (!fulfilled) return 'Items go back into stock.';
-  return 'Shopify is asked to put the items back in stock. Check that it did, as the order was already fulfilled.';
+  return 'Shopify is asked to put the items back in stock. Check that it did, as the order was already marked as sent.';
 }
 
 /** What to report, and whether the person still has something to do. */

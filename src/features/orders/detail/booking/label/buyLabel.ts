@@ -26,7 +26,7 @@ function collectionOf(
   if (invoicePayment <= 0)
     return 'The order is already paid. Nothing is collected from the customer.';
   const amount = `${money(invoicePayment, invoiceCurrency)} (${invoiceCurrency})`;
-  const asked = `The carrier is asked to collect ${amount} from the customer.`;
+  const asked = `${price.carrier} is asked to collect ${amount} from the customer.`;
   if (price.currency === invoiceCurrency) return asked;
   return `${asked} This label is priced in ${price.currency}: check that ${courier} collects in ${invoiceCurrency} before you buy it.`;
 }

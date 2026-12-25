@@ -79,7 +79,9 @@ describe('the supplies', () => {
   it('open from the Business tab and say what is running out', async () => {
     shop();
     await open('/business');
-    await press('Supplies');
+    await press('Packing supplies');
+
+    expect(await screen.findByText('In stock')).toBeOnTheScreen();
 
     expect(await button('Mailer bag, Lasts about 5 days, 40, Running low')).toBeOnTheScreen();
     expect(await button('Gift box, Not used in the last 30 days, 320')).toBeOnTheScreen();
@@ -98,6 +100,7 @@ describe('the supplies', () => {
   it('offer to add the first one', async () => {
     shop([]);
     await open('/supplies');
+    expect(await screen.findByText('No packing supplies yet')).toBeOnTheScreen();
     await press('Add supply');
     expect(await screen.findByLabelText('How many you have now')).toBeOnTheScreen();
   });

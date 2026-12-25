@@ -41,10 +41,10 @@ function FinishBooked({ context }: Props) {
   }
   return (
     <>
-      <Line tone="warning">Shopify does not show this order as fulfilled yet.</Line>
+      <Line tone="warning">Shopify does not show this order as sent yet.</Line>
       {order.tracking ? (
         <ChangeButton
-          label="Mark fulfilled"
+          label="Mark as sent"
           variant="primary"
           context={context}
           change={markFulfilled(order)}

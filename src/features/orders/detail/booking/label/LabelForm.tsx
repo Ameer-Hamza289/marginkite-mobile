@@ -15,9 +15,9 @@ import { LabelFieldRows } from './LabelFieldRows';
 import { PriceList } from './PriceList';
 import { useLabelForm } from './useLabelForm';
 
-const noPrices = 'No carrier offers a price for this address. Check the postal code and country.';
+const noPrices = 'No courier offers a price for this address. Check the postal code and country.';
 
-/** What stops the next step, if anything: a slip in the fields, the carriers' refusal, or no prices. */
+/** What stops the next step, if anything: a slip in the fields, the couriers' refusal, or no prices. */
 function problemOf(form: ReturnType<typeof useLabelForm>) {
   const slip = summaryOf(form.problems, 'No prices yet');
   if (slip) return slip;
