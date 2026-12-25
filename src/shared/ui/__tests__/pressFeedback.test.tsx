@@ -1,7 +1,7 @@
 import { fireEvent, render, renderHook, screen } from '@testing-library/react-native';
 import { Platform } from 'react-native';
 
-import { TextField, usePressFeedback } from '@/shared/ui';
+import { DateField, TextField, usePressFeedback } from '@/shared/ui';
 
 afterEach(() => jest.restoreAllMocks());
 
@@ -60,5 +60,17 @@ describe('clearing a field', () => {
     );
 
     expect(screen.queryByRole('button', { name: 'Clear search' })).not.toBeOnTheScreen();
+  });
+});
+
+describe('a date field', () => {
+  it('ripples on Android when pressed, before its calendar opens', async () => {
+    jest.replaceProperty(Platform, 'OS', 'android');
+    await render(<DateField label="Date" value="2026-01-15" onChange={jest.fn()} />);
+    const box = screen.getByRole('button', { name: 'Date: Jan 15, 2026' });
+
+    expect(box.props.nativeForegroundAndroid).toEqual(
+      expect.objectContaining({ type: 'RippleAndroid' }),
+    );
   });
 });

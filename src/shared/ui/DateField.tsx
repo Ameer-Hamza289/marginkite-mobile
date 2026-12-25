@@ -9,6 +9,7 @@ import { Button } from './Button';
 import { ErrorText } from './ErrorText';
 import { Icon } from './Icon';
 import { Text } from './Text';
+import { usePressFeedback } from './usePressFeedback';
 
 type Props = {
   label: string;
@@ -78,6 +79,7 @@ type BoxProps = {
 /** Looks like a text field, and opens the calendar. */
 function Box({ label, isOpen, hasError, onPress, testID, children }: BoxProps) {
   const colors = useColors();
+  const { android_ripple, pressedStyle } = usePressFeedback();
   return (
     <Pressable
       testID={testID}
@@ -85,12 +87,14 @@ function Box({ label, isOpen, hasError, onPress, testID, children }: BoxProps) {
       accessibilityLabel={label}
       accessibilityState={{ expanded: isOpen }}
       onPress={onPress}
-      style={[
+      android_ripple={android_ripple}
+      style={({ pressed }) => [
         styles.box,
         {
           backgroundColor: colors.surface,
           borderColor: hasError ? colors.danger : colors.inputBorder,
         },
+        pressedStyle(pressed),
       ]}
     >
       {children}
@@ -177,6 +181,8 @@ const styles = StyleSheet.create({
     paddingVertical: spacing.sm,
     borderRadius: radius.md,
     borderWidth: 1,
+    // Keeps Android's ripple within the rounded box.
+    overflow: 'hidden',
   },
   day: { flex: 1 },
 });
