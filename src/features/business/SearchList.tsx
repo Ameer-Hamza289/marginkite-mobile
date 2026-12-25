@@ -95,6 +95,8 @@ export function SearchList<Row>(props: Props<Row>) {
           placeholder={props.placeholder}
           value={typed}
           onChangeText={setTyped}
+          onClear={() => setTyped('')}
+          clearLabel="Clear search"
           autoCorrect={false}
           returnKeyType="search"
         />

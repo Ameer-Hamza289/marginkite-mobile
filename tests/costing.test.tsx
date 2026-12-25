@@ -84,6 +84,16 @@ describe('the list of costs', () => {
     expect(screen.queryByText('Pearl Ring')).not.toBeOnTheScreen();
   });
 
+  it('clears a search with one press', async () => {
+    serve();
+    await open();
+    await type('Search costs', 'pearl');
+    await waitFor(() => expect(screen.queryByText('Leather Strap')).toBeNull());
+    await press('Clear search');
+    expect(await screen.findByText('Leather Strap')).toBeOnTheScreen();
+    expect(screen.getByLabelText('Search costs')).toHaveDisplayValue('');
+  });
+
   it('tells Shopify the costs once that is confirmed', async () => {
     const sent = serve();
     const asked = answerQuestions(true);
