@@ -7,9 +7,9 @@ import { useLeaveGuard } from '@/shared/ui';
 
 import { savingProblem } from './savingProblem';
 
-type Options<Input> = {
+type Options<Input, Result> = {
   storeId: string;
-  change: (token: string, input: Input) => Promise<unknown>;
+  change: (token: string, input: Input) => Promise<Result>;
   /** The names of the reads that the change makes old. */
   stale: string[];
   /** It is about the store itself, such as its currency, which everything on the phone is shown with. */
@@ -20,6 +20,8 @@ type Options<Input> = {
   ifUnclear?: string;
   /** Something was typed that would be lost. */
   isFilledIn?: boolean;
+  /** Once it is saved, on the page that is still open. `stay` keeps it open, such as for a change that waits. */
+  afterSaved?: (result: Result) => 'stay' | 'go';
 };
 
 const leaving = {
@@ -39,7 +41,7 @@ const leaving = {
 };
 
 /** Makes a change from a form, renews what it touched, and goes on to the page that shows the result. */
-export function useStoreChange<Input>(options: Options<Input>) {
+export function useStoreChange<Input, Result = unknown>(options: Options<Input, Result>) {
   const { storeId, change, stale, renewsStore, next, ifUnclear, isFilledIn = false } = options;
   const token = useToken();
   const queryClient = useQueryClient();
@@ -61,8 +63,9 @@ export function useStoreChange<Input>(options: Options<Input>) {
   };
   const saving = useOneAtATime(async (input: Input) => {
     await sameStore();
+    let result: Result;
     try {
-      await change(token, input);
+      result = await change(token, input);
     } catch (error) {
       // It may have been saved all the same, which only the page read again can show.
       await renew();
@@ -70,6 +73,7 @@ export function useStoreChange<Input>(options: Options<Input>) {
     }
     // The next page shows what it has while the rest is read again.
     void renew();
+    return result;
   });
   const leave = useLeaveGuard(
     { filledIn: isFilledIn, busy: saving.isPending, isBusy: saving.isBusy },
@@ -80,7 +84,10 @@ export function useStoreChange<Input>(options: Options<Input>) {
     if (navigation.isFocused()) leave(() => router.dismissTo(next));
   };
   return {
-    run: (input: Input) => saving.run(input, goOn),
+    run: (input: Input) =>
+      saving.run(input, (result) => {
+        if (options.afterSaved?.(result) !== 'stay') goOn();
+      }),
     /** Goes on as after a save, for a change that the page, read again, shows was made already. */
     goOn,
     isPending: saving.isPending,

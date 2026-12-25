@@ -99,13 +99,18 @@ export const activityReply = z.array(
     source: z.string().nullish(),
   }),
 );
-export const settingsSavedReply = z.object({ autoBook: z.boolean() });
+/** `pendingApproval` is what a store manager saved that waits for the owner or an admin. */
+export const settingsSavedReply = z.object({
+  autoBook: z.boolean(),
+  pendingApproval: approval.nullish(),
+});
 export const decidedReply = z.object({ id: z.string() });
 
 export type Settings = z.infer<typeof settings>;
 export type CourierRule = z.infer<typeof rule>;
 export type Outcome = z.infer<typeof outcome>;
 export type Approval = z.infer<typeof approval>;
+export type SettingsSaved = z.infer<typeof settingsSavedReply>;
 export type ChangedValue = z.infer<typeof changedValue>;
 export type Event = z.infer<typeof activityReply>[number];
 export type Automation = z.infer<typeof automationReply> & z.infer<typeof approvalsReply>;

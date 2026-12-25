@@ -6,7 +6,13 @@ import { PickupAddress } from './PickupAddress';
 import { useCouriers } from './useCouriers';
 import type { Form } from './useSettingsForm';
 
-export type SectionProps = { form: Form; data: Automation; storeId: string };
+export type SectionProps = {
+  form: Form;
+  data: Automation;
+  storeId: string;
+  /** The store's own, which amounts are typed in. */
+  currency: string;
+};
 
 export const BookingSection = ({ form }: SectionProps) => (
   <>
