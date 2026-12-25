@@ -27,7 +27,11 @@ function AddressForm(context: OrderContext) {
   const [address2, setAddress2] = useState(address.address2 ?? '');
   const [city, setCity] = useState(address.city ?? '');
   const [problems, setProblems] = useState<Problems>({});
-  const { submit, busy, disabled } = useSubmit(context);
+  const isChanged =
+    address1 !== (address.address1 ?? '') ||
+    address2 !== (address.address2 ?? '') ||
+    city !== (address.city ?? '');
+  const { submit, busy, disabled } = useSubmit(context, isChanged);
 
   const save = () => {
     const next = { address1: address1.trim(), address2: address2.trim(), city: city.trim() };

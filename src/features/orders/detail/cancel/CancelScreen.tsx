@@ -16,7 +16,8 @@ function CancelForm(context: OrderContext) {
   const [note, setNote] = useState('');
   const [restock, setRestock] = useState(true);
   const [notify, setNotify] = useState(false);
-  const { submit, busy, disabled } = useSubmit(context);
+  const isChanged = reason !== 'CUSTOMER' || note !== '' || !restock || notify;
+  const { submit, busy, disabled } = useSubmit(context, isChanged);
 
   const cancel = () =>
     void submit(cancelOrder(order, { reason, note: note.trim(), restock, notify }, currency));

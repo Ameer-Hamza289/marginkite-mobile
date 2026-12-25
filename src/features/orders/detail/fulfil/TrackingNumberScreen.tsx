@@ -47,7 +47,7 @@ function TrackingNumberForm(context: OrderContext) {
   const choices = parcelChoices(order);
   const [value, setValue] = useState('');
   const [problem, setProblem] = useState<string>();
-  const { submit, busy, disabled } = useSubmit(context);
+  const { submit, busy, disabled } = useSubmit(context, value !== '');
 
   const change = (next: string) => {
     setValue(next);
