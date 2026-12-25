@@ -200,6 +200,16 @@ describe('two periods', () => {
     expect(asked).toEqual(['2026-01-12 2026-01-15', '2026-01-05 2026-01-08']);
   });
 
+  it('tell the bars of the two periods apart by their shape, with the total of each', async () => {
+    const before = [{ label: '2026-01-05', revenue: 5000, orders: 1 }];
+    answer({}, { series: [...before, { label: '2026-01-06', revenue: 2000, orders: 1 }] });
+    await open('/stats/week');
+    const summary =
+      'Best day: Rs 30,000. Narrow bars: This week, Rs 40,000 in all. Wide bars behind: Last week, Rs 7,000 in all.';
+    expect(await screen.findByLabelText(`Sales by day. ${summary}`)).toBeOnTheScreen();
+    expect(screen.queryByText(/Green|Grey/)).not.toBeOnTheScreen();
+  });
+
   it('hold today against yesterday up to the same time', async () => {
     const hours = Array.from({ length: 24 }, (_, hour) => ({
       label: `${String(hour).padStart(2, '0')}:00`,
