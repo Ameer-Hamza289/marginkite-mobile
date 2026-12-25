@@ -25,7 +25,11 @@ const supply = {
 };
 
 /** An inventory manager. Whatever the server refuses such a person is refused here too. */
-async function open(path: string, stock: Parameters<typeof reply>[0] = fakeStock) {
+async function open(
+  path: string,
+  stock: Parameters<typeof reply>[0] = fakeStock,
+  ...handlers: Parameters<typeof server.use>
+) {
   savedItems.set('marginkite.session', 'tok-1');
   const refused: string[] = [];
   const refuse = (one: string) =>
@@ -34,6 +38,7 @@ async function open(path: string, stock: Parameters<typeof reply>[0] = fakeStock
       return HttpResponse.json({ error: "Inventory manager can't open this." }, { status: 403 });
     });
   server.use(
+    ...handlers,
     ...['/api/dashboard', '/api/ops/orders', '/api/products', '/api/costing'].map(refuse),
     get('/api/me', reply(meAs('inventory'))),
     get('/api/desk/stock', reply(stock)),
@@ -54,6 +59,22 @@ describe('the Home of an inventory manager', () => {
     expect(screen.getByText('Restock soon')).toBeOnTheScreen();
     expect(screen.queryByTestId('tab-orders')).not.toBeOnTheScreen();
     expect(refused).toEqual([]);
+  });
+
+  // Someone on several teams has to see whose stock it is, also during the long first read.
+  it('names the store, while the stock is read and after', async () => {
+    let answer = () => {};
+    const held = new Promise<void>((resolve) => (answer = resolve));
+    const slow = get('/api/desk/stock', async () => {
+      await held;
+      return HttpResponse.json(fakeStock);
+    });
+    await open('/', fakeStock, slow);
+    await screen.findByText('Pearl House');
+    expect(screen.getByLabelText('Loading stock')).toBeOnTheScreen();
+    answer();
+    expect(await screen.findByLabelText('Out of stock: 1')).toBeOnTheScreen();
+    expect(screen.getByText('Pearl House')).toBeOnTheScreen();
   });
 
   it('says so when nothing runs low, and leaves out what there is none of', async () => {
