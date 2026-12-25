@@ -93,6 +93,15 @@ export function StrategyScreen() {
       parent="/business"
       days={days}
       above={<DaysChips choices={strategyDays} selected={days} onSelect={setDays} />}
+      next={({ planner }) =>
+        planner ? (
+          <Button
+            label="Try out a change"
+            variant="secondary"
+            onPress={() => router.push({ pathname: '/strategy/planner', params: { days } })}
+          />
+        ) : null
+      }
     >
       {(strategy, currency) => {
         const cards = { strategy, currency, days };
@@ -106,13 +115,6 @@ export function StrategyScreen() {
             <Headline {...cards} />
             <AllAdvice {...cards} />
             <MoneyWent {...cards} />
-            {strategy.planner ? (
-              <Button
-                label="Try out a change"
-                variant="secondary"
-                onPress={() => router.push({ pathname: '/strategy/planner', params: { days } })}
-              />
-            ) : null}
           </>
         );
       }}

@@ -4,7 +4,7 @@ import { planAfter, profitOf } from '@/features/strategy/plan';
 
 import { strategyReport } from '../e2e/strategy.ts';
 
-import { act, fireEvent, openApp, screen } from './support/app';
+import { act, fireEvent, openApp, screen, within } from './support/app';
 import { press } from './support/orderActions';
 import { savedItems } from './support/secureStore';
 import { get, server } from './support/server';
@@ -197,6 +197,7 @@ describe('strategy', () => {
     expect(await screen.findByText(/^Nothing to change right now/)).toBeOnTheScreen();
     expect(screen.queryByText('Where the money went')).not.toBeOnTheScreen();
     expect(screen.queryByText('Try out a change')).not.toBeOnTheScreen();
+    expect(screen.queryByTestId('bottom-bar')).not.toBeOnTheScreen();
   });
 
   it('says on screen that the first read can take a while', async () => {
@@ -337,6 +338,9 @@ describe('trying out a change', () => {
   it('shows what a change would do, and goes back', async () => {
     answer();
     await open();
+    // The page's next step stays under the thumb.
+    const bar = await screen.findByTestId('bottom-bar');
+    expect(within(bar).getByRole('button', { name: 'Try out a change' })).toBeOnTheScreen();
     await press('Try out a change');
     expect(await screen.findByLabelText('Profit a month: Rs 30,500')).toBeOnTheScreen();
     expect(screen.getByText(/^This is how it is now/)).toBeOnTheScreen();
