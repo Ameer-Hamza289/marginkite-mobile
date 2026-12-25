@@ -102,7 +102,9 @@ export const skuOf = (fields: Fields) => fields.sku.trim().toUpperCase();
 
 function skuProblem(sku: string, taken: string[]): string | undefined {
   if (!isUsableSku(sku)) return 'Enter letters and numbers, such as RNG010';
-  return taken.includes(sku) ? `${sku} is already used. Enter another one` : undefined;
+  // Shopify keeps an SKU as it was typed, but a label shows rng010 and RNG010 alike.
+  const isTaken = taken.some((one) => one.toUpperCase() === sku);
+  return isTaken ? `${sku} is already used. Enter another one` : undefined;
 }
 
 function priceProblems(fields: Fields, costing: Costing): (string | undefined)[][] {
