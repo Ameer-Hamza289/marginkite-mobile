@@ -3,6 +3,7 @@ import { done, notDone } from '../detail/actions/outcome';
 import type { OrderActionsApi } from '../detail/actions/api';
 import { autoBookingWarning, fulfilmentWarning, type Warning } from '../detail/actions/warnings';
 import { afterBooking } from '../detail/booking/changes';
+import { sellsLabels } from '../detail/booking/couriers';
 import type { OrderDetail } from '../detail/schemas';
 import type { Stage } from '../rules';
 
@@ -49,8 +50,9 @@ const book: Task = {
   ifUnclear:
     'A parcel may still have been booked. Look in your courier account before you book it again.',
   send: async (api, now) => {
-    if (now.draft?.rates) {
-      return notDone(`Open it to pick a price: ${now.draft.courierName} sells labels.`);
+    if (now.draft?.rates || sellsLabels(now.draft?.courier ?? '')) {
+      const seller = now.draft?.courierName || 'Its courier';
+      return notDone(`Open it to pick a price: ${seller} sells labels.`);
     }
     const reply = await api.bookAsSaved();
     return afterBooking(now, reply, `Booked with ${reply.courierName}: ${reply.tracking}.`);

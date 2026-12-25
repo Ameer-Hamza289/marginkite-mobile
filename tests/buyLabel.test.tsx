@@ -259,6 +259,15 @@ describe('buying a shipping label', () => {
     expect(await button('Buy label for $7.42')).toBeEnabled();
   });
 
+  it('is the form for EasyPost even when the server does not say it sells labels', async () => {
+    const { rates, ...withoutWord } = labelDraft;
+    expect(rates).toBe(true);
+    await open('/order/1042/book', { ...labelOrder, draft: withoutWord }, service(false, false));
+
+    expect(await button('See prices')).toBeOnTheScreen();
+    expect(screen.queryByRole('button', { name: /Book with/ })).not.toBeOnTheScreen();
+  });
+
   it('opens from the order', async () => {
     await open('/order/1042', labelOrder);
     await press('Book courier');
