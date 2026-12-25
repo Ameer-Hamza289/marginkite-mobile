@@ -38,6 +38,10 @@ describe('app config', () => {
     expect(config.ios?.buildNumber).toBe('1');
   });
 
+  it('is offered for phones only, as no screen is laid out for an iPad', () => {
+    expect(configWithBuildNumber(undefined).ios?.supportsTablet).toBe(false);
+  });
+
   it('keeps the rest of app.json', () => {
     const config = configWithBuildNumber(undefined);
 
