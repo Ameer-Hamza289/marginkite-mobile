@@ -199,7 +199,9 @@ describe('filling in a new order', () => {
 
     expect(bar().getByRole('button', { name: 'Create and book' })).toBeOnTheScreen();
     expect(bar().getByLabelText('Order total: Rs 1,500')).toBeOnTheScreen();
-    expect(bar().getByText(/^Not created yet\. To fix: .*customer's name/)).toBeOnTheScreen();
+    expect(
+      bar().getByText(/^Not created yet\. \d things to fix, starting with: .*customer's name/),
+    ).toBeOnTheScreen();
     expect(announce).toHaveBeenCalledWith(expect.stringMatching(/^Not created yet\./));
     expect(bar().queryByLabelText('Add a product')).not.toBeOnTheScreen();
   });
@@ -211,7 +213,9 @@ describe('filling in a new order', () => {
 
     await press('Create and book');
 
-    expect(screen.getByText(/^Not created yet\. To fix: .*Add a product/)).toBeOnTheScreen();
+    expect(
+      screen.getByText(/^Not created yet\. \d things to fix, starting with: Add a product/),
+    ).toBeOnTheScreen();
     expect(asked).toEqual([]);
     expect(sent).toEqual([]);
   });
