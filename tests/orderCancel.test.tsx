@@ -208,9 +208,7 @@ describe('cancelling an order', () => {
 
     await press('Cancel #1042');
 
-    expect(
-      await screen.findByText(/had a problem\. Try again shortly\. Check the parcel/),
-    ).toBeOnTheScreen();
+    expect(await screen.findByText(/refused to cancel PX-1.*Check the parcel/)).toBeOnTheScreen();
   });
 
   it.each(['delivered', 'returned', 'fulfilled', 'cancelled'])(

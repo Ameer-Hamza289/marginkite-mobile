@@ -134,9 +134,7 @@ describe('an order', () => {
       get('/api/ops/orders/1042', reply({ error: 'Shopify is slow' }, 500)),
     );
 
-    expect(
-      await screen.findByText('MarginKite had a problem. Try again shortly.'),
-    ).toBeOnTheScreen();
+    expect(await screen.findByText('Shopify is slow')).toBeOnTheScreen();
     server.use(detail());
     await press('Try again');
 

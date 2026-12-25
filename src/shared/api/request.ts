@@ -79,11 +79,19 @@ function parseJson(text: string): unknown {
   }
 }
 
-/** The server's own words for why it refused. Undefined for a 5xx, whose text can be a stack trace. */
+/** Short, one line and with no code in it, such as "PostEx refused to cancel PX-1". */
+const readsAsSentence = (text: string) =>
+  text.length <= 160 && !/[\n{}<>]|\bat \S+\(|^\w*Error\b|ECONN|stack/i.test(text);
+
+/**
+ * The server's own words for why it failed. A 5xx keeps them only when they read as a plain sentence,
+ * as its text can also be a stack trace or an internal message.
+ */
 function refusalText({ status, text }: Failure) {
-  if (status >= 500) return undefined;
   const body = parseJson(text) as { error?: unknown } | null | undefined;
-  return typeof body?.error === 'string' ? body.error : undefined;
+  const message = typeof body?.error === 'string' ? body.error.trim() : undefined;
+  if (!message || status < 500) return message || undefined;
+  return readsAsSentence(message) ? message : undefined;
 }
 
 function failureOf(failure: Failure) {

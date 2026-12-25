@@ -33,5 +33,7 @@ const checkTheOrder = 'It may still have gone through, so check the order before
 export function outcomeOfFailure(error: unknown, ifUnclear = checkTheOrder): Outcome {
   if (!(error instanceof ApiError) || error.kind === 'unauthorized') throw error;
   if (nothingHappened.has(error.kind)) return notDone(error.message);
-  return check(`${asSentence(error.message)} ${ifUnclear}`);
+  // "Try again shortly" would contradict the advice to check the order first.
+  const said = error.message.replace(/ Try again shortly\.$/, '');
+  return check(`${asSentence(said)} ${ifUnclear}`);
 }

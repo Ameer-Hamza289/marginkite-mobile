@@ -109,7 +109,7 @@ describe('an order with more parcels than it should have', () => {
 
     expect(
       await screen.findByText(
-        /had a problem\. Try again shortly\. Parcel TCS-2 may be cancelled already, or picked up. Ask TCS/,
+        /TCS did not answer. Parcel TCS-2 may be cancelled already, or picked up. Ask TCS/,
       ),
     ).toBeVisible();
     expect(screen.getByText('More than one parcel')).toBeOnTheScreen();

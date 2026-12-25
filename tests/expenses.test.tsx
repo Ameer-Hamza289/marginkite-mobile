@@ -374,7 +374,7 @@ describe('one expense', () => {
     held.now = { ...held.now, items: [{ ...lunch, amount: 1800 }] };
     held.answer = () => HttpResponse.json({ error: 'Database is busy' }, { status: 500 });
     await press('Save');
-    await screen.findByText(/had a problem/);
+    await screen.findByText(/Database is busy/);
     held.answer = () => HttpResponse.json({ id: 'e1' });
     await waitFor(() => expect(screen.getByTestId('expense-save')).toBeEnabled());
     await press('Save');

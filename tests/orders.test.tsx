@@ -125,9 +125,7 @@ describe('orders', () => {
   it('shows no orders until it knows they are real, and lets that be retried', async () => {
     await openOrders('/orders', get('/api/dashboard', reply({ error: 'Shopify is slow' }, 500)));
 
-    expect(
-      await screen.findByText('MarginKite had a problem. Try again shortly.'),
-    ).toBeOnTheScreen();
+    expect(await screen.findByText('Shopify is slow')).toBeOnTheScreen();
     expect(screen.queryByText(/^#1042 /)).not.toBeOnTheScreen();
 
     server.use(get('/api/dashboard', answerDashboard({ connections: dashboard.connections })));
@@ -142,9 +140,7 @@ describe('orders', () => {
       get('/api/ops/orders', reply({ error: 'Courier list failed' }, 500)),
     );
 
-    expect(
-      await screen.findByText('MarginKite had a problem. Try again shortly.'),
-    ).toBeOnTheScreen();
+    expect(await screen.findByText('Courier list failed')).toBeOnTheScreen();
     server.use(get('/api/ops/orders', reply(orderList)));
     await fireEvent.press(screen.getByRole('button', { name: 'Try again' }));
 

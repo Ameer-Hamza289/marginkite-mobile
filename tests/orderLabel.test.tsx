@@ -86,7 +86,7 @@ describe('the label of a parcel', () => {
     expect(screen.queryByRole('button', { name: label })).not.toBeOnTheScreen();
   });
 
-  it('says when the courier has no label yet, and can be tried again', async () => {
+  it('says why when the courier has no label yet, and can be tried again', async () => {
     let isReady = false;
     const refused = reply({ error: 'TCS label: not available' }, 500);
     const { handler } = labels(() => (isReady ? pdf() : refused()));
@@ -94,9 +94,7 @@ describe('the label of a parcel', () => {
 
     await press(label);
 
-    expect(
-      await screen.findByText('MarginKite had a problem. Try again shortly.'),
-    ).toBeOnTheScreen();
+    expect(await screen.findByText('TCS label: not available')).toBeOnTheScreen();
     expect(share).not.toHaveBeenCalled();
     isReady = true;
     await press(label);

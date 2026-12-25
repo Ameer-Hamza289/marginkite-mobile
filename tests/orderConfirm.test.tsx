@@ -107,9 +107,7 @@ describe('when a change does not clearly succeed', () => {
 
     await press('Confirm order');
 
-    expect(
-      await screen.findByText(/had a problem\. Try again shortly\. It may still have gone through/),
-    ).toBeVisible();
+    expect(await screen.findByText(/Shopify timed out.*may still have gone through/)).toBeVisible();
     expect(await button('Undo confirmation')).toBeOnTheScreen();
   });
 

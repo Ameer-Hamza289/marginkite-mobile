@@ -86,9 +86,7 @@ describe('account', () => {
     server.use(get('/api/me', reply({ error: 'Database is busy' }, 500)));
     await openApp('/account');
 
-    expect(
-      await screen.findByText('MarginKite had a problem. Try again shortly.'),
-    ).toBeOnTheScreen();
+    expect(await screen.findByText('Database is busy')).toBeOnTheScreen();
     expect(screen.getByRole('button', { name: 'Log out' })).toBeOnTheScreen();
 
     server.use(get('/api/me', reply(me)));

@@ -77,6 +77,33 @@ describe('request', () => {
     },
   );
 
+  it.each([500, 502])(
+    'keeps a plain one-line reason on status %i, such as a courier refusing',
+    async (status) => {
+      server.use(get('/api/thing', reply({ error: 'PostEx refused to cancel PX-1' }, status)));
+
+      const error = await failure(request('/api/thing', { schema }));
+
+      expect(error).toMatchObject({
+        kind: 'server',
+        message: 'PostEx refused to cancel PX-1',
+        status,
+      });
+    },
+  );
+
+  it.each([
+    ['several lines', 'Failed\n    at handler (server.ts:3)'],
+    ['code in it', 'Unexpected token } in JSON'],
+    ['a long text', 'x'.repeat(161)],
+  ])('hides a 500 reason with %s', async (_case, text) => {
+    server.use(get('/api/thing', reply({ error: text }, 500)));
+
+    const error = await failure(request('/api/thing', { schema }));
+
+    expect(error.message).toBe('MarginKite had a problem. Try again shortly.');
+  });
+
   it('explains a failure that is not the server speaking, such as a proxy error page', async () => {
     server.use(get('/api/thing', () => new HttpResponse('<h1>Bad gateway</h1>', { status: 502 })));
 

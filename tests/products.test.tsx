@@ -229,7 +229,7 @@ describe('one product', () => {
 
     expect(
       await screen.findByText(
-        'Nothing was saved, as the product could not be checked first. MarginKite had a problem. Try again shortly.',
+        'Nothing was saved, as the product could not be checked first. Shopify did not answer',
       ),
     ).toBeOnTheScreen();
     expect(sent).not.toHaveBeenCalled();
@@ -354,9 +354,7 @@ describe('one product', () => {
     await fireEvent.changeText(field('In stock'), '1');
     await fireEvent.changeText(field('In stock', 'Silver'), '2');
     await press('Save changes');
-    expect(
-      await screen.findByText(/had a problem.*It may still have been saved/),
-    ).toBeOnTheScreen();
+    expect(await screen.findByText(/throttled.*It may still have been saved/)).toBeOnTheScreen();
     expect(field('In stock', 'Silver')).toHaveDisplayValue('2');
 
     isBroken = false;
