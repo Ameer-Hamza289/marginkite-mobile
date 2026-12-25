@@ -6,7 +6,7 @@ import { fireEvent, openApp, screen, waitFor } from './support/app';
 import { staysBelowTheScroll } from './support/layout';
 import { button, press } from './support/orderActions';
 import { savedItems } from './support/secureStore';
-import { get, post, put, remove, server } from './support/server';
+import { get, post, put, quietBusiness, remove, server } from './support/server';
 
 const id = '11111111-1111-4111-8111-111111111111';
 const bag = {
@@ -77,9 +77,10 @@ const broken = () => HttpResponse.json({ error: 'Broken' }, { status: 500 });
 
 describe('the supplies', () => {
   it('open from the Business tab and say what is running out', async () => {
+    server.use(...quietBusiness);
     shop();
     await open('/business');
-    await press('Packing supplies');
+    await press(/^Packing supplies/);
 
     expect(await screen.findByText('In stock')).toBeOnTheScreen();
 

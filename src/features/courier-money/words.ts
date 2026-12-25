@@ -1,6 +1,7 @@
+import type { Glance } from '@/features/business';
 import { money, shortDay } from '@/shared/format';
 
-import type { CourierMoney, Payout, Problem } from './api';
+import { type CourierMoney, type Payout, type Problem, readMoney } from './api';
 
 export const counted = (count: number, one: string) => `${count} ${count === 1 ? one : `${one}s`}`;
 
@@ -68,4 +69,11 @@ export const leaving = {
     yes: 'Leave',
     no: 'Stay',
   },
+};
+
+/** On the way to the page: the cash that couriers still have to pay out. */
+export const courierMoneyGlance: Glance<CourierMoney> = {
+  read: readMoney,
+  status: ({ totals }, { currency }) =>
+    totals.owed > 0 ? `${money(totals.owed, currency)} still with couriers` : undefined,
 };

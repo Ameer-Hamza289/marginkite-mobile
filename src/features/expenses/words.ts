@@ -1,6 +1,14 @@
-import { fullDay, money } from '@/shared/format';
+import type { Glance } from '@/features/business';
+import { dayIn, fullDay, money } from '@/shared/format';
 
-import type { Entry, Expense, Expenses, Recurring, Repeat } from './api';
+import {
+  type Entry,
+  type Expense,
+  type Expenses,
+  readExpenses,
+  type Recurring,
+  type Repeat,
+} from './api';
 
 export const repeats: Record<Repeat['every'], string> = {
   week: 'Every week',
@@ -36,6 +44,15 @@ export function aboutMonth({ items, categories, sales }: Expenses, month: string
     sales: sales ? (sales[month] ?? { amount: 0, orders: 0 }) : null,
   };
 }
+
+/** On the way to the page: what was spent this month in the store's own calendar. */
+export const expensesGlance: Glance<Expenses> = {
+  read: readExpenses,
+  status: (expenses, { currency, timezone }) => {
+    const { spent } = aboutMonth(expenses, monthOf(dayIn(timezone, new Date())));
+    return spent > 0 ? `${money(spent, currency)} spent this month` : undefined;
+  },
+};
 
 /** Under an expense in a list. */
 export function detailsOf({ date, category, repeat, auto, superseded }: Entry): string {

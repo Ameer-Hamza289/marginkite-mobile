@@ -7,7 +7,7 @@ import { type Question, questions } from '@/shared/ui';
 import { act, fireEvent, openApp, screen, waitFor } from './support/app';
 import { button, press } from './support/orderActions';
 import { savedItems } from './support/secureStore';
-import { answerDashboard, get, me, put, reply, server } from './support/server';
+import { answerDashboard, get, me, put, quietBusiness, reply, server } from './support/server';
 
 const postex = { courier: 'postex', name: 'PostEx' };
 const problem = {
@@ -78,8 +78,9 @@ const field = () => screen.findByLabelText('What reached your bank');
 
 describe('courier money', () => {
   it('opens from the Business tab and says how much is still to come', async () => {
+    server.use(...quietBusiness);
     await open('/business', moneyCheck().handler);
-    await press('Courier money');
+    await press(/^Courier money/);
 
     expect(await screen.findByLabelText('From 12 delivered parcels: Rs 41,500')).toBeOnTheScreen();
     expect(screen.getByText('About Rs 38,270 after fees and tax.')).toBeOnTheScreen();

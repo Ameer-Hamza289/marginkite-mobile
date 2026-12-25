@@ -1,12 +1,22 @@
+import type { Glance } from '@/features/business';
 import { exactMoney, quantity } from '@/shared/format';
 
-import type { Move, Supply } from './api';
+import { type Move, readSupplies, type Supply } from './api';
 
 /** Few enough days that new stock may not arrive in time, as on the web. */
 const SOON_DAYS = 5;
 
 export const isRunningOut = ({ low, daysLeft }: Supply) =>
   low || (daysLeft !== null && daysLeft <= SOON_DAYS);
+
+/** On the way to the page: how many supplies are running out. */
+export const suppliesGlance: Glance<{ supplies: Supply[] }> = {
+  read: readSupplies,
+  status: ({ supplies }) => {
+    const runningLow = supplies.filter(isRunningOut).length;
+    return runningLow ? `${runningLow} running low` : undefined;
+  },
+};
 
 export function lastsFor({ onHand, daysLeft }: Supply): string {
   if (onHand <= 0) return 'Out of stock';

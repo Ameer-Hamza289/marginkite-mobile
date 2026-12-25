@@ -19,27 +19,36 @@ export type StoreRead<T> = {
   keepShown?: boolean;
 };
 
+/** Where a read is kept, so that every screen asking for it shares one answer. */
+export const storeReadKey = (storeId: string, name: string) => [name, storeId];
+
+/** Asks the server for it, as null when Shopify is not connected. */
+export function useStoreLoad<T>(storeId: string, read: StoreRead<T>) {
+  const token = useToken();
+  const checkSample = useSampleCheck(storeId);
+  const ofThisStore = useStoreCheck(storeId);
+
+  return async (fresh: boolean): Promise<T | null> => {
+    if (!read.isSample && (await checkSample(fresh))) return null;
+    const reply = ofThisStore(await read.load(token, fresh));
+    return read.isSample?.(reply) ? null : reply;
+  };
+}
+
 /**
  * Reads something about the store. Null when Shopify is not connected: the server then answers with invented
  * figures, which must not be taken for the store's own.
  */
 export function useStoreRead<T>(storeId: string, read: StoreRead<T>) {
-  const token = useToken();
-  const checkSample = useSampleCheck(storeId);
-  const ofThisStore = useStoreCheck(storeId);
-
+  const load = useStoreLoad(storeId, read);
   const queryClient = useQueryClient();
-  const queryKey = [read.name, storeId];
+  const queryKey = storeReadKey(storeId, read.name);
 
   // Never another store's figures under this one's name.
   const isSameStore: KeepShown = (previousKey) => previousKey[1] === storeId;
   const query = useReloadable<T | null>(
     queryKey,
-    async (fresh) => {
-      if (!read.isSample && (await checkSample(fresh))) return null;
-      const reply = ofThisStore(await read.load(token, fresh));
-      return read.isSample?.(reply) ? null : reply;
-    },
+    load,
     true,
     read.keepShown ? isSameStore : undefined,
   );

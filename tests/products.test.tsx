@@ -7,7 +7,7 @@ import { type Question, questions } from '@/shared/ui';
 import { act, fireEvent, openApp, screen, waitFor } from './support/app';
 import { button, press } from './support/orderActions';
 import { savedItems } from './support/secureStore';
-import { answerDashboard, get, patch, server } from './support/server';
+import { answerDashboard, get, patch, quietBusiness, server } from './support/server';
 
 const variant = (id: string, title: string, price: number, stock: number | null) => ({
   id,
@@ -55,8 +55,9 @@ const list = (all: object[] = products) => get('/api/products', () => HttpRespon
 
 describe('the list of products', () => {
   it('opens from the Business tab with prices, stock and status', async () => {
+    server.use(...quietBusiness);
     await open('/business', list());
-    await press('Products');
+    await press(/^Products/);
 
     expect(await button('Pearl Ring, From Rs 2,200, 13 in stock, Active')).toBeOnTheScreen();
     expect(await button('Leather Strap, Rs 2,500, Out of stock, Active')).toBeOnTheScreen();

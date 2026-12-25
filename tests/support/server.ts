@@ -154,3 +154,36 @@ export const orderDetail = {
   trackUrl: 'https://postex.pk/tracking?cn=PX-889',
   activity: [{ at: '2026-01-15T10:00:00Z', message: '#1042 confirmed' }],
 };
+
+/**
+ * What the Business tab reads on the way to its pages, answered with nothing that needs a look. Used before a
+ * test's own answers, which then come first.
+ */
+export const quietBusiness = [
+  get(
+    '/api/cod',
+    reply({
+      couriers: [],
+      problems: [],
+      payouts: [],
+      lateDays: 10,
+      totals: { owed: 0, owedCount: 0, net: 0, late: 0, lateAmt: 0, short: 0, shortAmt: 0 },
+      tax: { rate: 0, since: '2025-07-01', codPaid: 0, withheld: 0 },
+      noPayoutData: [],
+    }),
+  ),
+  get('/api/supplies', reply({ supplies: [] })),
+  get('/api/products', reply([])),
+  get(
+    '/api/expenses',
+    reply({
+      items: [],
+      recurring: [],
+      categories: [],
+      months: [],
+      sales: null,
+      metaConnected: false,
+      metaError: null,
+    }),
+  ),
+];

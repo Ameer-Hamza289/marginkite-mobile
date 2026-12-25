@@ -6,7 +6,7 @@ import { fireEvent, openApp, screen, waitFor } from './support/app';
 import { staysBelowTheScroll } from './support/layout';
 import { button, press } from './support/orderActions';
 import { savedItems } from './support/secureStore';
-import { get, post, put, remove, server } from './support/server';
+import { get, post, put, quietBusiness, remove, server } from './support/server';
 
 const plain = { note: '', repeat: null };
 const lunch = {
@@ -116,9 +116,10 @@ beforeEach(() => {
 
 describe('the expenses', () => {
   it('show this month next to its sales, without counting ad spend twice', async () => {
+    server.use(...quietBusiness);
     books();
     await open('/business');
-    await press('Expenses');
+    await press(/^Expenses/);
 
     expect(await screen.findByLabelText('Spent: Rs 35,500')).toBeOnTheScreen();
     expect(screen.getByLabelText('Sales, 1 order: Rs 30,000')).toBeOnTheScreen();
