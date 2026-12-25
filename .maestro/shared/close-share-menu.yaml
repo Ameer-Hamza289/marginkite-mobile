@@ -1,0 +1,16 @@
+# Newer iPhones have no button that closes the share menu: a tap above it does. The simulator can lose
+# that tap, so it is repeated while `SHOWN`, a text in the menu, is there.
+appId: com.marginkite.app
+---
+- repeat:
+    times: 4
+    while:
+      visible: ${SHOWN}
+    commands:
+      - tapOn:
+          point: 50%,20%
+      - extendedWaitUntil:
+          notVisible: ${SHOWN}
+          timeout: 20000
+          optional: true
+- assertNotVisible: ${SHOWN}

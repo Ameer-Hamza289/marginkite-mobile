@@ -36,14 +36,20 @@ function Compare() {
 }
 
 const COUNTS = [6, 12];
+/**
+ * Read once, so that a change of chip shows at once: a new read could take a minute and a half, with the
+ * whole page waiting on it.
+ */
+const MONTHS_READ = Math.max(...COUNTS);
 
 /** The store month by month, and the way to compare any of its days. */
 export function StatsScreen() {
   const [count, setCount] = useState(COUNTS[0]!);
   return (
-    <StorePage title="Stats" parent="/business" read={readMonths(count)}>
+    <StorePage title="Stats" parent="/business" read={readMonths(MONTHS_READ)}>
       {({ data, store }) => {
-        const { months, orderHistoryFrom } = data;
+        const { orderHistoryFrom } = data;
+        const months = data.months.slice(-count);
         const { currency, timezone } = store;
         const cards = { months, currency, today: dayIn(timezone, new Date()) };
         const isCut = months.some((month) => 'hidden' in month || 'countedFrom' in month);

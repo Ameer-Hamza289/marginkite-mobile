@@ -91,14 +91,22 @@ function aboutOne(parcel: StuckParcel, contacts: Contacts, locale: Locale): Mess
   };
 }
 
-function aboutSeveral(parcels: StuckParcel[], contacts: Contacts, { timezone }: Locale): Message {
+/** What courier staff look a parcel up by, short, as the message about several can get long. */
+function latestOf({ followUp, cod }: StuckParcel, { currency, timezone }: Locale) {
+  const latest = `Latest: ${followUp.latest} (${whenText(timezone, followUp.since)})`;
+  return cod ? `${latest}. COD: ${money(cod, currency)}` : latest;
+}
+
+function aboutSeveral(parcels: StuckParcel[], contacts: Contacts, locale: Locale): Message {
   const titles = [...new Set(parcels.map(({ followUp }) => followUp.title))];
   const reason = titles.length === 1 ? ` (${titles[0]})` : '';
   const items = parcels.flatMap((parcel, index) => {
     const { tracking, order, city } = parcel;
     const which = `${index + 1}. ${tracking} (order ${[order, city].filter(Boolean).join(', ')})`;
-    const request = [requestFor(parcel, timezone), askedBefore(parcel)].filter(Boolean).join(' ');
-    return [which, request, ''];
+    const request = [requestFor(parcel, locale.timezone), askedBefore(parcel)]
+      .filter(Boolean)
+      .join(' ');
+    return [which, latestOf(parcel, locale), request, ''];
   });
   return {
     subject: `Follow-up: ${parcels.length} parcels need action${reason} - ${contacts.store}`,

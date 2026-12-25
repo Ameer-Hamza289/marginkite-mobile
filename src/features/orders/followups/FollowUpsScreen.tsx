@@ -16,7 +16,7 @@ function FollowUps({ store }: { store: Store }) {
   const { rows, error, generatedAt, refreshing, reload } = useOrders(store.id);
   const [courierId, setCourierId] = useState<string>();
 
-  if (!rows) return <ParcelsLoading error={error} onRetry={() => void reload()} />;
+  if (!rows) return <ParcelsLoading shape="list" error={error} onRetry={() => void reload()} />;
   const couriers = stuckByCourier(rows);
   const courier = couriers.find(({ id }) => id === courierId) ?? couriers[0];
   // Stays the same when another courier comes first in a newer list.
@@ -58,7 +58,7 @@ export function FollowUpsScreen() {
 
   return (
     <Screen title="Follow up" onBack={back}>
-      <StoreGate>{(store) => <FollowUps key={store.id} store={store} />}</StoreGate>
+      <StoreGate area="orders">{(store) => <FollowUps key={store.id} store={store} />}</StoreGate>
     </Screen>
   );
 }

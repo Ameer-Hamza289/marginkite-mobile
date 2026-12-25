@@ -2,10 +2,12 @@ import { Share } from 'react-native';
 import { focusManager } from '@tanstack/react-query';
 import { HttpResponse } from 'msw';
 
+import { type Question, questions } from '@/shared/ui';
+
 import { act, fireEvent, openApp, screen, waitFor } from './support/app';
 import { button, press } from './support/orderActions';
 import { savedItems } from './support/secureStore';
-import { answerDashboard, get, me, put, reply, server } from './support/server';
+import { get, me, meAs, meWithoutShopify, put, reply, server } from './support/server';
 
 const postex = { courier: 'postex', name: 'PostEx' };
 const problem = {
@@ -86,11 +88,13 @@ describe('courier money', () => {
     expect(screen.getByText(/Not checked: TCS/)).toBeOnTheScreen();
   });
 
-  it('lists what is late or short, and shares it as text for the courier', async () => {
+  it('lists what is late or short, and shares it as text for the couriers', async () => {
     const share = jest
       .spyOn(Share, 'share')
       .mockResolvedValue({ action: Share.sharedAction, activityType: undefined });
-    await open('/courier-money', moneyCheck().handler);
+    const leopards = { ...problem, name: 'Leopards', tracking: 'LP-1', order: '#1030' };
+    const problems = [...money.problems, { ...leopards, deliveredOn: null, days: null }];
+    await open('/courier-money', moneyCheck({ ...money, problems }).handler);
 
     expect(
       await screen.findByLabelText(
@@ -105,8 +109,12 @@ describe('courier money', () => {
     await waitFor(() => expect(share).toHaveBeenCalledTimes(1));
     expect(share.mock.calls[0]?.[0]).toEqual({
       message:
-        'PX-1 (#1021): COD Rs 3,200, paid Rs 0, missing Rs 3,200, delivered 2026-01-02\n' +
-        'PX-2: COD Rs 3,200, paid Rs 3,000, missing Rs 200, delivered 2026-01-02',
+        'PostEx\n' +
+        'PX-1 (#1021): COD Rs 3,200, paid Rs 0, missing Rs 3,200, delivered Jan 2\n' +
+        'PX-2: COD Rs 3,200, paid Rs 3,000, missing Rs 200, delivered Jan 2\n' +
+        '\n' +
+        'Leopards\n' +
+        'LP-1 (#1030): COD Rs 3,200, paid Rs 0, missing Rs 3,200',
     });
   });
 
@@ -148,13 +156,35 @@ describe('courier money', () => {
   });
 
   it('does not show the invented money of a store without Shopify', async () => {
-    const demo = { status: 'demo', error: null };
     const { held, handler } = moneyCheck();
-    const connections = { shopify: demo, meta: demo, postex: demo };
-    await open('/courier-money', handler, get('/api/dashboard', answerDashboard({ connections })));
+    await open('/courier-money', handler, get('/api/me', reply(meWithoutShopify)));
 
     expect(await screen.findByText('Shopify is not connected')).toBeOnTheScreen();
     expect(held.reads).toBe(0);
+  });
+
+  it('says that asking the couriers can take a minute', async () => {
+    let answer = () => {};
+    const slow = get(
+      '/api/cod',
+      () => new Promise<Response>((resolve) => (answer = () => resolve(HttpResponse.json(money)))),
+    );
+    await open('/courier-money', slow);
+
+    const waiting = 'Asking your couriers, this can take a minute';
+    expect(await screen.findByRole('progressbar', { name: waiting })).toBeOnTheScreen();
+    await act(() => answer());
+    expect(await screen.findByLabelText(/From 12 delivered/)).toBeOnTheScreen();
+    expect(screen.queryByRole('progressbar', { name: waiting })).not.toBeOnTheScreen();
+  });
+
+  it('names the page that could not be read', async () => {
+    const broken = get('/api/cod', () =>
+      HttpResponse.json({ error: 'No answer' }, { status: 400 }),
+    );
+    await open('/courier-money', broken);
+
+    expect(await screen.findByText('Could not load courier money')).toBeOnTheScreen();
   });
 
   it('can try again when it could not be read', async () => {
@@ -176,6 +206,17 @@ const LONG_AGO_MS = 10 * 60_000;
 
 describe('one payout', () => {
   afterEach(() => act(() => focusManager.setFocused(undefined)));
+  afterEach(() => jest.restoreAllMocks());
+
+  /** Answers every question the screen asks with this, and keeps what was asked. */
+  function answering(yes: boolean) {
+    const asked: Question[] = [];
+    jest.spyOn(questions, 'ask').mockImplementation(async (question) => {
+      asked.push(question);
+      return yes;
+    });
+    return asked;
+  }
 
   it('says how the amount is made up, saves what arrived, and returns with the difference', async () => {
     const { held, handler } = moneyCheck();
@@ -193,7 +234,7 @@ describe('one payout', () => {
     expect(screen.getByLabelText('Income tax, 2%: −Rs 1,000')).toBeOnTheScreen();
     expect(screen.getByLabelText('Expected: Rs 46,200')).toBeOnTheScreen();
     await fireEvent.changeText(await field(), '46,000');
-    await press('Save');
+    await press('Save amount');
 
     expect(await button(/^Jan 12, PostEx, Rs 46,200, Rs 200 less/)).toBeOnTheScreen();
     expect(sent).toEqual([{ courier: 'postex', date: '2026-01-12', amount: 46000 }]);
@@ -210,13 +251,14 @@ describe('one payout', () => {
       }),
     );
     await fireEvent.changeText(await field(), typed);
-    await press('Save');
+    await press('Save amount');
 
     expect(await screen.findByText('Enter the amount, such as 12500')).toBeOnTheScreen();
     expect(sent).not.toHaveBeenCalled();
   });
 
-  it('forgets an amount that is emptied, and takes one of nothing', async () => {
+  it('forgets an amount that is emptied after a yes, and takes one of nothing', async () => {
+    const asked = answering(true);
     const sent: unknown[] = [];
     const save = put('/api/cod/payouts', async ({ request }) => {
       sent.push(((await request.json()) as { amount: number | null }).amount);
@@ -227,12 +269,33 @@ describe('one payout', () => {
     expect(await field()).toHaveDisplayValue('46200');
 
     await fireEvent.changeText(await field(), '');
-    await press('Save');
+    await press('Save amount');
     expect(await screen.findByText('Try later')).toBeOnTheScreen();
     await fireEvent.changeText(await field(), '0');
-    await press('Save');
+    await press('Save amount');
 
     await waitFor(() => expect(sent).toEqual([null, 0]));
+    expect(asked.map(({ title }) => title)).toEqual([
+      'Forget what reached your bank for this payout?',
+    ]);
+  });
+
+  it('keeps the amount when the person does not want it forgotten', async () => {
+    const asked = answering(false);
+    const sent = jest.fn();
+    const save = put('/api/cod/payouts', () => {
+      sent();
+      return HttpResponse.json({ ok: true });
+    });
+    const known = { ...money, payouts: [{ ...payout, received: 46200, diff: 0 }] };
+    await open(payoutPage, moneyCheck(known).handler, save);
+    await fireEvent.changeText(await field(), ' ');
+    await press('Save amount');
+
+    await waitFor(() => expect(asked).toHaveLength(1));
+    expect(asked[0]).toMatchObject({ yes: 'Forget it', destructive: true });
+    expect(sent).not.toHaveBeenCalled();
+    expect(screen.getByLabelText('What reached your bank')).toBeOnTheScreen();
   });
 
   /** Opens the payout, types an amount and saves it, with this as the server's answer. */
@@ -254,7 +317,7 @@ describe('one payout', () => {
       held.now = { broken: true };
       return HttpResponse.json({ ok: true });
     });
-    await press('Save');
+    await press('Save amount');
 
     expect(await button(/^Jan 12, PostEx, Rs 46,200, Rs 200 less/)).toBeOnTheScreen();
   });
@@ -267,7 +330,7 @@ describe('one payout', () => {
       held.now = { ...money, payouts: [{ ...payout, received: 46000, diff: -200 }] };
       return answer();
     });
-    await press('Save');
+    await press('Save amount');
 
     expect(await screen.findByText(/It may still have been saved/)).toBeOnTheScreen();
     expect(
@@ -275,9 +338,49 @@ describe('one payout', () => {
     ).toBeOnTheScreen();
   });
 
+  it('takes an unclear save that went through as saved, not as a change by someone else', async () => {
+    const { held, sent } = await saving(() => {
+      held.now = { ...money, payouts: [{ ...payout, received: 46000, diff: -200 }] };
+      return HttpResponse.json({ error: 'Broken' }, { status: 500 });
+    });
+    await press('Save amount');
+    await screen.findByLabelText('Reached your bank: Rs 46,000: Rs 200 less');
+
+    await press('Save amount');
+
+    expect(await button(/^Jan 12, PostEx, Rs 46,200, Rs 200 less/)).toBeOnTheScreen();
+    expect(screen.queryByText(/Someone else changed this meanwhile/)).not.toBeOnTheScreen();
+    expect(sent).toHaveBeenCalledTimes(1);
+  });
+
+  it('still sends again when an unclear save did not go through', async () => {
+    let isBroken = true;
+    const { sent } = await saving(() =>
+      isBroken ? HttpResponse.error() : HttpResponse.json({ ok: true }),
+    );
+    await press('Save amount');
+    await screen.findByText(/It may still have been saved/);
+    isBroken = false;
+
+    await press('Save amount');
+
+    await waitFor(() => expect(sent).toHaveBeenCalledTimes(2));
+    expect(screen.queryByText(/Someone else changed this meanwhile/)).not.toBeOnTheScreen();
+  });
+
+  it('stops showing the last error once something else is typed', async () => {
+    await saving(() => HttpResponse.error());
+    await press('Save amount');
+    await screen.findByText(/It may still have been saved/);
+
+    await fireEvent.changeText(await field(), '45000');
+
+    expect(screen.queryByText(/It may still have been saved/)).not.toBeOnTheScreen();
+  });
+
   it('saves once when pressed twice', async () => {
     const { sent } = await saving(() => HttpResponse.json({ ok: true }));
-    const save = await button('Save');
+    const save = await button('Save amount');
     await fireEvent.press(save);
     await fireEvent.press(save);
 
@@ -294,11 +397,11 @@ describe('one payout', () => {
     await act(() => focusManager.setFocused(true));
     expect(await screen.findByLabelText(/^Reached your bank: Rs 45,000/)).toBeOnTheScreen();
 
-    await press('Save');
+    await press('Save amount');
 
     expect(await screen.findByText(/Someone else changed this meanwhile/)).toBeOnTheScreen();
     expect(sent).not.toHaveBeenCalled();
-    await press('Save');
+    await press('Save amount');
     await waitFor(() => expect(sent).toHaveBeenCalledTimes(1));
   });
 
@@ -306,8 +409,13 @@ describe('one payout', () => {
     const staff = { ...me, store: { ...me.store, role: 'staff' } };
     await open(payoutPage, moneyCheck().handler, get('/api/me', reply(staff)));
 
-    expect(await screen.findByText(/Only an owner or admin/)).toBeOnTheScreen();
+    expect(await screen.findByText(/Only an owner, admin or store manager/)).toBeOnTheScreen();
     expect(screen.queryByLabelText('What reached your bank')).not.toBeOnTheScreen();
+  });
+
+  it('lets a store manager enter what reached the bank', async () => {
+    await open(payoutPage, moneyCheck().handler, get('/api/me', reply(meAs('manager'))));
+    expect(await screen.findByLabelText('What reached your bank')).toBeOnTheScreen();
   });
 
   it('says so when the payout does not exist', async () => {

@@ -1,4 +1,5 @@
 import { HttpResponse } from 'msw';
+import { AccessibilityInfo } from 'react-native';
 
 import { shippingReport } from '../e2e/reports.ts';
 
@@ -160,6 +161,22 @@ describe('shipping', () => {
     expect(await screen.findByText('Last 30 days')).toBeOnTheScreen();
   });
 
+  it('keeps the days in reach while other days take long', async () => {
+    const asked = answer();
+    server.use(
+      get('/api/dashboard', ({ request }) =>
+        request.url.includes('from=2025-11-17') ? new Promise<Response>(() => {}) : undefined,
+      ),
+    );
+    await open();
+    expect(await screen.findByText('Last 30 days')).toBeOnTheScreen();
+    await press('60 days');
+    expect(await screen.findByLabelText('Loading shipping')).toBeOnTheScreen();
+    await press('7 days');
+    expect(await screen.findByText('Last 7 days')).toBeOnTheScreen();
+    expect(asked).toEqual(['2025-12-17 2026-01-15', '2026-01-09 2026-01-15']);
+  });
+
   it('shows nothing of the sample store', async () => {
     answer({}, { orders: { status: 'demo' } });
     await open();
@@ -175,13 +192,20 @@ describe('shipping', () => {
   });
 
   it.each([
-    [{ postex: { status: 'error', error: 'PostEx: HTTP 503' } }, /PostEx: HTTP 503/],
-    [{ orders: { status: 'error', error: 'Shopify said 500' } }, /Shopify said 500/],
-  ])('shows no zeros when a source failed: %j', async (connections, reason) => {
+    [{ postex: { status: 'error', error: 'PostEx: HTTP 503' } }, /^Your courier did not answer/],
+    [{ orders: { status: 'error', error: 'Shopify said 500' } }, /^Your orders did not come/],
+  ])('shows no zeros when a source failed, and can ask again: %j', async (connections, reason) => {
     answer({}, connections);
     await open();
-    expect(await screen.findByText(reason)).toBeOnTheScreen();
+    expect(await screen.findByText('Parcels could not be read')).toBeOnTheScreen();
+    expect(screen.getByText(reason)).toBeOnTheScreen();
+    expect(screen.queryByText(/HTTP 503|said 500/)).not.toBeOnTheScreen();
     expect(screen.queryByText(/Rs/)).not.toBeOnTheScreen();
+
+    const asked = answer();
+    await press('Try again');
+    expect(await screen.findByText('Last 30 days')).toBeOnTheScreen();
+    expect(asked).toEqual(['2025-12-17 2026-01-15']);
   });
 
   it('says which courier is missing', async () => {
@@ -268,10 +292,59 @@ describe('tracking a parcel', () => {
     await screen.findByTestId('tracking-number');
     await type('PX-10001');
     await press('Track');
-    expect(await screen.findByText(/PostEx: HTTP 503/)).toBeOnTheScreen();
+    expect(await screen.findByText('The courier did not answer')).toBeOnTheScreen();
+    expect(screen.getByText(/PostEx: HTTP 503/)).toBeOnTheScreen();
     isDown = false;
     await press('Try again');
     expect(await screen.findByText('Status unknown')).toBeOnTheScreen();
     expect(screen.getByText('No scans yet')).toBeOnTheScreen();
+  });
+
+  it('says plainly that no parcel has the number, and offers no retry that cannot help', async () => {
+    const announce = jest.spyOn(AccessibilityInfo, 'announceForAccessibility');
+    let asked = 0;
+    server.use(
+      get('/api/couriers/track/:number', () => {
+        asked += 1;
+        return HttpResponse.json({ error: 'No parcel has this number' }, { status: 404 });
+      }),
+    );
+    await open('/shipping/track');
+    await screen.findByTestId('tracking-number');
+    await type('PX-99999');
+    await press('Track');
+    expect(
+      await screen.findByText('No parcel has this number. Check the label.'),
+    ).toBeOnTheScreen();
+    expect(announce).toHaveBeenCalledWith('No parcel has this number. Check the label.');
+    expect(screen.queryByText('Try again')).not.toBeOnTheScreen();
+    expect(asked).toBe(1);
+  });
+
+  it('names the courier that answered, even one this app has no name for', async () => {
+    server.use(
+      get('/api/couriers/track/:number', () =>
+        HttpResponse.json({ storeId: 's1', status: 'Delivered', courier: 'trax' }),
+      ),
+    );
+    await open('/shipping/track');
+    await screen.findByTestId('tracking-number');
+    await type('TX-10001');
+    await press('Track');
+    expect(await screen.findByLabelText('Courier: trax')).toBeOnTheScreen();
+  });
+
+  it("shows no parcel that another store's courier found", async () => {
+    server.use(
+      get('/api/couriers/track/:number', () =>
+        HttpResponse.json({ storeId: 's2', status: 'Delivered', city: 'Multan' }),
+      ),
+    );
+    await open('/shipping/track');
+    await screen.findByTestId('tracking-number');
+    await type('PX-10001');
+    await press('Track');
+    expect(await screen.findByText(/open store changed/)).toBeOnTheScreen();
+    expect(screen.queryByText('Delivered')).not.toBeOnTheScreen();
   });
 });

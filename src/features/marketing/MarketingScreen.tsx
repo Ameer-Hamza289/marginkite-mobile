@@ -4,18 +4,34 @@ import { useState } from 'react';
 import { costsWarning, DaysChips, type Page, recentDays, StorePage } from '@/features/business';
 import { money, percent, quantity } from '@/shared/format';
 import { openLink } from '@/shared/links';
-import { Button, Card, DetailRow, ErrorText, FigureRow, ShortList, Stat, Text } from '@/shared/ui';
+import {
+  Button,
+  Card,
+  DetailRow,
+  EmptyState,
+  ErrorState,
+  ErrorText,
+  FigureRow,
+  ShortList,
+  Stat,
+  Text,
+  useAnnounce,
+} from '@/shared/ui';
 
 import { type MarketingReport, readMarketing } from './api';
 import {
+  aboutCampaigns,
+  adsFailure,
   adsProblem,
   campaignLine,
+  type Failure,
   fineShare,
-  isUnnamed,
   knowsOutcomes,
-  ordersProblem,
+  ordersFailure,
   ordersText,
+  perOneSpent,
   times,
+  timesSpoken,
 } from './words';
 
 type CardProps = { report: MarketingReport; currency: string; days: number };
@@ -32,33 +48,25 @@ function Totals({ report, currency, days }: CardProps) {
       {metaCpa === null ? null : (
         <FigureRow label="Cost of an order" value={money(metaCpa, currency)} />
       )}
-      <FigureRow label="Sales per 1 spent" value={times(metaRoas)} />
+      <FigureRow
+        label={`Sales ${perOneSpent(currency)}`}
+        value={times(metaRoas)}
+        spoken={timesSpoken(metaRoas)}
+      />
       {knowsOutcomes(report) ? (
-        <FigureRow label="Delivered per 1 spent" value={times(deliveredRoas)} />
+        <FigureRow
+          label={`Delivered ${perOneSpent(currency)}`}
+          value={times(deliveredRoas)}
+          spoken={timesSpoken(deliveredRoas)}
+        />
       ) : null}
     </Card>
   );
 }
 
-/** What the figures beside the campaigns are. */
-function aboutCampaigns(report: MarketingReport) {
-  if (report.connections.postex.status === 'demo') {
-    return 'Only sales are known. Connect your courier on the web dashboard to see what is left of them.';
-  }
-  if (!knowsOutcomes(report)) {
-    return 'A courier did not answer, so only sales are known, not what was left of them.';
-  }
-  const profit =
-    'What each one leaves after product cost, couriers, returns and its ads. Orders on the way are counted at your usual delivery rate.';
-  // Such orders are missing from the campaign that brought them.
-  return report.campaigns.some(isUnnamed)
-    ? `${profit} Some orders do not say which campaign brought them, so the others can look worse than they are.`
-    : profit;
-}
-
 function Campaigns({ report, currency, days }: CardProps) {
   const router = useRouter();
-  const hasOutcomes = knowsOutcomes(report);
+  const known = { hasOutcomes: knowsOutcomes(report), isCostKnown: !costsWarning(report.kpis) };
   const { campaigns } = report;
   if (!campaigns.length) {
     return (
@@ -79,7 +87,7 @@ function Campaigns({ report, currency, days }: CardProps) {
           <DetailRow
             key={campaign.id}
             title={campaign.name}
-            {...campaignLine(campaign, currency, hasOutcomes)}
+            {...campaignLine(campaign, currency, known)}
             onPress={() => open(campaign.id)}
           />
         )}
@@ -132,11 +140,32 @@ function Sources({ report: { sources }, currency }: CardProps) {
   );
 }
 
-function Report({ page: { data, store }, days }: { page: Page<MarketingReport>; days: number }) {
+/** A failure with a title, read out, and Try again only where asking again can help. */
+function FailureState({ failure, onRetry }: { failure: Failure; onRetry: () => void }) {
+  const { title, message, canRetry } = failure;
+  useAnnounce(canRetry ? undefined : `${title}. ${message}`);
+  if (canRetry) return <ErrorState title={title} message={message} onRetry={onRetry} />;
+  return <EmptyState icon="megaphone-outline" title={title} message={message} />;
+}
+
+type ReportProps = { page: Page<MarketingReport>; days: number };
+
+function Report({ page, days }: ReportProps) {
+  const { data, store } = page;
   const { currency } = store;
-  const failure = ordersProblem(data);
-  if (failure) return <ErrorText message={failure} />;
+  const retry = () => void page.readAgain();
+  const failure = ordersFailure(data);
+  if (failure) return <FailureState failure={failure} onRetry={retry} />;
   const cards = { report: data, currency, days };
+  const adsFailed = adsFailure(data);
+  if (adsFailed) {
+    return (
+      <>
+        <FailureState failure={adsFailed} onRetry={retry} />
+        <Sources {...cards} />
+      </>
+    );
+  }
   const problem = adsProblem(data, currency);
   if (problem) {
     return (

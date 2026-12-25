@@ -36,7 +36,10 @@ appId: com.marginkite.app
       enabled: true
     timeout: 180000
 - takeScreenshot: ${SCHEME}-stuck-parcels
-- tapOn: Write to PostEx about 2 parcels
+- tapOn:
+    text: Write to PostEx about 2 parcels
+    # The iPhone simulator once lost this press.
+    retryTapIfNoChange: true
 - extendedWaitUntil:
     visible: Message
     timeout: 180000
@@ -72,11 +75,10 @@ appId: com.marginkite.app
       - extendedWaitUntil:
           visible: Copy
           timeout: 180000
-      - tapOn:
-          point: 50%,20%
-      - extendedWaitUntil:
-          notVisible: Copy
-          timeout: 180000
+      - runFlow:
+          file: shared/close-share-menu.yaml
+          env:
+            SHOWN: Copy
       # Closing it without choosing anything is no follow-up, so the page must ask nothing.
       - scrollUntilVisible:
           element: Share message

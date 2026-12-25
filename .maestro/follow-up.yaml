@@ -36,11 +36,10 @@ appId: com.marginkite.app
           timeout: 180000
       - takeScreenshot: ${SCHEME}-follow-up-menu
       # Closing it without choosing anything is no follow-up, so the page must ask nothing.
-      - tapOn:
-          point: 50%,20%
-      - extendedWaitUntil:
-          notVisible: Copy
-          timeout: 180000
+      - runFlow:
+          file: shared/close-share-menu.yaml
+          env:
+            SHOWN: Copy
       - scrollUntilVisible:
           element: Share message
           timeout: 180000

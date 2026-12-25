@@ -1,39 +1,25 @@
-import { RefreshControl, ScrollView, StyleSheet } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { ScrollView, StyleSheet } from 'react-native';
 
-import { spacing, useColors } from '@/shared/theme';
-import { Button, ErrorState, LoadingState, useAnnounce } from '@/shared/ui';
+import { spacing } from '@/shared/theme';
+import {
+  PullToRefresh,
+  Button,
+  ErrorState,
+  LoadingState,
+  useAnnounce,
+  WithFooter,
+} from '@/shared/ui';
 
 import type { Store } from '../create/store';
-import { useContacts } from '../detail/followup/contacts';
+import { type Contacts, useContacts } from '../detail/followup/contacts';
 import { messageTo } from '../detail/followup/message';
-import { MessageForm } from '../detail/followup/MessageForm';
-import { type MarkFollowedUp, useMarkFollowedUp } from '../detail/followup/useMarkFollowedUp';
+import { MessageForm, useSending } from '../detail/followup/MessageForm';
+import { useMarkFollowedUp } from '../detail/followup/useMarkFollowedUp';
 import { WasItSent } from '../detail/followup/WasItSent';
 import { Line, Section } from '../detail/Section';
 import type { OrderRow } from '../schemas';
-import { areAllAsked, changedSince, type CourierParcels, parcelsInWords } from './stuck';
-
-type News = { title: string; text: string; tone?: 'warning'; button: string };
-
-/** What the latest orders say about the parcels of the message, if that matters to the person. */
-function newsFor({ parcels }: CourierParcels, rows: OrderRow[], mark: MarkFollowedUp): News | null {
-  // While they are being marked, the difference is the mark itself.
-  if (mark.isPending) return null;
-  // The answer got lost, but the server did remember it.
-  if (mark.error && areAllAsked(parcels, rows)) {
-    const what = parcelsInWords(parcels.length);
-    return { title: 'All done', text: `Marked ${what} as followed up.`, button: 'Done' };
-  }
-  const changed = changedSince(parcels, rows);
-  if (!changed.length) return null;
-  return {
-    title: 'There is other news now',
-    text: `About ${changed.join(', ')}.`,
-    tone: 'warning',
-    button: 'Start again with the latest',
-  };
-}
+import { leftOutOfMark, type News, newsFor } from './news';
+import { changedSince, type CourierParcels, parcelsInWords } from './stuck';
 
 type Props = {
   store: Store;
@@ -46,49 +32,79 @@ type Props = {
   onDone: () => void;
 };
 
+/** The one thing to do about the news, when there is nothing left to mark. */
+function NewsSection({ news, onDone }: { news: News; onDone: () => void }) {
+  useAnnounce(`${news.title}. ${news.text}`);
+  return (
+    <Section title={news.title}>
+      <Line tone={news.kind === 'changed' ? 'warning' : undefined}>{news.text}</Line>
+      <Button label={news.button} onPress={onDone} />
+    </Section>
+  );
+}
+
+/** The message once it is known who signs it. */
+function CourierMessage({ contacts, ...props }: Props & { contacts: Contacts }) {
+  const { store, courier, rows, ready, refreshing, onRefresh, onDone } = props;
+  const changed = changedSince(courier.parcels, rows);
+  // Only these are still as the message says: the others are not marked, even once it was sent.
+  const unchanged = courier.parcels.filter((parcel) => !changed.includes(parcel));
+  const mark = useMarkFollowedUp(store.id, unchanged, onDone);
+  const sending = useSending(messageTo(courier.parcels, contacts, store), mark.forgetError);
+  const news = newsFor(changed, rows, mark);
+  // The person may have sent it already: then news about some parcels only leaves those out.
+  const marksTheRest = Boolean(sending.opened && news?.kind === 'changed' && unchanged.length);
+  const shownNews = marksTheRest ? null : news;
+
+  return (
+    <WithFooter>
+      <ScrollView
+        contentContainerStyle={styles.content}
+        keyboardShouldPersistTaps="handled"
+        // An iPhone's number keyboard has no key that closes it, and covers the bar.
+        keyboardDismissMode="on-drag"
+        automaticallyAdjustKeyboardInsets
+        refreshControl={<PullToRefresh refreshing={refreshing} onRefresh={onRefresh} />}
+      >
+        {shownNews ? <NewsSection news={shownNews} onDone={onDone} /> : null}
+        <MessageForm
+          title={`${parcelsInWords(courier.parcels.length)} · ${courier.name}`}
+          courier={courier.id}
+          contacts={contacts}
+          sending={sending}
+          ready={ready && !news}
+          isMainStep={!shownNews}
+          afterwards={(channel) =>
+            shownNews ? null : (
+              <WasItSent
+                what={parcelsInWords(unchanged.length)}
+                mark={mark}
+                channel={channel}
+                note={changed.length ? leftOutOfMark(changed) : undefined}
+              />
+            )
+          }
+        />
+      </ScrollView>
+    </WithFooter>
+  );
+}
+
 /** One message about several parcels of a courier. */
 export function WriteToCourier(props: Props) {
-  const { store, courier, rows, ready, refreshing, onRefresh, onDone } = props;
-  const colors = useColors();
-  const { bottom } = useSafeAreaInsets();
-  const { data: contacts, error, refetch } = useContacts(store.id);
-  const mark = useMarkFollowedUp(store.id, courier.parcels, onDone);
-  const news = newsFor(courier, rows, mark);
-  useAnnounce(news ? `${news.title}. ${news.text}` : undefined);
-  const what = parcelsInWords(courier.parcels.length);
+  const { data: contacts, error, refetch } = useContacts(props.store.id);
 
-  if (!contacts) {
-    if (error) return <ErrorState message={error.message} onRetry={() => void refetch()} />;
-    return <LoadingState label="Writing the message" />;
-  }
-  return (
-    <ScrollView
-      contentContainerStyle={[styles.content, { paddingBottom: spacing.lg + bottom }]}
-      keyboardShouldPersistTaps="handled"
-      automaticallyAdjustKeyboardInsets
-      refreshControl={
-        <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.brand} />
-      }
-    >
-      {news ? (
-        <Section title={news.title}>
-          <Line tone={news.tone}>{news.text}</Line>
-          <Button label={news.button} variant="secondary" onPress={onDone} />
-        </Section>
-      ) : null}
-      <MessageForm
-        title={`${what} · ${courier.name}`}
-        courier={courier.id}
-        contacts={contacts}
-        written={messageTo(courier.parcels, contacts, store)}
-        ready={ready && !news}
-        onSend={mark.forgetError}
-        afterwards={(channel) =>
-          news ? null : <WasItSent what={what} mark={mark} channel={channel} />
-        }
+  if (contacts) return <CourierMessage {...props} contacts={contacts} />;
+  if (error) {
+    return (
+      <ErrorState
+        title="Could not get the courier's contact details"
+        message={error.message}
+        onRetry={() => void refetch()}
       />
-    </ScrollView>
-  );
+    );
+  }
+  return <LoadingState label="Writing the message" shape="page" />;
 }
 
 const styles = StyleSheet.create({

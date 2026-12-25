@@ -19,7 +19,7 @@ function WriteFollowUp({ store, tracking, onDone }: Props) {
   const courier = written ?? (rows && stuckByCourier(rows, tracking)[0]);
   if (!written && courier) setWritten(courier);
 
-  if (!rows) return <ParcelsLoading error={error} onRetry={() => void reload()} />;
+  if (!rows) return <ParcelsLoading shape="page" error={error} onRetry={() => void reload()} />;
   if (!courier) {
     return <EmptyState title="Nothing to ask about now" message="These parcels moved on." />;
   }
@@ -48,7 +48,7 @@ export function WriteFollowUpScreen() {
 
   return (
     <Screen title="Follow up" onBack={toParcels}>
-      <StoreGate>
+      <StoreGate area="orders">
         {(store) => (
           <WriteFollowUp
             key={`${store.id} ${chosen}`}

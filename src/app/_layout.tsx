@@ -22,6 +22,61 @@ function Starting() {
   );
 }
 
+/** A page that is not listed here would open without logging in. */
+const signedInPages = [
+  '(tabs)',
+  'load-sheet',
+  'order/[id]/index',
+  'order/[id]/tracking',
+  'order/[id]/advance',
+  'order/[id]/address',
+  'order/[id]/book',
+  'order/[id]/cancel',
+  'automation/index',
+  'automation/activity',
+  'automation/[section]',
+  'costing/index',
+  'costing/calculator',
+  'costing/rules',
+  'costing/[key]',
+  'expenses/index',
+  'expenses/new',
+  'expenses/[id]',
+  'expenses/month/[month]',
+  'settings/index',
+  'settings/store',
+  'settings/invite',
+  'settings/member/[id]',
+  'shipping/index',
+  'shipping/track',
+  'stats/index',
+  'stats/pick',
+  'stats/[period]',
+  'strategy/index',
+  'strategy/planner',
+  'strategy/[advice]',
+  'stock',
+  'supplies/index',
+  'supplies/new',
+  'supplies/[id]/index',
+  'supplies/[id]/restock',
+  'supplies/[id]/count',
+  'supplies/[id]/edit',
+  'marketing/index',
+  'marketing/[campaign]',
+  'products/index',
+  'products/[id]',
+  'courier-money/index',
+  'courier-money/[courier]/[date]',
+  'new-order',
+  'several-orders',
+  'follow-ups/index',
+  'follow-ups/write',
+  'order/[id]/reattempt',
+  'order/[id]/follow-up',
+  'order/[id]/tracking-number',
+];
+
 function Navigator() {
   const { state } = useSession();
   if (state.status === 'restoring') return <Starting />;
@@ -30,42 +85,9 @@ function Navigator() {
   return (
     <Stack screenOptions={{ headerShown: false }}>
       <Stack.Protected guard={signedIn}>
-        <Stack.Screen name="(tabs)" />
-        <Stack.Screen name="load-sheet" />
-        <Stack.Screen name="order/[id]/index" />
-        <Stack.Screen name="order/[id]/tracking" />
-        <Stack.Screen name="order/[id]/advance" />
-        <Stack.Screen name="order/[id]/address" />
-        <Stack.Screen name="order/[id]/book" />
-        <Stack.Screen name="order/[id]/cancel" />
-        <Stack.Screen name="expenses/index" />
-        <Stack.Screen name="expenses/new" />
-        <Stack.Screen name="expenses/[id]" />
-        <Stack.Screen name="expenses/month/[month]" />
-        <Stack.Screen name="shipping/index" />
-        <Stack.Screen name="shipping/track" />
-        <Stack.Screen name="stats/index" />
-        <Stack.Screen name="stats/pick" />
-        <Stack.Screen name="stats/[period]" />
-        <Stack.Screen name="supplies/index" />
-        <Stack.Screen name="supplies/new" />
-        <Stack.Screen name="supplies/[id]/index" />
-        <Stack.Screen name="supplies/[id]/restock" />
-        <Stack.Screen name="supplies/[id]/count" />
-        <Stack.Screen name="supplies/[id]/edit" />
-        <Stack.Screen name="marketing/index" />
-        <Stack.Screen name="marketing/[campaign]" />
-        <Stack.Screen name="products/index" />
-        <Stack.Screen name="products/[id]" />
-        <Stack.Screen name="courier-money/index" />
-        <Stack.Screen name="courier-money/[courier]/[date]" />
-        <Stack.Screen name="new-order" />
-        <Stack.Screen name="several-orders" />
-        <Stack.Screen name="follow-ups/index" />
-        <Stack.Screen name="follow-ups/write" />
-        <Stack.Screen name="order/[id]/reattempt" />
-        <Stack.Screen name="order/[id]/follow-up" />
-        <Stack.Screen name="order/[id]/tracking-number" />
+        {signedInPages.map((name) => (
+          <Stack.Screen key={name} name={name} />
+        ))}
       </Stack.Protected>
       <Stack.Protected guard={!signedIn}>
         <Stack.Screen name="login" options={loginOptions} />

@@ -35,15 +35,15 @@ const byTracking = (rows: OrderRow[]) => new Map(rows.map((row) => [row.tracking
 const isUnknown = ({ followup, stage }: OrderRow) =>
   followup === undefined && ['to_fulfill', 'in_transit'].includes(stage);
 
-/** The orders whose parcel moved, or was asked about, after the message was written. */
-export function changedSince(written: StuckParcel[], rows: OrderRow[]): string[] {
+/** The parcels that moved, or were asked about, after the message was written. */
+export function changedSince(written: StuckParcel[], rows: OrderRow[]): StuckParcel[] {
   const latest = byTracking(rows);
   const isChanged = ({ tracking, followUp }: StuckParcel) => {
     const row = latest.get(tracking);
     if (row && isUnknown(row)) return false;
     return !row?.followup || newsOf(row.followup) !== newsOf(followUp);
   };
-  return written.filter(isChanged).map(({ order }) => order);
+  return written.filter(isChanged);
 }
 
 /** Every one was asked about after the message was written. */

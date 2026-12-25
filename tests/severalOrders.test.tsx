@@ -486,8 +486,11 @@ describe('leaving and returning', () => {
     expect(book.asked()).toEqual(['1']);
   });
 
-  it('leaves an order whose label has a price to pick for the person', async () => {
-    changedMeanwhile['1'] = { draft: { courierName: 'EasyPost', rates: true } };
+  it.each([
+    ['the server says so', { courierName: 'EasyPost', rates: true }],
+    ['the server does not say so', { courier: 'easypost', courierName: 'EasyPost' }],
+  ])('leaves an order whose label has a price to pick for the person when %s', async (_, draft) => {
+    changedMeanwhile['1'] = { draft };
     const book = actionFor('book', { '2': bookedAs('PX-2') });
     answerQuestion(true);
     await openWith(page, three.slice(0, 2), book.handler);

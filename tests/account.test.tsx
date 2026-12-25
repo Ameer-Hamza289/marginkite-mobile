@@ -75,7 +75,7 @@ describe('account', () => {
   });
 
   it('explains an account that has no store yet', async () => {
-    server.use(get('/api/me', reply({ user: me.user, stores: [], store: null })));
+    server.use(get('/api/me', reply({ ...me, stores: [], store: null, connections: null })));
     await openApp('/account');
 
     expect(await screen.findByText(/create one on the MarginKite website/)).toBeOnTheScreen();

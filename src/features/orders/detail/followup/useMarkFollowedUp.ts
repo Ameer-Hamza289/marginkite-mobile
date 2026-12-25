@@ -1,5 +1,6 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { useNavigation } from 'expo-router';
+import { useState } from 'react';
 import { z } from 'zod';
 
 import { useToken } from '@/features/auth';
@@ -18,8 +19,11 @@ export function useMarkFollowedUp(storeId: string, parcels: StuckParcel[], onMar
   const token = useToken();
   const navigation = useNavigation();
   const queryClient = useQueryClient();
+  // The parcels may change after a press; what the server was told is what an unclear answer is about.
+  const [marked, setMarked] = useState<StuckParcel[]>([]);
 
-  return useOneAtATime(async (channel: Channel) => {
+  const oneAtATime = useOneAtATime(async (channel: Channel) => {
+    setMarked(parcels);
     const items = parcels.map(({ tracking, order, followUp: { kind, title } }) => ({
       tracking,
       kind,
@@ -37,6 +41,7 @@ export function useMarkFollowedUp(storeId: string, parcels: StuckParcel[], onMar
     // The person may have gone elsewhere meanwhile.
     if (navigation.isFocused()) onMarked();
   });
+  return { ...oneAtATime, marked };
 }
 
 export type MarkFollowedUp = ReturnType<typeof useMarkFollowedUp>;

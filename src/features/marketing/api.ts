@@ -32,8 +32,10 @@ export const marketingReport = z.object({
   storeId: z.string().optional(),
   connections: z.object({
     orders: sourceState,
-    /** Both the spend and the campaigns. */
+    /** The campaigns, and the spend unless `adSpend` says otherwise. */
     meta: sourceState,
+    /** Where the spend itself comes from. Missing on a server that does not say yet. */
+    adSpend: sourceState.optional(),
     postex: courierState,
   }),
   /** The account's currency is null when Meta did not say it. */

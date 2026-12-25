@@ -1,7 +1,7 @@
-import { useQueryClient } from '@tanstack/react-query';
+import { type Query, useQueryClient } from '@tanstack/react-query';
 import { type Href, useNavigation, useRouter } from 'expo-router';
 
-import { useToken } from '@/features/auth';
+import { useSameStore, useToken } from '@/features/auth';
 import { useOneAtATime } from '@/shared/api';
 import { useLeaveGuard } from '@/shared/ui';
 
@@ -12,6 +12,8 @@ type Options<Input> = {
   change: (token: string, input: Input) => Promise<unknown>;
   /** The names of the reads that the change makes old. */
   stale: string[];
+  /** It is about the store itself, such as its currency, which everything on the phone is shown with. */
+  renewsStore?: boolean;
   /** Where it leads once done. */
   next: Href;
   /** What to do when it may have been saved all the same. */
@@ -38,21 +40,36 @@ const leaving = {
 
 /** Makes a change from a form, renews what it touched, and goes on to the page that shows the result. */
 export function useStoreChange<Input>(options: Options<Input>) {
-  const { storeId, change, stale, next, ifUnclear, isFilledIn = false } = options;
+  const { storeId, change, stale, renewsStore, next, ifUnclear, isFilledIn = false } = options;
   const token = useToken();
   const queryClient = useQueryClient();
+  const sameStore = useSameStore(storeId);
   const router = useRouter();
   const navigation = useNavigation();
 
-  const renew = () =>
-    Promise.all(stale.map((name) => queryClient.invalidateQueries({ queryKey: [name, storeId] })));
+  const renew = async () => {
+    const reads = stale.map((name) => [name, storeId]);
+    if (renewsStore) reads.push(['me']);
+    const renewed = reads.map((queryKey) => queryClient.invalidateQueries({ queryKey }));
+    // Not waited for: the figures of a whole store can take long.
+    if (renewsStore) {
+      const names = reads.map(([name]) => name);
+      const isLeft = ({ queryKey }: Query) => !names.includes(String(queryKey[0]));
+      void queryClient.invalidateQueries({ predicate: isLeft });
+    }
+    await Promise.all(renewed);
+  };
   const saving = useOneAtATime(async (input: Input) => {
+    await sameStore();
     try {
       await change(token, input);
-    } finally {
-      // Also after a failure: it may have been saved all the same.
+    } catch (error) {
+      // It may have been saved all the same, which only the page read again can show.
       await renew();
+      throw error;
     }
+    // The next page shows what it has while the rest is read again.
+    void renew();
   });
   const leave = useLeaveGuard(
     { filledIn: isFilledIn, busy: saving.isPending, isBusy: saving.isBusy },
@@ -64,6 +81,8 @@ export function useStoreChange<Input>(options: Options<Input>) {
   };
   return {
     run: (input: Input) => saving.run(input, goOn),
+    /** Goes on as after a save, for a change that the page, read again, shows was made already. */
+    goOn,
     isPending: saving.isPending,
     problem: savingProblem(saving.error, ifUnclear),
   };

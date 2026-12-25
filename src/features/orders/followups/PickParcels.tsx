@@ -1,8 +1,16 @@
 import { useState } from 'react';
-import { FlatList, RefreshControl, StyleSheet, View } from 'react-native';
+import { FlatList, StyleSheet, View } from 'react-native';
 
-import { spacing, useColors } from '@/shared/theme';
-import { BottomBar, Button, ChoiceList, Text, TickRow, useAnnounce } from '@/shared/ui';
+import { spacing } from '@/shared/theme';
+import {
+  PullToRefresh,
+  BottomBar,
+  Button,
+  ChoiceList,
+  Text,
+  TickRow,
+  useAnnounce,
+} from '@/shared/ui';
 
 import { idleText, type StuckParcel } from '../detail/followup/message';
 import { type CourierParcels, parcelsInWords } from './stuck';
@@ -52,18 +60,19 @@ function ParcelRow({
   );
 }
 
-function limitNote(count: number, isTooMany: boolean): string | undefined {
-  if (isTooMany) return `Choose ${MOST_PARCELS} parcels at most.`;
-  if (count > MOST_PARCELS) return `One message holds ${MOST_PARCELS} of these ${count} parcels.`;
+function limitNote(count: number, ticked: number): string | undefined {
+  if (ticked > MOST_PARCELS) return `Choose ${MOST_PARCELS} parcels at most.`;
+  if (count <= MOST_PARCELS) return undefined;
+  const rest = count - ticked;
+  return `${ticked} are ticked, as one message holds ${MOST_PARCELS} at most. Ask about the other ${rest} in a second message.`;
 }
 
 /** The parcels a courier does nothing with, to leave out the ones not to ask about. */
 export function PickParcels(props: Props) {
   const { couriers, courier, onCourier, ready, refreshing, onRefresh, onWrite } = props;
-  const colors = useColors();
   const { chosen, isTicked, toggle } = useTicked(courier.parcels);
   const isTooMany = chosen.length > MOST_PARCELS;
-  const note = limitNote(courier.parcels.length, isTooMany);
+  const note = limitNote(courier.parcels.length, chosen.length);
   useAnnounce(isTooMany ? note : undefined);
 
   return (
@@ -73,9 +82,7 @@ export function PickParcels(props: Props) {
         data={courier.parcels}
         keyExtractor={({ tracking }) => tracking}
         contentContainerStyle={styles.list}
-        refreshControl={
-          <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.brand} />
-        }
+        refreshControl={<PullToRefresh refreshing={refreshing} onRefresh={onRefresh} />}
         ListHeaderComponent={
           <View style={styles.header}>
             {couriers.length > 1 ? (

@@ -5,7 +5,7 @@ import { ScrollView, StyleSheet } from 'react-native';
 import { StoreGate } from '@/features/auth';
 import { addDays, dayIn } from '@/shared/format';
 import { spacing } from '@/shared/theme';
-import { Button, Card, DateField, ErrorText, Screen } from '@/shared/ui';
+import { BottomBar, Button, Card, DateField, Screen, Text, useAnnounce } from '@/shared/ui';
 
 import type { Period } from './api';
 import { pathOfPicked, problemWith } from './periods';
@@ -33,7 +33,11 @@ function PeriodFields({ title, period, today, problem, onChange }: FieldsProps) 
         last={today}
         onChange={(to) => onChange({ ...period, to })}
       />
-      <ErrorText message={problem} />
+      {problem ? (
+        <Text accessibilityRole="alert" color="danger">
+          {problem}
+        </Text>
+      ) : null}
     </Card>
   );
 }
@@ -45,6 +49,8 @@ function PickPeriods({ today }: { today: string }) {
   const [before, setBefore] = useState({ from: addDays(today, -13), to: addDays(today, -7) });
   const [isTried, setIsTried] = useState(false);
   const problems = [now, before].map((period) => problemWith(period, today));
+  // One at a time: two read out together cut each other off.
+  useAnnounce(isTried ? problems.find(Boolean) : undefined);
 
   const compare = () => {
     setIsTried(true);
@@ -54,23 +60,28 @@ function PickPeriods({ today }: { today: string }) {
   };
   const shared = { today };
   return (
-    <ScrollView contentContainerStyle={styles.content}>
-      <PeriodFields
-        {...shared}
-        title="These days"
-        period={now}
-        onChange={setNow}
-        problem={isTried ? problems[0] : undefined}
-      />
-      <PeriodFields
-        {...shared}
-        title="Compared with"
-        period={before}
-        onChange={setBefore}
-        problem={isTried ? problems[1] : undefined}
-      />
-      <Button label="Compare" onPress={compare} />
-    </ScrollView>
+    <>
+      <ScrollView contentContainerStyle={styles.content}>
+        <PeriodFields
+          {...shared}
+          title="These days"
+          period={now}
+          onChange={setNow}
+          problem={isTried ? problems[0] : undefined}
+        />
+        <PeriodFields
+          {...shared}
+          title="Compared with"
+          period={before}
+          onChange={setBefore}
+          problem={isTried ? problems[1] : undefined}
+        />
+      </ScrollView>
+      {/* Below the fields, it would scroll out of reach in a large font. */}
+      <BottomBar>
+        <Button label="Compare" onPress={compare} />
+      </BottomBar>
+    </>
   );
 }
 

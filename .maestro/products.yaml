@@ -24,22 +24,13 @@ appId: com.marginkite.app
     id: stock-PR-GOLD
 - eraseText: 5
 - inputText: '25'
-- scrollUntilVisible:
-    element:
-      text: Save
-      enabled: true
-    centerElement: true
-    timeout: 180000
 - takeScreenshot: ${SCHEME}-product-edit
+- runFlow: shared/close-keyboard.yaml
 - tapOn:
-    text: Save
+    text: Save changes
     enabled: true
 - extendedWaitUntil:
     visible: Saved in Shopify\.
-    timeout: 20000
-    optional: true
-- scrollUntilVisible:
-    element: Saved in Shopify\.
     timeout: 180000
 - takeScreenshot: ${SCHEME}-product-saved
 - scrollUntilVisible:

@@ -1,0 +1,130 @@
+import { HttpResponse } from 'msw';
+
+import { fakeStock } from '../e2e/stock';
+import { fireEvent, openApp, screen, waitFor } from './support/app';
+import { press } from './support/orderActions';
+import { savedItems } from './support/secureStore';
+import { get, meAs, reply, server } from './support/server';
+
+beforeEach(() => {
+  jest.useFakeTimers({ now: new Date('2026-01-15T09:00:00Z') });
+});
+
+const supply = {
+  id: '11111111-1111-4111-8111-111111111111',
+  name: 'Mailer bag',
+  onHand: 40,
+  lowAt: 50,
+  usePer: 'parcel',
+  qtyPer: 1,
+  matchSkus: '',
+  backOnReturn: false,
+  used30: 240,
+  daysLeft: 5,
+  low: true,
+};
+
+/** An inventory manager. Whatever the server refuses such a person is refused here too. */
+async function open(path: string, stock: Parameters<typeof reply>[0] = fakeStock) {
+  savedItems.set('marginkite.session', 'tok-1');
+  const refused: string[] = [];
+  const refuse = (one: string) =>
+    get(one, () => {
+      refused.push(one);
+      return HttpResponse.json({ error: "Inventory manager can't open this." }, { status: 403 });
+    });
+  server.use(
+    ...['/api/dashboard', '/api/ops/orders', '/api/products', '/api/costing'].map(refuse),
+    get('/api/me', reply(meAs('inventory'))),
+    get('/api/desk/stock', reply(stock)),
+    get('/api/supplies', reply({ supplies: [supply] })),
+    get(`/api/supplies/${supply.id}/history`, reply({ moves: [] })),
+  );
+  await openApp(path);
+  return refused;
+}
+
+describe('the Home of an inventory manager', () => {
+  it('shows what is out, what runs low and what sells, without asking for more', async () => {
+    const refused = await open('/');
+    expect(await screen.findByLabelText('Out of stock: 1')).toBeOnTheScreen();
+    expect(screen.getByLabelText('Sold in 30 days: 104')).toBeOnTheScreen();
+    // Out of stock, and still the best seller.
+    expect(screen.getAllByText('Charm Bracelet')).toHaveLength(2);
+    expect(screen.getByText('Restock soon')).toBeOnTheScreen();
+    expect(screen.queryByTestId('tab-orders')).not.toBeOnTheScreen();
+    expect(refused).toEqual([]);
+  });
+
+  it('says so when nothing runs low, and leaves out what there is none of', async () => {
+    const products = fakeStock.products.filter(({ title }) => title === 'Gift Card Holder');
+    await open('/', { ...fakeStock, products, supplies: [] });
+    expect(await screen.findByText('Nothing is running low.')).toBeOnTheScreen();
+    expect(screen.queryByText('Supplies')).not.toBeOnTheScreen();
+    expect(screen.queryByText('Best sellers')).not.toBeOnTheScreen();
+  });
+
+  it('shows nothing invented before Shopify is connected', async () => {
+    await open('/', { ...fakeStock, sample: true });
+    expect(await screen.findByText('Shopify is not connected')).toBeOnTheScreen();
+    expect(screen.queryByText('Charm Bracelet')).not.toBeOnTheScreen();
+  });
+});
+
+it('does not show the stock of the store someone was moved to', async () => {
+  let isMoved = false;
+  await open('/account');
+  await screen.findByTestId('tab-home');
+  server.use(
+    get('/api/desk/stock', () => {
+      isMoved = true;
+      return HttpResponse.json(fakeStock);
+    }),
+    get('/api/me', () => {
+      const { store, ...me } = meAs('inventory');
+      return HttpResponse.json({ ...me, store: isMoved ? { ...store, id: 's2' } : store });
+    }),
+  );
+  await fireEvent.press(screen.getByTestId('tab-home'));
+  await waitFor(() => expect(isMoved).toBe(true));
+  expect(screen.queryByText('Charm Bracelet')).not.toBeOnTheScreen();
+});
+
+describe('all stock', () => {
+  it('opens from Home, with every size', async () => {
+    await open('/');
+    await press('All stock');
+    expect(await screen.findByLabelText(/^Silver, RNG002 · 18 sold, 2 left/)).toBeOnTheScreen();
+  });
+
+  it('can be searched by SKU and filtered', async () => {
+    await open('/stock');
+    await fireEvent.changeText(await screen.findByLabelText('Search stock'), 'nck001');
+    expect(await screen.findByText('Gold Necklace')).toBeOnTheScreen();
+    expect(screen.queryByText('Pearl Ring')).not.toBeOnTheScreen();
+  });
+});
+
+describe('the pages about the business', () => {
+  it('are only the supplies, to look at', async () => {
+    await open('/business');
+    expect(await screen.findByRole('button', { name: 'Supplies' })).toBeOnTheScreen();
+    expect(screen.queryByRole('button', { name: 'Expenses' })).not.toBeOnTheScreen();
+    await press('Supplies');
+    const bag = await screen.findByLabelText(/^Mailer bag, .*, 40, Running low$/);
+    expect(screen.queryByRole('button', { name: 'Add supply' })).not.toBeOnTheScreen();
+    await fireEvent.press(bag);
+    expect(await screen.findByLabelText('In stock: 40')).toBeOnTheScreen();
+    expect(screen.queryByRole('button', { name: 'Add stock' })).not.toBeOnTheScreen();
+    expect(screen.queryByRole('button', { name: 'Remove' })).not.toBeOnTheScreen();
+  });
+
+  it.each(['/expenses', '/costing', '/supplies/new', `/supplies/${supply.id}/restock`])(
+    'do not open by a link: %s',
+    async (path) => {
+      const refused = await open(path);
+      expect(await screen.findByText('Not open to your role')).toBeOnTheScreen();
+      expect(refused).toEqual([]);
+    },
+  );
+});

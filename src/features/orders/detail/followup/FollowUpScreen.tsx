@@ -10,7 +10,7 @@ import type { OrderDetail } from '../schemas';
 import { Line } from '../Section';
 import { type Contacts, useContacts } from './contacts';
 import { messageTo } from './message';
-import { MessageForm } from './MessageForm';
+import { MessageForm, useSending } from './MessageForm';
 import { useMarkFollowedUp } from './useMarkFollowedUp';
 import { WasItSent } from './WasItSent';
 
@@ -39,15 +39,15 @@ function FollowUpForm({ context, followUp, contacts }: FormProps) {
   };
   const toOrder = () => router.dismissTo({ pathname: '/order/[id]', params: { id } });
   const mark = useMarkFollowedUp(storeId, [parcel], toOrder);
+  const sending = useSending(messageTo([parcel], contacts, context), mark.forgetError);
 
   return (
     <MessageForm
       title={`${name} · ${followUp.title}`}
       courier={order.courier}
       contacts={contacts}
-      written={messageTo([parcel], contacts, context)}
+      sending={sending}
       ready={context.ready}
-      onSend={mark.forgetError}
       afterwards={(channel) => <WasItSent what={name} mark={mark} channel={channel} />}
     />
   );

@@ -13,6 +13,8 @@ export class ApiError extends Error {
   constructor(
     readonly kind: ApiErrorKind,
     message: string,
+    /** The server's own status, where it answered: a 404 can mean that what was asked for does not exist. */
+    readonly status?: number,
   ) {
     super(message);
     this.name = 'ApiError';
@@ -30,5 +32,5 @@ const fallback: Record<ApiErrorKind, string> = {
   'bad-reply': 'MarginKite sent a reply this app does not understand. Update the app.',
 };
 
-export const apiError = (kind: ApiErrorKind, message?: string) =>
-  new ApiError(kind, message || fallback[kind]);
+export const apiError = (kind: ApiErrorKind, message?: string, status?: number) =>
+  new ApiError(kind, message || fallback[kind], status);

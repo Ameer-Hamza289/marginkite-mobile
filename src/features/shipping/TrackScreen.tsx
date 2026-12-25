@@ -3,29 +3,37 @@ import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { ScrollView, StyleSheet } from 'react-native';
 
-import { StoreGate, useMe, useToken } from '@/features/auth';
+import { StoreGate, useMayOpen, useMe, useToken } from '@/features/auth';
+import { ApiError, useStoreCheck } from '@/shared/api';
 import { money, whenText } from '@/shared/format';
 import { spacing } from '@/shared/theme';
 import {
   Button,
   Card,
-  ErrorText,
+  EmptyState,
+  ErrorState,
   FigureRow,
   LoadingState,
   Screen,
   Text,
   TextField,
   Timeline,
+  useAnnounce,
 } from '@/shared/ui';
 
 import { isTrackingNumber, track, type TrackedParcel } from './api';
 
 type Store = { id: string; currency: string; timezone: string };
 
+/** The owner should know whose account answered, even for a courier this app has no name for. */
+function useCourierName(id: string | null | undefined) {
+  const couriers = useMe().data?.couriers ?? [];
+  return couriers.find((courier) => courier.id === id)?.name ?? id;
+}
+
 function Parcel({ parcel, store }: { parcel: TrackedParcel; store: Store }) {
   const { status, city, amount } = parcel;
-  const couriers = useMe().data?.couriers ?? [];
-  const courier = couriers.find(({ id }) => id === parcel.courier)?.name;
+  const courier = useCourierName(parcel.courier);
   const newestFirst = (parcel.history ?? []).toReversed();
   const now = new Date();
   return (
@@ -55,24 +63,40 @@ function Parcel({ parcel, store }: { parcel: TrackedParcel; store: Store }) {
 
 type Search = { number: string; count: number };
 
+const notFound = 'No parcel has this number. Check the label.';
+
+/** A number no courier knows cannot be found by asking again; a courier that did not answer can. */
+function TrackFailure({ error, onRetry }: { error: Error; onRetry: () => void }) {
+  const isUnknown = error instanceof ApiError && error.status === 404;
+  useAnnounce(isUnknown ? notFound : undefined);
+  if (isUnknown) {
+    return <EmptyState icon="search-outline" title="Parcel not found" message={notFound} />;
+  }
+  const didNotAnswer = error instanceof ApiError && error.kind === 'server';
+  return (
+    <ErrorState
+      title={didNotAnswer ? 'The courier did not answer' : 'Could not track this parcel'}
+      message={error.message}
+      onRetry={onRetry}
+    />
+  );
+}
+
 function Found({ search, store }: { search: Search; store: Store }) {
   const token = useToken();
+  // A lookup made with another store's courier account must not show under this one.
+  const ofThisStore = useStoreCheck(store.id);
   const { data, error, isFetching, refetch } = useQuery({
     // Each search asks anew, as old scans must not pass for the news.
     queryKey: ['track', store.id, search.number, search.count],
-    queryFn: () => track(token, search.number),
+    queryFn: async () => ofThisStore(await track(token, search.number)),
     // The server has already asked every courier by the time it fails.
     retry: false,
     gcTime: 0,
   });
   if (data) return <Parcel parcel={data} store={store} />;
   if (isFetching || !error) return <LoadingState label="Asking the courier" />;
-  return (
-    <>
-      <ErrorText message={error.message} />
-      <Button label="Try again" variant="secondary" onPress={() => void refetch()} />
-    </>
-  );
+  return <TrackFailure error={error} onRetry={() => void refetch()} />;
 }
 
 function TrackForm({ store }: { store: Store }) {
@@ -112,10 +136,11 @@ function TrackForm({ store }: { store: Store }) {
 /** Any parcel of a connected courier, by its number. */
 export function TrackScreen() {
   const router = useRouter();
-  const back = () => (router.canGoBack() ? router.back() : router.replace('/shipping'));
+  const parent = useMayOpen('figures') ? '/shipping' : '/';
+  const back = () => (router.canGoBack() ? router.back() : router.replace(parent));
   return (
     <Screen title="Track a parcel" onBack={back}>
-      <StoreGate>{(store) => <TrackForm store={store} />}</StoreGate>
+      <StoreGate area="orders">{(store) => <TrackForm store={store} />}</StoreGate>
     </Screen>
   );
 }

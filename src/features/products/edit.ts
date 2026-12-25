@@ -107,12 +107,23 @@ function problemOf({ variant, name, text, known, saved }: Entry, typed: Typed) {
   return checks[name](numberIn(name, text), price ?? 0);
 }
 
+/** A price before the sale that Shopify has, which a newly typed price would leave below it. */
+function savedWasProblem(variant: Variant, fields: TypedFields | undefined) {
+  if (!fields?.price || fields.was) return null;
+  const price = numberIn('price', fields.price.text);
+  const was = variant.compareAtPrice;
+  if (!price || !was || was > price) return null;
+  return 'Now less than the price: raise it or leave it empty';
+}
+
 export function problemsOf({ variants }: Product, typed: Typed): Record<string, Problems> {
   const all: Record<string, Problems> = {};
-  for (const entry of entriesOf(variants, typed)) {
-    const problem = problemOf(entry, typed);
-    if (problem) all[entry.variant.id] = { ...all[entry.variant.id], [entry.name]: problem };
-  }
+  const add = (variant: Variant, name: FieldName, problem: string | null) => {
+    if (problem) all[variant.id] = { ...all[variant.id], [name]: problem };
+  };
+  for (const entry of entriesOf(variants, typed))
+    add(entry.variant, entry.name, problemOf(entry, typed));
+  for (const variant of variants) add(variant, 'was', savedWasProblem(variant, typed[variant.id]));
   return all;
 }
 

@@ -49,7 +49,7 @@ export function LoadSheetScreen() {
   const router = useRouter();
   return (
     <Screen title="Load sheet" onBack={() => router.dismissTo('/')}>
-      <StoreGate>
+      <StoreGate area="orders">
         {(store, reloadStore) => <Pickup store={store} reloadStore={reloadStore} />}
       </StoreGate>
     </Screen>
