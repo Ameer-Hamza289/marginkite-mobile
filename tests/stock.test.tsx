@@ -97,6 +97,20 @@ describe('all stock', () => {
     expect(await screen.findByLabelText(/^Silver, RNG002 · 18 sold, 2 left/)).toBeOnTheScreen();
   });
 
+  it('says in words what runs low, beside its colour', async () => {
+    const [product] = fakeStock.products;
+    const fewLeft = {
+      ...product,
+      title: 'Velvet Box',
+      inStock: 3,
+      sold30: 0,
+      daysLeft: null,
+      variants: [],
+    };
+    await open('/stock', { ...fakeStock, products: [fewLeft] });
+    expect(await screen.findByLabelText(/^Velvet Box, .*3 left, Running low$/)).toBeOnTheScreen();
+  });
+
   it('can be searched by SKU and filtered', async () => {
     await open('/stock');
     await fireEvent.changeText(await screen.findByLabelText('Search stock'), 'nck001');

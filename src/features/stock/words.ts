@@ -49,6 +49,13 @@ export function lasts({ tracked, inStock, daysLeft }: Left) {
   return `Lasts about ${daysLeft} ${daysLeft === 1 ? 'day' : 'days'}`;
 }
 
+/** How long it lasts, or that it runs low when that is not known; its colour alone would not say so. */
+export function restockNote(left: Left) {
+  const lasting = lasts(left);
+  if (lasting || isOut(left) || !needsRestock(left)) return lasting;
+  return 'Running low';
+}
+
 const MOST_VARIANTS = 3;
 
 /** The sizes and colours of a product that run low, when it has any. */
