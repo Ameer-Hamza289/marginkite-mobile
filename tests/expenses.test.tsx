@@ -3,6 +3,7 @@ import { HttpResponse } from 'msw';
 import { type Question, questions } from '@/shared/ui';
 
 import { fireEvent, openApp, screen, waitFor } from './support/app';
+import { staysBelowTheScroll } from './support/layout';
 import { button, press } from './support/orderActions';
 import { savedItems } from './support/secureStore';
 import { get, post, put, remove, server } from './support/server';
@@ -166,6 +167,23 @@ describe('the expenses', () => {
     await press('Add expense');
     expect(await screen.findByLabelText('What for')).toBeOnTheScreen();
   });
+});
+
+it.each([
+  ['/expenses', 'Add expense'],
+  ['/expenses/new', 'Add expense'],
+  ['/expenses/rent', 'Save'],
+])('keeps the next step of %s under the thumb', async (path, label) => {
+  books();
+  await open(path);
+  expect(await staysBelowTheScroll(label)).toBe(true);
+});
+
+it('keeps the ways to end an expense in the page', async () => {
+  books();
+  await open('/expenses/rent');
+  expect(await staysBelowTheScroll('Stop repeating')).toBe(false);
+  expect(await staysBelowTheScroll('Delete')).toBe(false);
 });
 
 describe('adding an expense', () => {

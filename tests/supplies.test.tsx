@@ -3,6 +3,7 @@ import { HttpResponse } from 'msw';
 import { type Question, questions } from '@/shared/ui';
 
 import { fireEvent, openApp, screen, waitFor } from './support/app';
+import { staysBelowTheScroll } from './support/layout';
 import { button, press } from './support/orderActions';
 import { savedItems } from './support/secureStore';
 import { get, post, put, remove, server } from './support/server';
@@ -357,6 +358,16 @@ it.each(failures)('says to look at the list when removing fails as %s', async (_
   ).toBeOnTheScreen();
   expect(screen.getByLabelText('In stock: 40')).toBeOnTheScreen();
   expect(held.sent).toHaveLength(1);
+});
+
+it.each([
+  ['/supplies/new', 'Add supply'],
+  [`/supplies/${id}/edit`, 'Save'],
+  [`/supplies/${id}`, 'Add stock'],
+])('keeps the next step of %s under the thumb', async (path, label) => {
+  shop();
+  await open(path);
+  expect(await staysBelowTheScroll(label)).toBe(true);
 });
 
 describe('the form', () => {

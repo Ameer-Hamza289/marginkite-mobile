@@ -1,7 +1,7 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import type { ReactNode } from 'react';
 
-import { type Page, StorePage } from '@/features/business';
+import { type Page, StoreFrame } from '@/features/business';
 import { EmptyState } from '@/shared/ui';
 
 import { readSupply, type Supply, type SupplyAndMoves } from './api';
@@ -28,12 +28,12 @@ function NotFound() {
   );
 }
 
-/** A page about the supply in the route. */
+/** A page about the supply in the route. It lays out its own `StoreScroll`, so that a step can stay below it. */
 export function SupplyPage({ title, isForm, children }: SupplyPageProps) {
   const { id } = useLocalSearchParams<{ id: string }>();
   return (
-    <StorePage title={title} parent={isForm ? supplyRoute(id) : '/supplies'} read={readSupply(id)}>
+    <StoreFrame title={title} parent={isForm ? supplyRoute(id) : '/supplies'} read={readSupply(id)}>
       {(page) => (page.data.supply ? children(page.data.supply, page) : <NotFound />)}
-    </StorePage>
+    </StoreFrame>
   );
 }

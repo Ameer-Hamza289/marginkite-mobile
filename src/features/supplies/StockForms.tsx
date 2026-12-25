@@ -1,6 +1,6 @@
 import { useState } from 'react';
 
-import { type Page, useSendOnce, useStoreChange } from '@/features/business';
+import { type Page, StoreScroll, useSendOnce, useStoreChange } from '@/features/business';
 import { amountIn, exactMoney, quantity } from '@/shared/format';
 import { Button, Card, ErrorText, Text, TextField } from '@/shared/ui';
 
@@ -150,7 +150,11 @@ function CountForm({ supply, page }: FormProps) {
 export function RestockScreen() {
   return (
     <SupplyPage title="Add stock" isForm>
-      {(supply, page) => <RestockForm supply={supply} page={page} />}
+      {(supply, page) => (
+        <StoreScroll page={page}>
+          <RestockForm supply={supply} page={page} />
+        </StoreScroll>
+      )}
     </SupplyPage>
   );
 }
@@ -159,7 +163,11 @@ export function RestockScreen() {
 export function CountScreen() {
   return (
     <SupplyPage title="Correct the count" isForm>
-      {(supply, page) => <CountForm supply={supply} page={page} />}
+      {(supply, page) => (
+        <StoreScroll page={page}>
+          <CountForm supply={supply} page={page} />
+        </StoreScroll>
+      )}
     </SupplyPage>
   );
 }

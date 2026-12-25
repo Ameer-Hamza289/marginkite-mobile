@@ -26,5 +26,10 @@ export function BottomBar({ children }: { children: ReactNode }) {
 }
 
 const styles = StyleSheet.create({
-  bar: { paddingHorizontal: spacing.lg, paddingTop: spacing.md, borderTopWidth: 1 },
+  bar: {
+    gap: spacing.sm,
+    paddingHorizontal: spacing.lg,
+    paddingTop: spacing.md,
+    borderTopWidth: 1,
+  },
 });
