@@ -1,8 +1,8 @@
 import { useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 
-import { type Page, StorePage } from '@/features/business';
-import { Button, EmptyState, ErrorText, Text } from '@/shared/ui';
+import { type Page, StoreFrame, StoreScroll } from '@/features/business';
+import { BottomBar, Button, EmptyState, ErrorText, Text } from '@/shared/ui';
 
 import { type Costing, type CostRow, readCosting } from './api';
 import { CostAmounts, Kind, ShopifyPrice } from './CostFields';
@@ -21,8 +21,19 @@ function CostForm({ row, page }: Props) {
   const { data: costing, store, isOutdated } = page;
   const { card, save, remove, isPending, message } = useCostForm(row, page);
   const { fields } = card;
+  const bar = (
+    <BottomBar>
+      <ErrorText message={message} />
+      <Button
+        label={fields.setsPrice ? 'Save cost and price' : 'Save cost'}
+        loading={isPending}
+        disabled={isOutdated}
+        onPress={() => void save()}
+      />
+    </BottomBar>
+  );
   return (
-    <>
+    <StoreScroll page={page} bar={bar}>
       <Name row={row} />
       <CostSum
         costs={hasPurchase(fields) ? costsOf(fields, costing) : undefined}
@@ -33,13 +44,6 @@ function CostForm({ row, page }: Props) {
       <Kind {...card} />
       <CostAmounts {...card} />
       <ShopifyPrice {...card} />
-      <ErrorText message={message} />
-      <Button
-        label={fields.setsPrice ? 'Save cost and price' : 'Save cost'}
-        loading={isPending}
-        disabled={isOutdated}
-        onPress={() => void save()}
-      />
       {row.item ? (
         <Button
           label="Remove cost"
@@ -48,7 +52,7 @@ function CostForm({ row, page }: Props) {
           onPress={() => void remove()}
         />
       ) : null}
-    </>
+    </StoreScroll>
   );
 }
 
@@ -87,8 +91,8 @@ function OneCost(page: Page<Costing>) {
 /** What one product costs the store, and the price it needs. */
 export function CostScreen() {
   return (
-    <StorePage title="Cost" parent="/costing" read={readCosting}>
+    <StoreFrame title="Cost" parent="/costing" read={readCosting}>
       {(page) => <OneCost {...page} />}
-    </StorePage>
+    </StoreFrame>
   );
 }

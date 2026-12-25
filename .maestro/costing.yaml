@@ -32,10 +32,7 @@ appId: com.marginkite.app
     direction: UP
     timeout: 180000
 - takeScreenshot: ${SCHEME}-costing-product
-- scrollUntilVisible:
-    element: Save cost
-    centerElement: true
-    timeout: 180000
+- runFlow: shared/close-keyboard.yaml
 - tapOn: Save cost
 - scrollUntilVisible:
     element: Leather Strap, .*Costs Rs 700.*

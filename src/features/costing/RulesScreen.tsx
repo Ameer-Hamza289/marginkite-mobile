@@ -1,7 +1,7 @@
 import { useState } from 'react';
 
-import { type Page, StorePage, useDraft, useStoreChange } from '@/features/business';
-import { Button, ErrorText, questions, Text } from '@/shared/ui';
+import { type Page, StoreFrame, StoreScroll, useDraft, useStoreChange } from '@/features/business';
+import { BottomBar, Button, ErrorText, questions, Text } from '@/shared/ui';
 
 import { COSTING, type Costing, readCosting, type Rules, saveRules } from './api';
 import { Categories } from './Categories';
@@ -75,15 +75,8 @@ function useRulesForm(page: Page<Costing>) {
 
 function RulesForm(page: Page<Costing>) {
   const { form, open, onOpen, save, isPending, message } = useRulesForm(page);
-  return (
-    <>
-      <Text color="textMuted">
-        These decide the suggested prices. No price in Shopify changes by saving them.
-      </Text>
-      <Markups {...form} />
-      <Rounding {...form} />
-      <OtherCosts {...form} />
-      <Categories {...form} open={open} onOpen={onOpen} />
+  const bar = (
+    <BottomBar>
       <ErrorText message={message} />
       <Button
         label="Save rules"
@@ -91,15 +84,26 @@ function RulesForm(page: Page<Costing>) {
         disabled={page.isOutdated}
         onPress={() => void save()}
       />
-    </>
+    </BottomBar>
+  );
+  return (
+    <StoreScroll page={page} bar={bar}>
+      <Text color="textMuted">
+        These decide the suggested prices. No price in Shopify changes by saving them.
+      </Text>
+      <Markups {...form} />
+      <Rounding {...form} />
+      <OtherCosts {...form} />
+      <Categories {...form} open={open} onOpen={onOpen} />
+    </StoreScroll>
   );
 }
 
 /** How the store gets from what a product costs to its price. */
 export function RulesScreen() {
   return (
-    <StorePage title="Pricing rules" parent="/costing" read={readCosting}>
+    <StoreFrame title="Pricing rules" parent="/costing" read={readCosting}>
       {(page) => <RulesForm {...page} />}
-    </StorePage>
+    </StoreFrame>
   );
 }

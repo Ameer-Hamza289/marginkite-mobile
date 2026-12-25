@@ -329,6 +329,14 @@ describe('the cost of a product', () => {
     expect(screen.queryByLabelText('SKU')).not.toBeOnTheScreen();
   });
 
+  it('keeps Save under the thumb, and Remove cost in the page', async () => {
+    serve();
+    await open('/costing/RNG001');
+    const bar = await screen.findByTestId('bottom-bar');
+    expect(bar).toContainElement(await button('Save cost'));
+    expect(bar).not.toContainElement(await button('Remove cost'));
+  });
+
   it('says so when the product is gone', async () => {
     serve();
     await open('/costing/GONE1');
@@ -418,6 +426,12 @@ describe('the pricing rules', () => {
     await press('Save rules');
     expect(await screen.findByText('RNG is used by Rings. Enter another')).toBeOnTheScreen();
     expect(sent).toEqual([]);
+  });
+
+  it('keeps Save rules under the thumb', async () => {
+    serve();
+    await open('/costing/rules');
+    expect(await screen.findByTestId('bottom-bar')).toContainElement(await button('Save rules'));
   });
 
   it('opens the kind that is not right yet', async () => {
