@@ -35,6 +35,8 @@ export const pictures: Record<string, string> = {
   'ios-icon-tinted.png': icon(greys, black),
   'android-icon-foreground.png': androidLayer(onDark),
   'android-icon-monochrome.png': androidLayer(oneColour),
+  // Android draws this in one colour beside each notification, and makes it small itself.
+  'notification-icon.png': svg('4 4 56 56', oneColour),
   'splash.png': splash(onLight),
   'splash-dark.png': splash(onDark),
 };

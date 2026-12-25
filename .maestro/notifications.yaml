@@ -1,0 +1,33 @@
+# Choosing what to be told about. The device cannot get any here, so this ends with the app saying so.
+appId: com.marginkite.app
+---
+- runFlow: shared/log-in.yaml
+- runFlow:
+    file: shared/open-tab.yaml
+    env:
+      TAB: account
+- scrollUntilVisible:
+    element: Notifications
+    centerElement: true
+    timeout: 180000
+- tapOn: Notifications
+- extendedWaitUntil:
+    visible:
+      id: screen-title-notifications
+    timeout: 180000
+- extendedWaitUntil:
+    visible: New orders
+    timeout: 180000
+- takeScreenshot: ${SCHEME}-notifications
+- tapOn:
+    id: tell-orders
+# The phone's own question. It is not asked when the test's device already allows everything.
+- runFlow:
+    when:
+      visible: 'Allow|.*[Ss]end you notifications.*'
+    commands:
+      - tapOn: Allow
+- scrollUntilVisible:
+    element: This phone could not be set up for notifications.*
+    timeout: 180000
+- takeScreenshot: ${SCHEME}-notifications-problem
