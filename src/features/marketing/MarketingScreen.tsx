@@ -29,7 +29,9 @@ import {
   knowsOutcomes,
   ordersFailure,
   ordersText,
+  perOneSpent,
   times,
+  timesSpoken,
 } from './words';
 
 type CardProps = { report: MarketingReport; currency: string; days: number };
@@ -46,9 +48,17 @@ function Totals({ report, currency, days }: CardProps) {
       {metaCpa === null ? null : (
         <FigureRow label="Cost of an order" value={money(metaCpa, currency)} />
       )}
-      <FigureRow label="Sales per 1 spent" value={times(metaRoas)} />
+      <FigureRow
+        label={`Sales ${perOneSpent(currency)}`}
+        value={times(metaRoas)}
+        spoken={timesSpoken(metaRoas)}
+      />
       {knowsOutcomes(report) ? (
-        <FigureRow label="Delivered per 1 spent" value={times(deliveredRoas)} />
+        <FigureRow
+          label={`Delivered ${perOneSpent(currency)}`}
+          value={times(deliveredRoas)}
+          spoken={timesSpoken(deliveredRoas)}
+        />
       ) : null}
     </Card>
   );

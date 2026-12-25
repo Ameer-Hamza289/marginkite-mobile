@@ -4,12 +4,12 @@ import { spacing } from '@/shared/theme';
 
 import { Text } from './Text';
 
-/** `large` is for the few figures a screen is about. */
-type Props = { label: string; value: string; large?: boolean };
+/** `large` is for the few figures a screen is about. `spoken` is the value for a screen reader, such as "3.6 times". */
+type Props = { label: string; value: string; large?: boolean; spoken?: string };
 
-export function FigureRow({ label, value, large }: Props) {
+export function FigureRow({ label, value, large, spoken }: Props) {
   return (
-    <View accessible accessibilityLabel={`${label}: ${value}`} style={styles.row}>
+    <View accessible accessibilityLabel={`${label}: ${spoken ?? value}`} style={styles.row}>
       <Text color="textMuted">{label}</Text>
       <Text size={large ? 'heading' : 'body'} strong>
         {value}

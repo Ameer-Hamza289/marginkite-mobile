@@ -4,6 +4,19 @@ import type { Campaign, MarketingReport } from './api';
 
 export const times = (value: number | null) =>
   value === null ? 'Not known' : `${value.toFixed(1)}×`;
+/** A screen reader reads the sign oddly. */
+export const timesSpoken = (value: number | null) =>
+  value === null ? 'Not known' : `${value.toFixed(1)} times`;
+
+/** Each 1 of the store's money that was spent, written in it: "Sales per Rs 1 spent". */
+export const perOneSpent = (currency: string) => `per ${money(1, currency)} spent`;
+
+/** What comes back of each 1 spent, to the same tenth as the "×" figures. */
+export function backPerOne(value: number, currency: string) {
+  if (currency === 'PKR') return `Rs ${value.toFixed(1)}`;
+  const tenths = { minimumFractionDigits: 1, maximumFractionDigits: 1 };
+  return new Intl.NumberFormat('en-US', { style: 'currency', currency, ...tenths }).format(value);
+}
 
 export const ordersText = (count: number) => `${count} ${count === 1 ? 'order' : 'orders'}`;
 

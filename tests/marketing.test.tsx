@@ -41,7 +41,8 @@ it('shows what the ads cost and brought in', async () => {
 
   expect(await screen.findByLabelText('Spent on ads: Rs 42,000')).toBeOnTheScreen();
   expect(screen.getByLabelText('Orders from Meta: 60 · Rs 150,000')).toBeOnTheScreen();
-  expect(screen.getByLabelText('Sales per 1 spent: 3.6×')).toBeOnTheScreen();
+  expect(screen.getByLabelText('Sales per Rs 1 spent: 3.6 times')).toBeOnTheScreen();
+  expect(screen.getByText('3.6×')).toBeOnTheScreen();
   expect(
     screen.getByLabelText(
       'Watches, retargeting, Running · Rs 15,000 spent · 16 orders, −Rs 4,200, Loss',
@@ -59,7 +60,8 @@ it('opens a campaign, over the same days', async () => {
   await press('7 days');
   await press(/^Eid gifts/);
   expect(await screen.findByLabelText('Profit, expected: Rs 13,400')).toBeOnTheScreen();
-  expect(screen.getByText(/^Each 1 spent on it brings back 1\.56 after/)).toBeOnTheScreen();
+  expect(screen.getByText(/^Each Rs 1 spent on it brings back Rs 1\.6 after/)).toBeOnTheScreen();
+  expect(screen.getByLabelText('Sales per Rs 1 spent: 4.0 times')).toBeOnTheScreen();
   expect(screen.getByLabelText('Viewers who clicked: 1.4%')).toBeOnTheScreen();
   expect(screen.getByText(/^The last 7 days\./)).toBeOnTheScreen();
 });
