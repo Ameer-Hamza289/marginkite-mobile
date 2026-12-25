@@ -1,7 +1,7 @@
-import { useQueryClient } from '@tanstack/react-query';
+import { type Query, useQueryClient } from '@tanstack/react-query';
 import { type Href, useNavigation, useRouter } from 'expo-router';
 
-import { useToken } from '@/features/auth';
+import { useSameStore, useToken } from '@/features/auth';
 import { useOneAtATime } from '@/shared/api';
 import { useLeaveGuard } from '@/shared/ui';
 
@@ -43,6 +43,7 @@ export function useStoreChange<Input>(options: Options<Input>) {
   const { storeId, change, stale, renewsStore, next, ifUnclear, isFilledIn = false } = options;
   const token = useToken();
   const queryClient = useQueryClient();
+  const sameStore = useSameStore(storeId);
   const router = useRouter();
   const navigation = useNavigation();
 
@@ -51,10 +52,15 @@ export function useStoreChange<Input>(options: Options<Input>) {
     if (renewsStore) reads.push(['me']);
     const renewed = reads.map((queryKey) => queryClient.invalidateQueries({ queryKey }));
     // Not waited for: the figures of a whole store can take long.
-    if (renewsStore) void queryClient.invalidateQueries({}, { cancelRefetch: false });
+    if (renewsStore) {
+      const names = reads.map(([name]) => name);
+      const isLeft = ({ queryKey }: Query) => !names.includes(String(queryKey[0]));
+      void queryClient.invalidateQueries({ predicate: isLeft });
+    }
     await Promise.all(renewed);
   };
   const saving = useOneAtATime(async (input: Input) => {
+    await sameStore();
     try {
       await change(token, input);
     } catch (error) {

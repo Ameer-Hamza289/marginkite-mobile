@@ -2,10 +2,10 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { Share } from 'react-native';
 
-import { useToken } from '@/features/auth';
+import { useSameStore, useToken } from '@/features/auth';
 import { type Page, savingProblem } from '@/features/business';
 import { useOneAtATime } from '@/shared/api';
-import { Button, Card, ChoiceList, ErrorText, Text } from '@/shared/ui';
+import { Button, Card, ChoiceList, ErrorText, Text, useLeaveGuard } from '@/shared/ui';
 
 import { AdminPage } from './AdminPage';
 import { createInvite, type Role, STORE_SETTINGS, type StoreSettings } from './api';
@@ -13,10 +13,27 @@ import { roleChoices, roleMeans, roleNames } from './words';
 
 type Made = { link: string; role: Role };
 
+const leaving = {
+  discard: {
+    title: 'Leave without sharing the link?',
+    text: 'It is not shown again. You can cancel it in the settings and make a new one.',
+    yes: 'Leave',
+    no: 'Stay',
+  },
+  leaveIt: {
+    title: 'Leave while the link is being made?',
+    text: 'You would not see it. You can cancel it in the settings and make a new one.',
+    yes: 'Leave',
+    no: 'Stay',
+  },
+};
+
 function useInvite(storeId: string) {
   const token = useToken();
   const queryClient = useQueryClient();
+  const sameStore = useSameStore(storeId);
   return useOneAtATime(async (role: Role): Promise<Made> => {
+    await sameStore();
     try {
       const { link } = await createInvite(token, role);
       return { link, role };
@@ -26,10 +43,13 @@ function useInvite(storeId: string) {
   });
 }
 
-function InviteLink({ link, role, storeName }: Made & { storeName: string }) {
-  const sharing = useOneAtATime(() =>
-    Share.share({ message: `Join ${storeName} on MarginKite: ${link}` }),
-  );
+type LinkProps = Made & { storeName: string; onShared: () => void };
+
+function InviteLink({ link, role, storeName, onShared }: LinkProps) {
+  const sharing = useOneAtATime(async () => {
+    const { action } = await Share.share({ message: `Join ${storeName} on MarginKite: ${link}` });
+    if (action !== Share.dismissedAction) onShared();
+  });
   return (
     <Card title="Send this link" icon="link-outline">
       <Text selectable>{link}</Text>
@@ -50,7 +70,12 @@ function InviteLink({ link, role, storeName }: Made & { storeName: string }) {
 function InviteForm({ store, isOutdated }: Page<StoreSettings>) {
   const [role, setRole] = useState<Role>();
   const inviting = useInvite(store.id);
-  if (inviting.data) return <InviteLink {...inviting.data} storeName={store.name} />;
+  const [isShared, setShared] = useState(false);
+  const { data, isPending, isBusy } = inviting;
+  useLeaveGuard({ filledIn: Boolean(data) && !isShared, busy: isPending, isBusy }, leaving);
+  if (data) {
+    return <InviteLink {...data} storeName={store.name} onShared={() => setShared(true)} />;
+  }
 
   return (
     <>

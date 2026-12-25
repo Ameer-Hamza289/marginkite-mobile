@@ -21,9 +21,9 @@ appId: com.marginkite.app
       id: store-name
     timeout: 180000
 - takeScreenshot: ${SCHEME}-settings-store
+- tapOn: Clear the name
 - tapOn:
     id: store-name
-- eraseText
 - inputText: 'Pearl Palace'
 - scrollUntilVisible:
     element:
@@ -98,6 +98,12 @@ appId: com.marginkite.app
 - takeScreenshot: ${SCHEME}-settings-invite
 - tapOn:
     id: back
+- extendedWaitUntil:
+    visible: Leave without sharing the link\?
+    timeout: 180000
+- tapOn:
+    id: question-yes
+    retryTapIfNoChange: true
 - extendedWaitUntil:
     visible:
       id: screen-title-settings

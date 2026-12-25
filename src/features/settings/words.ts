@@ -15,7 +15,7 @@ export const roleMeans: Record<Role, string> = {
   admin: 'Everything, including connections and the team.',
   manager:
     'Everything except connections, the team and the store itself. Changes to automation switches and contacts wait for your approval.',
-  staff: 'Orders, booking, products, costs and figures.',
+  staff: 'Orders, booking, products, costs, figures and automation. Automation needs no approval.',
   support: 'Orders and courier follow-ups. Sees no profit or costs.',
   inventory: 'Sees stock and supplies, without costs. Changes nothing.',
 };

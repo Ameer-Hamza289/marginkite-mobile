@@ -1,3 +1,4 @@
+import { focusManager } from '@tanstack/react-query';
 import { HttpResponse, type JsonBodyType } from 'msw';
 import { Linking, Share } from 'react-native';
 
@@ -5,10 +6,10 @@ import { type Question, questions } from '@/shared/ui';
 
 import { createFakeSettings } from '../e2e/settings.ts';
 
-import { fireEvent, openApp, screen, waitFor } from './support/app';
+import { act, fireEvent, openApp, screen, waitFor } from './support/app';
 import { button, press } from './support/orderActions';
 import { savedItems } from './support/secureStore';
-import { get, post, put, remove, reply, server } from './support/server';
+import { answerDashboard, get, post, put, remove, reply, server } from './support/server';
 
 type Sent = { method: string; path: string; body: Record<string, unknown> };
 
@@ -58,7 +59,10 @@ const bilal = '/api/team/members/u2';
 beforeEach(() => {
   jest.useFakeTimers({ now: new Date('2026-01-15T09:00:00Z') });
 });
-afterEach(() => jest.restoreAllMocks());
+afterEach(() => {
+  focusManager.setFocused(undefined);
+  jest.restoreAllMocks();
+});
 
 describe('settings', () => {
   it('show the store, its team and what it is connected to', async () => {
@@ -143,13 +147,14 @@ describe('the store', () => {
 
   it('keeps what was typed, and says why, when the server refuses it', async () => {
     serve();
-    const error = 'Pick a currency, e.g. PKR, USD, AED';
+    const error = 'Pick a time zone, e.g. Asia/Karachi';
     server.use(put('/api/store', reply({ error }, 400)));
     await open('/settings/store');
-    await type('Currency', 'zzz');
+    // A zone that this phone knows and the server does not.
+    await type('Time zone', 'Asia/Dubai');
     await press('Save');
     expect(await screen.findByText(error)).toBeOnTheScreen();
-    expect(screen.getByLabelText('Currency')).toHaveProp('value', 'zzz');
+    expect(screen.getByLabelText('Time zone')).toHaveProp('value', 'Asia/Dubai');
   });
 
   it('may have been saved when no answer comes', async () => {
@@ -159,6 +164,139 @@ describe('the store', () => {
     await type('Store name', 'Pearl Palace');
     await press('Save');
     expect(await screen.findByText(/It may still have been saved/)).toBeOnTheScreen();
+  });
+});
+
+describe('the store on the other pages', () => {
+  it('has its new name and currency on Home too, without the page waiting for that', async () => {
+    serve();
+    await open('/settings/store');
+    await screen.findByLabelText('Store name');
+    let answer = () => {};
+    const held = new Promise<void>((resolve) => (answer = resolve));
+    server.use(get('/api/dashboard', (asked) => held.then(() => answerDashboard()(asked))));
+    await type('Store name', 'Pearl Palace');
+    await type('Currency', 'AED');
+    await press('Save');
+    expect(await screen.findByLabelText('Currency: AED')).toBeOnTheScreen();
+    answer();
+    await press('Back');
+    await fireEvent.press(await screen.findByTestId('tab-home'));
+    expect(await screen.findByText('Pearl Palace')).toBeOnTheScreen();
+    expect(await screen.findAllByLabelText(/AED/)).not.toHaveLength(0);
+  });
+
+  it.each([
+    ['confirmed as it is', undefined, 'Asia/Karachi'],
+    ['corrected', 'Asia/Dubai', 'Asia/Dubai'],
+  ])('is sent whole while it is a guess, when %s', async (_how, typed, timezone) => {
+    const sent = serve();
+    const me = createFakeSettings()('GET', '/api/me', {})!.body as { store: object };
+    const guessed = { ...me, store: { ...me.store, localeSet: false } };
+    server.use(get('/api/me', reply(guessed as JsonBodyType)));
+    await open('/settings/store');
+    if (typed) await type('Time zone', typed);
+    await press('Save');
+    await waitFor(() => expect(sent).toHaveLength(1));
+    // Without the currency, the server would guess another one from the new time zone.
+    expect(sent[0]!.body).toEqual({ currency: 'PKR', timezone });
+  });
+});
+
+describe('someone who lost the store or their role meanwhile', () => {
+  const nowIs = (change: object) => {
+    const me = createFakeSettings()('GET', '/api/me', {})!.body as { store: object };
+    server.use(get('/api/me', reply({ ...me, ...change } as JsonBodyType)));
+  };
+  const second = {
+    id: 's2',
+    name: 'Second Shop',
+    role: 'owner',
+    currency: 'PKR',
+    timezone: 'Asia/Karachi',
+    localeSet: true,
+  };
+
+  it.each<[string, string, () => Promise<unknown>]>([
+    ['invite', '/settings/invite', () => press('Staff').then(() => press('Create link'))],
+    ['role', '/settings/member/u2', () => press('Store manager').then(() => press('Save'))],
+  ])('does not make a change in their other store: %s', async (_what, path, change) => {
+    const sent = serve();
+    await open(path);
+    await screen.findByText('Staff');
+    nowIs({ store: second });
+    await change();
+    await act(() => jest.advanceTimersByTimeAsync(100));
+    expect(sent).toEqual([]);
+  });
+
+  it('says that nothing was changed when the store cannot be asked for', async () => {
+    const sent = serve();
+    await open('/settings/invite');
+    await press('Staff');
+    server.use(get('/api/me', () => HttpResponse.error()));
+    await press('Create link');
+    expect(await screen.findByText(/Nothing was changed\.$/)).toBeOnTheScreen();
+    expect(sent).toEqual([]);
+  });
+
+  it('closes the page once the server refuses for their role', async () => {
+    serve();
+    await open('/settings/invite');
+    await press('Staff');
+    server.use(
+      post('/api/team/invites', () => {
+        nowIs({ store: { ...second, id: 's1', name: 'Pearl House', role: 'staff' } });
+        return HttpResponse.json({ error: 'Only an owner can do this' }, { status: 403 });
+      }),
+    );
+    await press('Create link');
+    expect(await screen.findByText('Not open to your role')).toBeOnTheScreen();
+  });
+
+  it('says so when that was their only store', async () => {
+    serve();
+    await open();
+    await screen.findByLabelText('Name: Pearl House');
+    nowIs({ store: null, stores: [], connections: null, couriers: [] });
+    await act(() => focusManager.setFocused(false));
+    await act(() => focusManager.setFocused(true));
+    expect(await screen.findByText('No store yet')).toBeOnTheScreen();
+  });
+});
+
+describe('a change of the team without an answer', () => {
+  const broken = () => reply({ error: 'Something broke' }, 500);
+
+  it('may have given the role', async () => {
+    serve();
+    server.use(put('/api/team/members/:id', broken()));
+    await open('/settings/member/u2');
+    await press('Store manager');
+    await press('Save');
+    expect(await screen.findByText(/It may still have been saved. Look in/)).toBeOnTheScreen();
+  });
+
+  it('may have removed someone', async () => {
+    serve();
+    answerQuestions(true);
+    server.use(remove('/api/team/members/:id', () => HttpResponse.error()));
+    await open('/settings/member/u2');
+    await press('Remove from the team');
+    expect(await screen.findByText(/It may still have been saved. Look in/)).toBeOnTheScreen();
+  });
+
+  it('may have cancelled an invite', async () => {
+    serve();
+    answerQuestions(true);
+    server.use(remove('/api/team/invites/:id', broken()));
+    await open('/settings/invite');
+    await press('Staff');
+    await press('Create link');
+    await screen.findByText(/invite=made-up$/);
+    await press('Back');
+    await press(/^Staff, Ends/);
+    expect(await screen.findByText(/Look whether the invite is still here/)).toBeOnTheScreen();
   });
 });
 
@@ -178,11 +316,15 @@ describe('the team', () => {
     expect(sent).toEqual([
       { method: 'POST', path: '/api/team/invites', body: { role: 'support' } },
     ]);
+    const asked = answerQuestions(false);
     await press('Share link');
     await waitFor(() => expect(shared).toHaveBeenCalledTimes(1));
     expect(shared.mock.calls[0]![0]).toEqual({
       message: expect.stringMatching(/^Join Pearl House on MarginKite: https:.*made-up$/),
     });
+    await press('Back');
+    expect(await screen.findByText('Team')).toBeOnTheScreen();
+    expect(asked).toEqual([]);
   });
 
   it('is told what to do when a link may have been made without being shown', async () => {
@@ -204,7 +346,11 @@ describe('the team', () => {
     await press('Back');
     await press(/^Staff, Ends/);
     await waitFor(() => expect(screen.queryByText('Invites not used yet')).not.toBeOnTheScreen());
-    expect(asked[0]!.title).toBe('Cancel this invite?');
+    expect(asked.map(({ title }) => title)).toEqual([
+      // The link is not shown a second time.
+      'Leave without sharing the link?',
+      'Cancel this invite?',
+    ]);
     expect(sent.at(-1)).toMatchObject({ method: 'DELETE' });
   });
 

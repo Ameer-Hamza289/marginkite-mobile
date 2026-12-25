@@ -1,6 +1,7 @@
 import { useState } from 'react';
 
 import { type Page, useStoreChange } from '@/features/business';
+import { isSameTimezone } from '@/shared/format';
 import { Button, Card, ErrorText, Text, TextField } from '@/shared/ui';
 
 import { AdminPage } from './AdminPage';
@@ -25,6 +26,8 @@ function NameCard({ fields, problems, onChange }: CardProps) {
         error={problems.name}
         maxLength={80}
         onChangeText={(name) => onChange({ name })}
+        onClear={() => onChange({ name: '' })}
+        clearLabel="Clear the name"
       />
     </Card>
   );
@@ -59,7 +62,7 @@ function LocaleCard({ fields, problems, onChange }: CardProps) {
         autoCorrect={false}
         onChangeText={(timezone) => onChange({ timezone })}
       />
-      {here && here !== fields.timezone ? (
+      {here && !isSameTimezone(here, fields.timezone) ? (
         <Button
           label={`Use this phone's: ${here}`}
           variant="quiet"
@@ -71,14 +74,14 @@ function LocaleCard({ fields, problems, onChange }: CardProps) {
 }
 
 function StoreForm({ data, isOutdated, isReading }: Page<StoreSettings>) {
-  const { id, name, currency, timezone } = data.store;
+  const { id, name, currency, timezone, localeSet } = data.store;
   const saved = { name, currency, timezone };
   // Only what was typed. The rest goes on following the server.
   const [typed, setTyped] = useState<Partial<StoreFields>>({});
   const [problems, setProblems] = useState<Problems>({});
   const fields = { ...saved, ...typed };
-  const changes = changesOf(fields, saved);
-  const isFilledIn = Object.keys(changes).length > 0;
+  const changes = changesOf(fields, localeSet ? saved : { name });
+  const isFilledIn = Object.keys(changesOf(fields, saved)).length > 0;
   const saving = useStoreChange({
     storeId: id,
     change: saveStore,
@@ -112,7 +115,7 @@ function StoreForm({ data, isOutdated, isReading }: Page<StoreSettings>) {
       <Button
         label="Save"
         loading={saving.isPending}
-        disabled={!isFilledIn || isOutdated || isReading}
+        disabled={!Object.keys(changes).length || isOutdated || isReading}
         onPress={save}
       />
     </>

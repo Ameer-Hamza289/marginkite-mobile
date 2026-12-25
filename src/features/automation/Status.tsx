@@ -13,13 +13,15 @@ import { isOn, nextCheckText, outcomeText } from './words';
 const LOOK_AGAIN_MS = 5000;
 
 /** Follows a check that is going on until it ends. */
-function useFollow(running: boolean, readAgain: () => Promise<unknown>) {
+function useFollow(running: boolean, { isReading, readAgain }: Page<Automation>) {
+  // On a slow connection a read can take longer than the wait, and another one would cancel it.
+  const isDue = running && !isReading;
   useFocusEffect(
     useCallback(() => {
-      if (!running) return;
-      const timer = setInterval(() => void readAgain(), LOOK_AGAIN_MS);
-      return () => clearInterval(timer);
-    }, [running, readAgain]),
+      if (!isDue) return;
+      const timer = setTimeout(() => void readAgain(), LOOK_AGAIN_MS);
+      return () => clearTimeout(timer);
+    }, [isDue, readAgain]),
   );
 }
 
@@ -37,7 +39,7 @@ const NothingOn = ({ running }: { running: boolean }) => (
 export function Status(page: Page<Automation>) {
   const { settings, running, lastRun, lastSummary } = page.data;
   const hasCourier = useCouriers().length > 0;
-  useFollow(running, page.readAgain);
+  useFollow(running, page);
   if (!isOn(settings)) return <NothingOn running={running} />;
   if (!hasCourier) {
     return (

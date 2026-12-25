@@ -2,7 +2,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
 
-import { useToken } from '@/features/auth';
+import { useSameStore, useToken } from '@/features/auth';
 import { savingProblem } from '@/features/business';
 import { useOneAtATime } from '@/shared/api';
 import { whenText } from '@/shared/format';
@@ -51,7 +51,9 @@ export function Members({ settings: { members, user }, mayManage }: Props) {
 function useCancelInvite(storeId: string) {
   const token = useToken();
   const queryClient = useQueryClient();
+  const sameStore = useSameStore(storeId);
   return useOneAtATime(async (id: string) => {
+    await sameStore();
     try {
       await cancelInvite(token, id);
     } finally {
@@ -71,7 +73,7 @@ export function Invites({ settings, mayManage, timezone, isOutdated }: Props) {
   const cancel = async ({ id, role }: Invite) => {
     const isSure = await questions.ask({
       title: 'Cancel this invite?',
-      text: `The link for ${roleNames[role].toLowerCase()} stops working. You can make a new one at any time.`,
+      text: `The link for ${roleNames[role].toLowerCase()} stops working. Someone who has used it already stays in the team.`,
       yes: 'Cancel invite',
       no: 'Keep it',
       destructive: true,

@@ -78,6 +78,7 @@ export function StoreHome({ store, reloadStore }: { store: Store; reloadStore: (
         sample={sample}
         age={age(tasks.data?.generatedAt)}
         quiet={offline}
+        isMain={!hasFigures}
       />
       <PickupCard />
       {hasFigures ? null : (

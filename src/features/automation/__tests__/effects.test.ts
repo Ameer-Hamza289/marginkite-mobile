@@ -50,3 +50,15 @@ it('tells a store manager that switching on is only a request', () => {
   // The tag is theirs to change, and counts right away.
   expect(title(on, { confirmTag: 'cod' }, true)).toBe('Save this?');
 });
+
+it('tells a store manager which part counts before anyone approves', () => {
+  const after = { ...on, riskHold: false, confirmTag: 'cod' };
+  const [atOnce, approved] = questionBeforeSaving(on, after, true)!.text.split('has to approve it');
+  expect(atOnce).toMatch(/^Part of it counts right away:[^]*tagged cod,/);
+  expect(atOnce).not.toMatch(/likely to come back/);
+  expect(approved).toMatch(/likely to come back are booked too/);
+
+  const watching = { ...off, autoFulfillExternal: true };
+  const more = { ...watching, autoBook: true, notifyCustomer: true };
+  expect(questionBeforeSaving(watching, more, true)!.text).toMatch(/^Part[^]*customers are told/);
+});

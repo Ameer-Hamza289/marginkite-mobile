@@ -35,6 +35,27 @@ it('lets someone in who has a new role in another of their stores', async () => 
   expect(await screen.findByText('Third Shop')).toBeOnTheScreen();
 });
 
+it('shows no errors for figures that a role added later may not see', async () => {
+  await openAs('a role added later', '/', ['/api/dashboard']);
+  expect(await screen.findByLabelText('To confirm: 4')).toBeOnTheScreen();
+  expect(screen.queryByText('Today')).not.toBeOnTheScreen();
+  expect(screen.queryByText('You are not allowed to do this.')).not.toBeOnTheScreen();
+});
+
+it('closes the orders to someone whose role changes while they are open', async () => {
+  await openAs('owner', '/orders');
+  await screen.findByText(/^#1042 /);
+  server.use(
+    get('/api/me', reply(meAs('inventory'))),
+    get('/api/ops/orders/1042', reply(orderDetail)),
+    get('/api/desk/stock', reply({ error: 'Not today' }, 400)),
+  );
+  await fireEvent.press(screen.getByText(/^#1042 /));
+  await fireEvent.press(await screen.findByRole('button', { name: 'Go to Home' }));
+  expect(await screen.findByText('Could not load stock')).toBeOnTheScreen();
+  expect(screen.queryByTestId('tab-orders')).not.toBeOnTheScreen();
+});
+
 describe('customer support', () => {
   it('has no Business tab', async () => {
     await openAs('support', '/');

@@ -39,23 +39,30 @@ const reachesMore = (before: Settings, after: Settings) =>
 export const newEffects = (before: Settings, after: Settings): string =>
   isSwitchedOn(before, after) || reachesMore(before, after) ? effectsOf(after) : '';
 
-/** Null when saving does not have MarginKite do more by itself. */
-export function questionBeforeSaving(
-  before: Settings,
-  after: Settings,
-  needsApproval: boolean,
-): Question | null {
+/** What a store manager can only ask for. The rest of what they save counts right away. */
+const withoutRequests = (before: Settings, after: Settings): Settings => ({
+  ...after,
+  autoBook: before.autoBook,
+  autoFulfillExternal: before.autoFulfillExternal,
+  riskHold: before.riskHold,
+});
+
+function questionOfManager(before: Settings, after: Settings): Question | null {
+  const atOnce = withoutRequests(before, after);
+  const asked = newEffects(atOnce, after);
+  if (!asked) return questionOfAdmin(before, atOnce);
+  const now = newEffects(before, atOnce);
+  const request = `The owner or an admin has to approve it. From then on:\n\n${asked}`;
+  return {
+    title: 'Ask for this?',
+    text: now ? `Part of it counts right away:\n\n${now}\n\n${request}` : request,
+    yes: 'Ask',
+  };
+}
+
+function questionOfAdmin(before: Settings, after: Settings): Question | null {
   const effects = newEffects(before, after);
   if (!effects) return null;
-  const isRequest =
-    needsApproval && (isSwitchedOn(before, after) || (before.riskHold && !after.riskHold));
-  if (isRequest) {
-    return {
-      title: 'Ask for this?',
-      text: `The owner or an admin has to approve it. From then on:\n\n${effects}`,
-      yes: 'Ask',
-    };
-  }
   if (isSwitchedOn(before, after)) {
     return { title: 'Switch this on?', text: effects, yes: 'Switch on' };
   }
@@ -65,3 +72,7 @@ export function questionBeforeSaving(
     yes: 'Save',
   };
 }
+
+/** Null when saving does not have MarginKite do more by itself. */
+export const questionBeforeSaving = (before: Settings, after: Settings, needsApproval: boolean) =>
+  needsApproval ? questionOfManager(before, after) : questionOfAdmin(before, after);

@@ -1,3 +1,4 @@
+import { useRouter } from 'expo-router';
 import type { ReactNode } from 'react';
 
 import { isKnownTimezone } from '@/shared/format';
@@ -15,6 +16,19 @@ type Props = {
   /** `reloadStore` re-reads the store itself: its currency and time zone can change on the web. */
   children: (store: Store, reloadStore: () => unknown) => ReactNode;
 };
+
+/** A link, or a role that changed meanwhile, can lead to a screen that no tab offers. */
+function NotForRole({ storeName }: { storeName: string }) {
+  const router = useRouter();
+  return (
+    <EmptyState
+      title="Not open to your role"
+      message={`Ask the owner of ${storeName} if you need this.`}
+      icon="lock-closed-outline"
+      action={{ label: 'Go to Home', onPress: () => router.dismissTo('/') }}
+    />
+  );
+}
 
 /** Screens about a store render once there is one the phone can show truthfully. */
 export function StoreGate({ area, children }: Props) {
@@ -38,15 +52,7 @@ export function StoreGate({ area, children }: Props) {
       />
     );
   }
-  // A link, or a store switched meanwhile, can lead to a screen that no tab offers.
-  if (area && !mayOpen(store.role, area)) {
-    return (
-      <EmptyState
-        title="Not open to your role"
-        message={`Ask the owner of ${store.name} if you need this.`}
-      />
-    );
-  }
+  if (area && !mayOpen(store.role, area)) return <NotForRole storeName={store.name} />;
   if (!isKnownTimezone(store.timezone)) {
     return (
       <EmptyState
