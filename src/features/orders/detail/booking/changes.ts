@@ -87,7 +87,7 @@ export function afterBooking(
   const why = reply.fulfillError ? `: ${reply.fulfillError}` : '';
   const unfinished = fulfilled
     ? `Shopify still has the old tracking number${why}. Change it in Shopify.`
-    : `Shopify did not mark the order fulfilled${why}. Use "Mark fulfilled" to finish.`;
+    : `Shopify did not mark the order as sent${why}. Use "Mark as sent" to finish.`;
   return check(`${text} Do not book it again. ${unfinished}`);
 }
 

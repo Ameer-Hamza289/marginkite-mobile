@@ -9,6 +9,10 @@ import type { Dashboard } from './schemas';
 
 type Props = { dashboard: Dashboard; currency: string };
 
+/** About as tall as the figures once loaded, so that the page does not jump. No spacing token is this size. */
+export const todayFiguresHeight = 136;
+export const monthFiguresHeight = 208;
+
 export function TodayFigures({ dashboard, currency }: Props) {
   const { revenue, others } = todayFigures(dashboard, currency);
   return (

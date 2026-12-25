@@ -1,1 +1,1 @@
-export { BusinessScreen as default } from '@/features/business';
+export { BusinessScreen as default } from '@/features/business-home';

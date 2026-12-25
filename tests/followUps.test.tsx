@@ -3,7 +3,7 @@ import { focusManager } from '@tanstack/react-query';
 import { HttpResponse } from 'msw';
 
 import { act, fireEvent, openApp, screen, waitFor, within } from './support/app';
-import { button, press } from './support/orderActions';
+import { answerQuestions, button, press } from './support/orderActions';
 import { lightColors } from '@/shared/theme/colors';
 
 import { savedItems } from './support/secureStore';
@@ -446,5 +446,107 @@ describe('when something goes wrong', () => {
     await openWith('/follow-ups/write?tracking=PX-1', [asked(stuck(1))]);
 
     expect(await screen.findByText('These parcels moved on.')).toBeOnTheScreen();
+  });
+});
+
+describe('leaving the message about several parcels', () => {
+  const isAboutLeaving = (question: string) => /^(Discard|Leave)/.test(question);
+  const write = async (...handlers: Parameters<typeof server.use>) => {
+    await openWith(page, [stuck(1), stuck(2)], {}, ...handlers);
+    await press('Write to PostEx about 2 parcels');
+    return message();
+  };
+  const isGone = () =>
+    waitFor(() => expect(screen.queryByLabelText('Message')).not.toBeOnTheScreen());
+
+  it('asks before the changes to it are lost', async () => {
+    const questions = answerQuestions(false);
+    await fireEvent.changeText(await write(), 'My words');
+
+    await press('Back');
+
+    await waitFor(() => expect(questions).toHaveLength(1));
+    expect(questions[0]).toMatch(/^Discard your changes to the message\?/);
+    expect(await message()).toHaveDisplayValue('My words');
+  });
+
+  it('leaves once the changes may be discarded', async () => {
+    answerQuestions(true);
+    await fireEvent.changeText(await write(), 'My words');
+
+    await press('Back');
+
+    await isGone();
+    expect(await tick(1)).toBeOnTheScreen();
+  });
+
+  it('leaves without asking when nothing was changed', async () => {
+    const questions = answerQuestions(true);
+    await write();
+
+    await press('Back');
+
+    await isGone();
+    expect(questions).toEqual([]);
+  });
+
+  it('leaves without asking once it was handed to another app', async () => {
+    const questions = answerQuestions(true);
+    await fireEvent.changeText(await write(), 'My words');
+    await press('Share message');
+    await button(mark);
+
+    await press('Back');
+
+    await isGone();
+    expect(questions).toEqual([]);
+  });
+
+  it('goes back to the parcels once marked, without asking', async () => {
+    const questions = answerQuestions(true);
+    await fireEvent.changeText(await write(), 'My words');
+    await press('Share message');
+
+    await press(mark);
+
+    await waitFor(() => expect(sent).toHaveLength(1));
+    await isGone();
+    expect(questions.filter(isAboutLeaving)).toEqual([]);
+  });
+
+  it('asks before leaving while it is being marked', async () => {
+    const questions = answerQuestions(false);
+    let finish = () => {};
+    const waits = new Promise<void>((resolve) => {
+      finish = resolve;
+    });
+    const slow = post('/api/ops/followups', async () => {
+      await waits;
+      return HttpResponse.json({ ok: true, count: 2 });
+    });
+    await write(slow);
+    await press('Share message');
+    await press(mark);
+    await waitFor(() => expect(screen.getByRole('button', { name: mark })).toBeDisabled());
+
+    await press('Back');
+
+    await waitFor(() => expect(questions).toHaveLength(1));
+    expect(questions[0]).toMatch(/^Leave while it is being marked\?/);
+    expect(screen.getByLabelText('Message')).toBeOnTheScreen();
+    finish();
+  });
+
+  it('starts again with the latest without asking, as the message is no longer right', async () => {
+    const questions = answerQuestions(true);
+    await fireEvent.changeText(await write(), 'My words');
+    rows = [stuck(1), asked(stuck(2))];
+    await act(() => focusManager.setFocused(false));
+    await act(() => focusManager.setFocused(true));
+    await press('Start again with the latest');
+
+    expect(await tick(1)).toBeOnTheScreen();
+    expect(questions).toEqual([]);
+    await act(() => focusManager.setFocused(undefined));
   });
 });

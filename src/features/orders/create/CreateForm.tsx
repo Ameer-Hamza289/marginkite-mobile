@@ -2,7 +2,7 @@ import { useNavigation, useRouter } from 'expo-router';
 import { useMemo, useState } from 'react';
 
 import { amountIn, money } from '@/shared/format';
-import { Button, ErrorText, useLeaveGuard } from '@/shared/ui';
+import { BottomBar, Button, ErrorText, FigureRow, Footer, useLeaveGuard } from '@/shared/ui';
 
 import { sellsLabels } from '../detail/booking/couriers';
 import { CustomerCard } from './CustomerCard';
@@ -16,7 +16,7 @@ import { ProductsCard } from './ProductsCard';
 import type { Setup } from './schemas';
 import type { Store } from './store';
 import { TotalCard } from './TotalCard';
-import { totalsOf } from './totals';
+import { type Totals, totalsOf } from './totals';
 import { useCourierCity } from './useCourierCity';
 import { useCreateOrder } from './useCreateOrder';
 import { leaving } from './leaving';
@@ -64,6 +64,30 @@ function useSubmit({ store, setup }: Props, filledIn: boolean) {
   return { submit, busy, inWords };
 }
 
+type StepProps = {
+  label: string;
+  totals: Totals;
+  problem?: string;
+  attempts: number;
+  busy: boolean;
+  inWords: (amount: number) => string;
+  onCreate: () => void;
+};
+
+/** The next step, under the thumb: the total, what still stops it, and the button. */
+function CreateStep({ label, totals, problem, attempts, busy, inWords, onCreate }: StepProps) {
+  return (
+    <Footer>
+      <BottomBar>
+        <FigureRow label="Order total" value={inWords(totals.total)} />
+        {/* The field itself may be off screen. A new key has each attempt read out. */}
+        <ErrorText key={attempts} message={problem} />
+        <Button label={label} loading={busy} onPress={onCreate} />
+      </BottomBar>
+    </Footer>
+  );
+}
+
 type Read = ReturnType<typeof readNewOrder>;
 
 /** Names no problems until the first try to create the order; from then on as they come and go. */
@@ -97,6 +121,7 @@ export function CreateForm(props: Props) {
   };
 
   const card = { fields, problems, onChange: change };
+  const figures = figuresOf(fields, setup);
   return (
     <>
       <ProductsCard
@@ -110,13 +135,15 @@ export function CreateForm(props: Props) {
       <PriceCard {...card} codes={codes} />
       <PaymentCard {...card} methods={setup.methods} />
       <FinishCard {...card} couriers={couriers} courier={courier} />
-      <TotalCard {...figuresOf(fields, setup)} inWords={inWords} />
-      {/* The field itself may be off screen. A new key has each attempt read out. */}
-      <ErrorText key={attempts} message={summaryOf(problems)} />
-      <Button
+      <TotalCard {...figures} inWords={inWords} />
+      <CreateStep
         label={bookedWith ? 'Create and book' : 'Create order'}
-        loading={busy}
-        onPress={create}
+        totals={figures.totals}
+        problem={summaryOf(problems)}
+        attempts={attempts}
+        busy={busy}
+        inWords={inWords}
+        onCreate={create}
       />
     </>
   );

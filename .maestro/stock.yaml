@@ -33,7 +33,7 @@ appId: com.marginkite.app
 - runFlow:
     file: shared/open-business.yaml
     env:
-      PAGE: Supplies
+      PAGE: Packing supplies
 - extendedWaitUntil:
     visible: Mailer bag, .*, 40, Running low
     timeout: 180000

@@ -11,6 +11,8 @@ import { ChangeForm } from './ChangeForm';
 import { recordAdvance } from './changes';
 import { useSubmit } from './useSubmit';
 
+const firstMethod = 'Bank transfer';
+
 // The names the server knows; it files anything else under "Other".
 const methods = ['Bank transfer', 'Easypaisa', 'JazzCash', 'Raast', 'Cash', 'Other'].map(
   (name) => ({ id: name, name }),
@@ -20,10 +22,11 @@ function AdvanceForm(context: OrderContext) {
   const { order, currency } = context;
   const { outstanding } = order.order;
   const unpaid = money(outstanding, currency);
-  const [typed, setTyped] = useState(() => String(order.codFix?.paidAhead ?? ''));
-  const [method, setMethod] = useState('Bank transfer');
+  const known = String(order.codFix?.paidAhead ?? '');
+  const [typed, setTyped] = useState(known);
+  const [method, setMethod] = useState(firstMethod);
   const [problem, setProblem] = useState<string>();
-  const { submit, busy, disabled } = useSubmit(context);
+  const { submit, busy, disabled } = useSubmit(context, typed !== known || method !== firstMethod);
 
   const record = () => {
     const read = readAmount(typed, { max: outstanding, inWords: unpaid });

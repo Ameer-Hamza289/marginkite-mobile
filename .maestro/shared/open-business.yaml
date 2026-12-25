@@ -1,4 +1,5 @@
 # Opens a page of the business tab by its name, `PAGE`. With a large font the later ones start below the screen.
+# A row can also say what needs a look there, which a screen reader hears after the name.
 appId: com.marginkite.app
 ---
 - runFlow:
@@ -6,7 +7,7 @@ appId: com.marginkite.app
     env:
       TAB: business
 - scrollUntilVisible:
-    element: ${PAGE}
+    element: ${PAGE}(, .*)?
     centerElement: true
     timeout: 180000
-- tapOn: ${PAGE}
+- tapOn: ${PAGE}(, .*)?

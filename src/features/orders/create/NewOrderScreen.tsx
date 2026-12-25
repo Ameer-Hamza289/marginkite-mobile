@@ -1,11 +1,10 @@
 import { useRouter } from 'expo-router';
 import { type ComponentRef, useEffect, useRef } from 'react';
 import { ScrollView, StyleSheet } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { StoreGate } from '@/features/auth';
 import { spacing } from '@/shared/theme';
-import { EmptyState, ErrorState, LoadingState, Screen } from '@/shared/ui';
+import { EmptyState, ErrorState, LoadingState, Screen, WithFooter } from '@/shared/ui';
 
 import { useLastOutcome } from '../detail/actions/useOutcome';
 import { CreateForm } from './CreateForm';
@@ -25,10 +24,9 @@ function useNews({ id }: Store) {
 
 function NewOrder({ store }: { store: Store }) {
   const { data: setup, error, refetch } = useSetup(store.id);
-  const { bottom } = useSafeAreaInsets();
   const body = useRef<ComponentRef<typeof ScrollView>>(null);
 
-  // The button that led to the notice is at the end of the page.
+  // The notice is at the top, and the person may be far down the form when it comes.
   const news = useNews(store);
   useEffect(() => {
     if (news) body.current?.scrollTo({ y: 0, animated: false });
@@ -46,16 +44,21 @@ function NewOrder({ store }: { store: Store }) {
     }
     return <LoadingState label="Loading your products" />;
   }
+  // The form keeps its total and button below what scrolls, under the thumb. While typing, the room
+  // goes to the field; a drag or the keyboard's own key brings the button back.
   return (
-    <ScrollView
-      ref={body}
-      contentContainerStyle={[styles.content, { paddingBottom: spacing.lg + bottom }]}
-      keyboardShouldPersistTaps="handled"
-      automaticallyAdjustKeyboardInsets
-    >
-      <NewOrderNotices store={store} />
-      <CreateForm store={store} setup={setup} />
-    </ScrollView>
+    <WithFooter hideWhileTyping>
+      <ScrollView
+        ref={body}
+        contentContainerStyle={styles.content}
+        keyboardShouldPersistTaps="handled"
+        keyboardDismissMode="on-drag"
+        automaticallyAdjustKeyboardInsets
+      >
+        <NewOrderNotices store={store} />
+        <CreateForm store={store} setup={setup} />
+      </ScrollView>
+    </WithFooter>
   );
 }
 

@@ -3,7 +3,7 @@ import { focusManager } from '@tanstack/react-query';
 import { HttpResponse } from 'msw';
 
 import { act, fireEvent, screen, waitFor, within } from './support/app';
-import { button, newOrder, open, press, store } from './support/orderActions';
+import { answerQuestions, button, newOrder, open, press, store } from './support/orderActions';
 import { get, post, reply } from './support/server';
 
 const followup = {
@@ -309,5 +309,83 @@ describe('a message that cannot be written', () => {
 
     expect(await screen.findByText(/PostEx did not answer/)).toBeOnTheScreen();
     expect(screen.queryByText(/nothing to follow up/)).not.toBeOnTheScreen();
+  });
+});
+
+describe('leaving the message', () => {
+  const isAboutLeaving = (asked: string) => /^(Discard|Leave)/.test(asked);
+
+  it('asks before the changes to it are lost', async () => {
+    const asked = answerQuestions(false);
+    await open(page, waiting, contacts());
+    await fireEvent.changeText(await message(), 'My words');
+
+    await press('Back');
+
+    await waitFor(() => expect(asked).toHaveLength(1));
+    expect(asked[0]).toMatch(/^Discard your changes to the message\?/);
+    expect(await message()).toHaveDisplayValue('My words');
+  });
+
+  it('leaves without asking when nothing was changed', async () => {
+    const asked = answerQuestions(true);
+    await open(page, waiting, contacts());
+    await message();
+
+    await press('Back');
+
+    await waitFor(() => expect(screen.queryByLabelText('Message')).not.toBeOnTheScreen());
+    expect(asked).toEqual([]);
+  });
+
+  it('leaves without asking once it was handed to another app', async () => {
+    const asked = answerQuestions(true);
+    await open(page, waiting, contacts());
+    await fireEvent.changeText(await message(), 'My words');
+    await press('Share message');
+    await button(mark);
+
+    await press('Back');
+
+    await waitFor(() => expect(screen.queryByLabelText('Message')).not.toBeOnTheScreen());
+    expect(asked).toEqual([]);
+  });
+
+  it('goes back to the order once marked, without asking', async () => {
+    const asked = answerQuestions(true);
+    const { sent, handler } = followUps();
+    await open('/order/1042', waiting, handler, contacts());
+    await press('Follow up');
+    await fireEvent.changeText(await message(), 'My words');
+    await press('Share message');
+
+    await press(mark);
+
+    await waitFor(() => expect(sent).toHaveLength(1));
+    await waitFor(() => expect(screen.queryByLabelText('Message')).not.toBeOnTheScreen());
+    expect(asked.filter(isAboutLeaving)).toEqual([]);
+  });
+
+  it('asks before leaving while it is being marked', async () => {
+    const asked = answerQuestions(false);
+    let finish = () => {};
+    const waits = new Promise<void>((resolve) => {
+      finish = resolve;
+    });
+    const slow = post('/api/ops/followups', async () => {
+      await waits;
+      return HttpResponse.json({ ok: true, count: 1 });
+    });
+    await open(page, waiting, slow, contacts());
+    await press('Share message');
+    await press(mark);
+    await waitFor(() => expect(screen.getByRole('button', { name: mark })).toBeDisabled());
+
+    await press('Back');
+
+    await waitFor(() => expect(asked).toHaveLength(1));
+    expect(asked[0]).toMatch(/^Leave while it is being marked\?/);
+    expect(screen.getByLabelText('Message')).toBeOnTheScreen();
+    finish();
   });
 });

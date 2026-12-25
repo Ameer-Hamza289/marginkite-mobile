@@ -19,19 +19,16 @@ export type StoreRead<T> = {
   keepShown?: boolean;
 };
 
-/**
- * Reads something about the store. Null when Shopify is not connected: the server then answers with invented
- * figures, which must not be taken for the store's own.
- */
-export function useStoreRead<T>(storeId: string, read: StoreRead<T>) {
+/** Where a read is kept, so that every screen asking for it shares one answer. */
+export const storeReadKey = (storeId: string, name: string) => [name, storeId];
+
+/** Asks the server for it, as null when Shopify is not connected. */
+export function useStoreLoad<T>(storeId: string, read: StoreRead<T>) {
   const token = useToken();
   const isSampleStore = useSampleCheck(storeId);
   const ofThisStore = useStoreCheck(storeId);
 
-  const queryClient = useQueryClient();
-  const queryKey = [read.name, storeId];
-
-  const load = async (fresh: boolean) => {
+  const loadReply = async (fresh: boolean) => {
     try {
       return await read.load(token, fresh);
     } catch (error) {
@@ -40,19 +37,32 @@ export function useStoreRead<T>(storeId: string, read: StoreRead<T>) {
       throw error;
     }
   };
+
+  return async (fresh: boolean): Promise<T | null> => {
+    if (!read.isSample && (await isSampleStore())) return null;
+    const reply = ofThisStore(await loadReply(fresh));
+    if (!read.isSample) return reply;
+    if (read.isSample(reply)) return null;
+    // The server answers about another store to someone who was taken off this one, and may not say so.
+    if (reply.storeId === undefined) await isSampleStore();
+    return reply;
+  };
+}
+
+/**
+ * Reads something about the store. Null when Shopify is not connected: the server then answers with invented
+ * figures, which must not be taken for the store's own.
+ */
+export function useStoreRead<T>(storeId: string, read: StoreRead<T>) {
+  const load = useStoreLoad(storeId, read);
+  const queryClient = useQueryClient();
+  const queryKey = storeReadKey(storeId, read.name);
+
   // Never another store's figures under this one's name.
   const isSameStore: KeepShown = (previousKey) => previousKey[1] === storeId;
   const query = useReloadable<T | null>(
     queryKey,
-    async (fresh) => {
-      if (!read.isSample && (await isSampleStore())) return null;
-      const reply = ofThisStore(await load(fresh));
-      if (!read.isSample) return reply;
-      if (read.isSample(reply)) return null;
-      // The server answers about another store to someone who was taken off this one, and may not say so.
-      if (reply.storeId === undefined) await isSampleStore();
-      return reply;
-    },
+    load,
     true,
     read.keepShown ? isSameStore : undefined,
   );

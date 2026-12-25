@@ -1,8 +1,9 @@
 import { useLocalSearchParams } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { Linking, ScrollView, StyleSheet, View } from 'react-native';
+import { ScrollView, StyleSheet, View } from 'react-native';
 
 import { type Page, StoreFrame } from '@/features/business';
+import { openLink } from '@/shared/links';
 import { spacing } from '@/shared/theme';
 import { BottomBar, Button, ErrorText, Text, useAnnounce, useLeaveGuard } from '@/shared/ui';
 
@@ -120,13 +121,7 @@ function Outcome({ product, edit }: { product: Product; edit: ReturnType<typeof 
 
 function OpenInShopify({ url }: { url: string | null | undefined }) {
   if (!url?.startsWith('https://')) return null;
-  return (
-    <Button
-      label="Open in Shopify"
-      variant="quiet"
-      onPress={() => void Linking.openURL(url).catch(() => undefined)}
-    />
-  );
+  return <Button label="Open in Shopify" variant="quiet" onPress={() => void openLink(url)} />;
 }
 
 /** Saving and what became of it, under the thumb: a product can have a hundred variants above. */

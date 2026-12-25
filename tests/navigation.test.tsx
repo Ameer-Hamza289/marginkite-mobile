@@ -1,11 +1,11 @@
 import { savedItems } from './support/secureStore';
 import { fireEvent, openApp, screen } from './support/app';
-import { get, me, reply, server } from './support/server';
+import { get, me, quietBusiness, reply, server } from './support/server';
 
 describe('tabs', () => {
   beforeEach(() => {
     savedItems.set('marginkite.session', 'tok-1');
-    server.use(get('/api/me', reply(me)));
+    server.use(...quietBusiness, get('/api/me', reply(me)));
   });
 
   it.each([

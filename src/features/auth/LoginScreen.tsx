@@ -2,7 +2,7 @@ import { StatusBar } from 'expo-status-bar';
 import { ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { InkProvider, inkColors, radius, spacing, useColors } from '@/shared/theme';
+import { fontSize, InkProvider, inkColors, radius, spacing, useColors } from '@/shared/theme';
 import { KeyboardSpace, Logo, Text } from '@/shared/ui';
 
 import { LoginForm } from './LoginForm';
@@ -17,7 +17,7 @@ function Welcome() {
     <InkProvider value>
       <View style={styles.welcome}>
         <View style={styles.brand}>
-          <Logo size={36} />
+          <Logo size={fontSize.display} />
           <Text accessibilityRole="header" testID="screen-title-marginkite" size="heading">
             MarginKite
           </Text>

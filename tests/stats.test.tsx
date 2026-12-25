@@ -4,7 +4,7 @@ import { AccessibilityInfo } from 'react-native';
 import { act, fireEvent, openApp, screen } from './support/app';
 import { button, press } from './support/orderActions';
 import { savedItems } from './support/secureStore';
-import { get, server } from './support/server';
+import { get, quietBusiness, server } from './support/server';
 
 const figures = {
   orders: 10,
@@ -106,6 +106,7 @@ beforeEach(() => {
 
 describe('the months', () => {
   it('show how this one is going, and lead to each', async () => {
+    server.use(...quietBusiness);
     answer();
     answerMonths([month('2025-12', { revenue: 90_000 }), month('2026-01', { partial: true })]);
     await open('/business');

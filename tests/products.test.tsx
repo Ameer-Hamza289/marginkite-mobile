@@ -1,4 +1,4 @@
-import { Linking } from 'react-native';
+import { Alert, Linking } from 'react-native';
 import { focusManager } from '@tanstack/react-query';
 import { HttpResponse } from 'msw';
 
@@ -7,7 +7,7 @@ import { type Question, questions } from '@/shared/ui';
 import { act, fireEvent, openApp, screen, waitFor } from './support/app';
 import { button, press } from './support/orderActions';
 import { savedItems } from './support/secureStore';
-import { get, meWithoutShopify, patch, reply, server } from './support/server';
+import { get, meWithoutShopify, patch, quietBusiness, reply, server } from './support/server';
 
 const variant = (id: string, title: string, price: number, stock: number | null) => ({
   id,
@@ -55,8 +55,9 @@ const list = (all: object[] = products) => get('/api/products', () => HttpRespon
 
 describe('the list of products', () => {
   it('opens from the Business tab with prices, stock and status', async () => {
+    server.use(...quietBusiness);
     await open('/business', list());
-    await press('Products');
+    await press(/^Products/);
 
     expect(await button('Pearl Ring, From Rs 2,200, 13 in stock, Active')).toBeOnTheScreen();
     expect(await button('Leather Strap, Rs 2,500, Out of stock, Active')).toBeOnTheScreen();
@@ -419,6 +420,14 @@ describe('one product', () => {
     await openRing();
     await press('Open in Shopify');
     expect(openUrl).toHaveBeenCalledWith(ring.adminUrl);
+  });
+
+  it('says so when the phone cannot open Shopify', async () => {
+    jest.spyOn(Linking, 'openURL').mockRejectedValue(new Error('no app'));
+    const alert = jest.spyOn(Alert, 'alert');
+    await openRing();
+    await press('Open in Shopify');
+    await waitFor(() => expect(alert).toHaveBeenCalledWith('Could not open', expect.any(String)));
   });
 
   it('says so when it is no longer in Shopify', async () => {

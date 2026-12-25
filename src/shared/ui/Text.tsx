@@ -3,6 +3,8 @@ import { StyleSheet, Text as PlainText } from 'react-native';
 
 import { type Colors, fontFamily, fontSize, lineHeight, useColors } from '@/shared/theme';
 
+import { useTextScaleCap } from './textScale';
+
 type Props = ComponentProps<typeof PlainText> & {
   size?: keyof typeof fontSize;
   color?: keyof Colors;
@@ -13,8 +15,10 @@ type Props = ComponentProps<typeof PlainText> & {
 /** All words of the app, in its own typeface. Digits are equally wide, so that amounts line up. */
 export function Text({ size = 'body', color = 'text', strong, style, ...props }: Props) {
   const colors = useColors();
+  const cap = useTextScaleCap();
   return (
     <PlainText
+      maxFontSizeMultiplier={cap}
       {...props}
       style={[
         styles.text,

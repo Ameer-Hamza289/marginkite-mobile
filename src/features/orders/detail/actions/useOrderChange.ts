@@ -117,5 +117,11 @@ export function useOrderChange({ storeId, id, order, ready }: OrderContext) {
     return mutation.mutateAsync(change).catch(() => null);
   };
 
-  return { make, busy: mutation.isPending, disabled: !ready || running };
+  return {
+    make,
+    busy: mutation.isPending,
+    /** As it is right now, for code that waited since the last render. */
+    isBusy: () => queryClient.isMutating({ mutationKey }) > 0,
+    disabled: !ready || running,
+  };
 }

@@ -33,7 +33,8 @@ export function BookingForm({ context, courier, draft, corrections, onCorrect }:
   const fields: Fields = { ...prepared, ...corrections, cityName };
   const [problems, setProblems] = useState<Problems>({});
   const [attempts, setAttempts] = useState(0);
-  const { submit, busy, disabled } = useSubmit(context);
+  const isChanged = Object.keys(corrections).length > 0 || cityName !== prepared.cityName;
+  const { submit, busy, disabled } = useSubmit(context, isChanged);
 
   const book = () => {
     setAttempts(attempts + 1);

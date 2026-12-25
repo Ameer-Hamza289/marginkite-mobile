@@ -52,7 +52,7 @@ function Supplies({ supplies }: Stock) {
   const router = useRouter();
   if (!supplies.length) return null;
   return (
-    <Card title="Supplies" icon="cube-outline">
+    <Card title="Packing supplies" icon="cube-outline">
       {supplies.map(({ id, name, onHand, daysLeft, low }) => (
         <DetailRow
           key={id}

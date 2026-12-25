@@ -7,7 +7,16 @@ import { type Question, questions } from '@/shared/ui';
 import { act, fireEvent, openApp, screen, waitFor } from './support/app';
 import { button, press } from './support/orderActions';
 import { savedItems } from './support/secureStore';
-import { get, me, meAs, meWithoutShopify, put, reply, server } from './support/server';
+import {
+  get,
+  me,
+  meAs,
+  meWithoutShopify,
+  put,
+  quietBusiness,
+  reply,
+  server,
+} from './support/server';
 
 const postex = { courier: 'postex', name: 'PostEx' };
 const problem = {
@@ -78,8 +87,9 @@ const field = () => screen.findByLabelText('What reached your bank');
 
 describe('courier money', () => {
   it('opens from the Business tab and says how much is still to come', async () => {
+    server.use(...quietBusiness);
     await open('/business', moneyCheck().handler);
-    await press('Courier money');
+    await press(/^Courier money/);
 
     expect(await screen.findByLabelText('From 12 delivered parcels: Rs 41,500')).toBeOnTheScreen();
     expect(screen.getByText('About Rs 38,270 after fees and tax.')).toBeOnTheScreen();
@@ -403,6 +413,59 @@ describe('one payout', () => {
     expect(sent).not.toHaveBeenCalled();
     await press('Save amount');
     await waitFor(() => expect(sent).toHaveBeenCalledTimes(1));
+  });
+
+  const aboutLeaving = (asked: Question[]) =>
+    asked.filter(({ title }) => /^(Discard|Leave)/.test(title)).map(({ title }) => title);
+
+  it('asks before a typed amount is lost', async () => {
+    const asked = answering(false);
+    await open(payoutPage, moneyCheck().handler);
+    await fireEvent.changeText(await field(), '46000');
+
+    await press('Back');
+
+    await waitFor(() => expect(aboutLeaving(asked)).toEqual(['Discard the amount you typed?']));
+    expect(await field()).toHaveDisplayValue('46000');
+  });
+
+  it('leaves without asking when nothing was typed', async () => {
+    const asked = answering(true);
+    await open(payoutPage, moneyCheck().handler);
+    await field();
+
+    await press('Back');
+
+    await waitFor(() => expect(screen.queryByLabelText('What reached your bank')).toBeNull());
+    expect(asked).toEqual([]);
+  });
+
+  it('goes back to the list after a save, without asking', async () => {
+    const asked = answering(true);
+    await saving(() => HttpResponse.json({ ok: true }));
+
+    await press('Save amount');
+
+    expect(await button(/^Jan 12, PostEx, Rs 46,200/)).toBeOnTheScreen();
+    expect(asked).toEqual([]);
+  });
+
+  it('asks before leaving while it is being saved', async () => {
+    const asked = answering(false);
+    let finish = () => {};
+    const waits = new Promise<void>((resolve) => {
+      finish = resolve;
+    });
+    const { sent } = await saving(() => waits.then(() => HttpResponse.json({ ok: true })));
+    await press('Save amount');
+    await waitFor(() => expect(sent).toHaveBeenCalled());
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Save amount' })).toBeDisabled());
+
+    await press('Back');
+
+    await waitFor(() => expect(aboutLeaving(asked)).toEqual(['Leave while it is being saved?']));
+    expect(screen.getByLabelText('What reached your bank')).toBeOnTheScreen();
+    finish();
   });
 
   it('lets staff look, but not change', async () => {

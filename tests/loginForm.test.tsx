@@ -1,4 +1,4 @@
-import { AccessibilityInfo, TextInput } from 'react-native';
+import { AccessibilityInfo, Platform, TextInput } from 'react-native';
 
 import { fireEvent, openApp, screen } from './support/app';
 
@@ -10,6 +10,17 @@ describe('the login form', () => {
     await fireEvent.press(await screen.findByRole('button', { name: 'Log in' }));
 
     expect(announce).toHaveBeenCalledWith('Enter your email and password.');
+  });
+
+  it('ripples on Android when the password is shown, like every other button', async () => {
+    jest.replaceProperty(Platform, 'OS', 'android');
+    await openApp();
+
+    const show = await screen.findByRole('button', { name: 'Show password' });
+
+    expect(show.props.nativeForegroundAndroid).toEqual(
+      expect.objectContaining({ type: 'RippleAndroid' }),
+    );
   });
 
   it('moves on to the password from the keyboard', async () => {

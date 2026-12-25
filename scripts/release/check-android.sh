@@ -28,9 +28,11 @@ about=$("$tools/aapt2" dump badging "$apk")
 manifest=$("$tools/aapt2" dump xmltree --file AndroidManifest.xml "$apk")
 [[ $manifest != *usesCleartextTraffic* ]] || fail 'The app allows unencrypted calls.'
 
+"$tools/aapt2" dump permissions "$apk" | node "$(dirname "$0")/check-permissions.ts"
+
 unzip -p "$apk" assets/index.android.bundle > "$RUNNER_TEMP/bundle"
 ! grep -q 'localhost:4010' "$RUNNER_TEMP/bundle" || fail 'The app calls the fake server of the device tests.'
 grep -q 'https://88-96-40-32.sslip.io' "$RUNNER_TEMP/bundle" || fail 'The app does not call the real server.'
 
 echo "${about%%$'\n'*}"
-echo 'The app is signed, numbered and calls the real server.'
+echo 'The app is signed, numbered, asks only for the permissions it needs and calls the real server.'

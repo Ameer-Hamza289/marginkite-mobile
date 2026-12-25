@@ -1,6 +1,7 @@
+import type { Glance } from '@/features/business';
 import { money, shortDay } from '@/shared/format';
 
-import type { CourierMoney, Payout, Problem } from './api';
+import { type CourierMoney, type Payout, type Problem, readMoney } from './api';
 
 export const counted = (count: number, one: string) => `${count} ${count === 1 ? one : `${one}s`}`;
 
@@ -52,3 +53,27 @@ export function comparison({ diff }: Payout, currency: string) {
   if (diff > 0) return { text: `${money(diff, currency)} more`, tone: 'good' as const };
   return { text: `${money(-diff, currency)} less`, tone: 'danger' as const };
 }
+
+/** What is asked before a payout's amount is left unsaved, or while it is being saved. */
+export const leaving = {
+  discard: {
+    title: 'Discard the amount you typed?',
+    text: 'It has not been saved yet.',
+    yes: 'Discard',
+    no: 'Keep it',
+    destructive: true,
+  },
+  leaveIt: {
+    title: 'Leave while it is being saved?',
+    text: 'It goes on without this page. The list of payouts then shows whether it was saved.',
+    yes: 'Leave',
+    no: 'Stay',
+  },
+};
+
+/** On the way to the page: the cash that couriers still have to pay out. */
+export const courierMoneyGlance: Glance<CourierMoney> = {
+  read: readMoney,
+  status: ({ totals }, { currency }) =>
+    totals.owed > 0 ? `${money(totals.owed, currency)} still with couriers` : undefined,
+};
