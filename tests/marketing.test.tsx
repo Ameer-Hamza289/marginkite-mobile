@@ -1,5 +1,5 @@
 import { HttpResponse } from 'msw';
-import { Linking } from 'react-native';
+import { AccessibilityInfo, Linking } from 'react-native';
 
 import { marketingReport } from '../e2e/reports.ts';
 
@@ -129,7 +129,7 @@ it.each([
 
 it.each([
   [{ meta: { status: 'demo' } }, {}, /^Connect Meta Ads/],
-  [{ meta: { status: 'error', error: 'Token expired' } }, {}, 'Meta did not answer: Token expired'],
+  [{ adSpend: { status: 'demo' } }, {}, /^MarginKite does not have your ad spend yet/],
   [{}, { metaAccount: { currency: 'USD', fx: 1 } }, /billed in USD\. Set its exchange rate/],
   [{}, { metaAccount: { currency: null, fx: 1 } }, /^Meta did not say which currency/],
 ])('shows only where orders came from without ad figures: %j %j', async (meta, changes, why) => {
@@ -141,12 +141,40 @@ it.each([
   expect(screen.queryByText('Campaigns')).not.toBeOnTheScreen();
 });
 
+it.each([
+  [{ meta: { status: 'error', error: 'Meta said 500' } }, 'Meta Ads did not answer'],
+  [{ adSpend: { status: 'error', error: 'Timed out' } }, 'Your ad spend could not be read'],
+])('says plainly what failed, and can ask again: %j', async (connections, title) => {
+  answer(connections);
+  await open();
+  expect(await screen.findByText(title)).toBeOnTheScreen();
+  expect(screen.queryByText(/said 500|Timed out/)).not.toBeOnTheScreen();
+  expect(screen.queryByText('Spent on ads')).not.toBeOnTheScreen();
+  expect(screen.getByText('Where orders came from')).toBeOnTheScreen();
+
+  answer();
+  await press('Try again');
+  expect(await screen.findByLabelText('Spent on ads: Rs 42,000')).toBeOnTheScreen();
+});
+
+it('tells the owner to reconnect Meta when it no longer lets MarginKite in', async () => {
+  const announce = jest.spyOn(AccessibilityInfo, 'announceForAccessibility');
+  answer({ meta: { status: 'error', error: 'Token expired' } });
+  await open();
+  expect(await screen.findByText('Meta Ads needs connecting again')).toBeOnTheScreen();
+  expect(screen.getByText(/^Reconnect Meta Ads on the web dashboard/)).toBeOnTheScreen();
+  expect(announce).toHaveBeenCalledWith(expect.stringMatching(/^Meta Ads needs connecting again/));
+  expect(screen.queryByText('Try again')).not.toBeOnTheScreen();
+  expect(screen.queryByText(/Token expired/)).not.toBeOnTheScreen();
+});
+
 it.each(['/marketing', '/marketing/c-watch'])(
   'takes a failed read of the orders for no loss: %s',
   async (path) => {
     answer({ orders: { status: 'error', error: 'Shopify said 500' } });
     await open(path);
-    expect(await screen.findByText(/could not be read: Shopify said 500/)).toBeOnTheScreen();
+    expect(await screen.findByText(/^Your orders could not be read/)).toBeOnTheScreen();
+    expect(screen.queryByText(/Shopify said 500/)).not.toBeOnTheScreen();
     expect(screen.queryByText(/Rs/)).not.toBeOnTheScreen();
   },
 );

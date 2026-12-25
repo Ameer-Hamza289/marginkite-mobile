@@ -4,16 +4,30 @@ import { useState } from 'react';
 import { costsWarning, DaysChips, type Page, recentDays, StorePage } from '@/features/business';
 import { money, percent, quantity } from '@/shared/format';
 import { openLink } from '@/shared/links';
-import { Button, Card, DetailRow, ErrorText, FigureRow, ShortList, Stat, Text } from '@/shared/ui';
+import {
+  Button,
+  Card,
+  DetailRow,
+  EmptyState,
+  ErrorState,
+  ErrorText,
+  FigureRow,
+  ShortList,
+  Stat,
+  Text,
+  useAnnounce,
+} from '@/shared/ui';
 
 import { type MarketingReport, readMarketing } from './api';
 import {
+  aboutCampaigns,
+  adsFailure,
   adsProblem,
   campaignLine,
+  type Failure,
   fineShare,
-  isUnnamed,
   knowsOutcomes,
-  ordersProblem,
+  ordersFailure,
   ordersText,
   times,
 } from './words';
@@ -38,22 +52,6 @@ function Totals({ report, currency, days }: CardProps) {
       ) : null}
     </Card>
   );
-}
-
-/** What the figures beside the campaigns are. */
-function aboutCampaigns(report: MarketingReport) {
-  if (report.connections.postex.status === 'demo') {
-    return 'Only sales are known. Connect your courier on the web dashboard to see what is left of them.';
-  }
-  if (!knowsOutcomes(report)) {
-    return 'A courier did not answer, so only sales are known, not what was left of them.';
-  }
-  const profit =
-    'What each one leaves after product cost, couriers, returns and its ads. Orders on the way are counted at your usual delivery rate.';
-  // Such orders are missing from the campaign that brought them.
-  return report.campaigns.some(isUnnamed)
-    ? `${profit} Some orders do not say which campaign brought them, so the others can look worse than they are.`
-    : profit;
 }
 
 function Campaigns({ report, currency, days }: CardProps) {
@@ -132,11 +130,32 @@ function Sources({ report: { sources }, currency }: CardProps) {
   );
 }
 
-function Report({ page: { data, store }, days }: { page: Page<MarketingReport>; days: number }) {
+/** A failure with a title, read out, and Try again only where asking again can help. */
+function FailureState({ failure, onRetry }: { failure: Failure; onRetry: () => void }) {
+  const { title, message, canRetry } = failure;
+  useAnnounce(canRetry ? undefined : `${title}. ${message}`);
+  if (canRetry) return <ErrorState title={title} message={message} onRetry={onRetry} />;
+  return <EmptyState icon="megaphone-outline" title={title} message={message} />;
+}
+
+type ReportProps = { page: Page<MarketingReport>; days: number };
+
+function Report({ page, days }: ReportProps) {
+  const { data, store } = page;
   const { currency } = store;
-  const failure = ordersProblem(data);
-  if (failure) return <ErrorText message={failure} />;
+  const retry = () => void page.readAgain();
+  const failure = ordersFailure(data);
+  if (failure) return <FailureState failure={failure} onRetry={retry} />;
   const cards = { report: data, currency, days };
+  const adsFailed = adsFailure(data);
+  if (adsFailed) {
+    return (
+      <>
+        <FailureState failure={adsFailed} onRetry={retry} />
+        <Sources {...cards} />
+      </>
+    );
+  }
   const problem = adsProblem(data, currency);
   if (problem) {
     return (

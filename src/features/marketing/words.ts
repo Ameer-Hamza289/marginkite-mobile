@@ -15,18 +15,52 @@ export const fineShare = (share: number) =>
 export const knowsOutcomes = ({ connections: { postex } }: MarketingReport) =>
   postex.status === 'live' && !postex.partial?.length;
 
+/** What failed, in plain words: the server's own ("Token expired") tell the owner nothing to do. */
+export type Failure = { title: string; message: string; canRetry: boolean };
+
+const tryLater = 'Try again in a few minutes.';
+
 /** Without the store's orders, every campaign would seem to have sold nothing. */
-export function ordersProblem({ connections: { orders } }: MarketingReport): string | undefined {
-  return orders.status === 'error' ? `Your orders could not be read: ${orders.error}` : undefined;
+export function ordersFailure({ connections: { orders } }: MarketingReport): Failure | undefined {
+  if (orders.status !== 'error') return undefined;
+  return { title: 'Your orders could not be read', message: tryLater, canRetry: true };
 }
+
+/** Asking again cannot help when Meta no longer lets MarginKite in. */
+const isLockedOut = (error: string | null | undefined) =>
+  /token|expired|revoked|permission|reconnect/i.test(error ?? '');
+
+/** Without the spend, every figure built on it would be invented or zero. */
+export function adsFailure({
+  connections: { meta, adSpend },
+}: MarketingReport): Failure | undefined {
+  if (meta.status === 'error' && isLockedOut(meta.error)) {
+    const message = 'Reconnect Meta Ads on the web dashboard to see what your ads bring in.';
+    return { title: 'Meta Ads needs connecting again', message, canRetry: false };
+  }
+  if (meta.status === 'error') {
+    return { title: 'Meta Ads did not answer', message: tryLater, canRetry: true };
+  }
+  if (adSpend?.status === 'error') {
+    return { title: 'Your ad spend could not be read', message: tryLater, canRetry: true };
+  }
+  return undefined;
+}
+
+const inWords = (failure: Failure | undefined) => failure && `${failure.title}. ${failure.message}`;
+
+export const ordersProblem = (report: MarketingReport) => inWords(ordersFailure(report));
 
 /** Why the ad figures cannot be shown, if so. */
 export function adsProblem(report: MarketingReport, currency: string): string | undefined {
   const { connections, metaAccount } = report;
-  const { status, error } = connections.meta;
-  if (status === 'demo')
+  if (connections.meta.status === 'demo')
     return 'Connect Meta Ads on the web dashboard to see what your ads bring in.';
-  if (status === 'error') return `Meta did not answer: ${error}`;
+  const failure = adsFailure(report);
+  if (failure) return inWords(failure);
+  if (connections.adSpend?.status === 'demo') {
+    return 'MarginKite does not have your ad spend yet. Check Meta Ads on the web dashboard.';
+  }
   // Without a rate the server passes the amounts on as they are.
   if (!metaAccount || metaAccount.fx !== 1 || metaAccount.currency === currency) return undefined;
   const billedIn = metaAccount.currency;
@@ -60,4 +94,20 @@ export function campaignLine(campaign: Campaign, currency: string, hasOutcomes: 
     note: expectedProfit < 0 ? 'Loss' : 'Profit',
     tone: expectedProfit < 0 ? ('danger' as const) : ('good' as const),
   };
+}
+
+/** What the figures beside the campaigns are. */
+export function aboutCampaigns(report: MarketingReport) {
+  if (report.connections.postex.status === 'demo') {
+    return 'Only sales are known. Connect your courier on the web dashboard to see what is left of them.';
+  }
+  if (!knowsOutcomes(report)) {
+    return 'A courier did not answer, so only sales are known, not what was left of them.';
+  }
+  const profit =
+    'What each one leaves after product cost, couriers, returns and its ads. Orders on the way are counted at your usual delivery rate.';
+  // Such orders are missing from the campaign that brought them.
+  return report.campaigns.some(isUnnamed)
+    ? `${profit} Some orders do not say which campaign brought them, so the others can look worse than they are.`
+    : profit;
 }
