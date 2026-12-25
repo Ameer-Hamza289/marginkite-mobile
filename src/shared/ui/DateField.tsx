@@ -99,19 +99,46 @@ function Box({ label, isOpen, hasError, onPress, testID, children }: BoxProps) {
   );
 }
 
+type CalendarProps = Pick<Props, 'value' | 'clearLabel' | 'onChange'> & { day: string };
+
+/** Opening and closing the calendar, and what that does to the day. */
+function useCalendar({ value, day, clearLabel, onChange }: CalendarProps) {
+  const [isOpen, setIsOpen] = useState(false);
+  // A day that may stay empty, filled in only by opening the calendar: closing it without a pick empties it again.
+  const [isOnlyOpened, setIsOnlyOpened] = useState(false);
+
+  const open = () => {
+    // This calendar shows a day as chosen from the start, and does not report a press on that one.
+    if (isInline && !value) {
+      onChange(day);
+      setIsOnlyOpened(Boolean(clearLabel));
+    }
+    setIsOpen(true);
+  };
+  const close = () => {
+    if (isOnlyOpened) onChange('');
+    setIsOnlyOpened(false);
+    setIsOpen(false);
+  };
+  const pick = (picked: string) => {
+    setIsOnlyOpened(false);
+    onChange(picked);
+  };
+  const toggle = () => {
+    Keyboard.dismiss();
+    if (isOpen) close();
+    else open();
+  };
+  return { isOpen, toggle, close, pick };
+}
+
 /** Picks a calendar day with the phone's own picker: a dialog on Android, below the field on an iPhone. */
 export function DateField({ label, value, onChange, placeholder = 'Pick a day', ...rest }: Props) {
   const { first, last, error, clearLabel, testID } = rest;
-  const [isOpen, setIsOpen] = useState(false);
   const shown = value ? fullDay(value) : placeholder;
   const day = value || first || last || toDay(new Date());
+  const { isOpen, toggle, close, pick } = useCalendar({ value, day, clearLabel, onChange });
 
-  const toggle = () => {
-    Keyboard.dismiss();
-    // This calendar shows a day as chosen from the start, and does not report a press on that one.
-    if (isInline && !value) onChange(day);
-    setIsOpen(!isOpen);
-  };
   return (
     <View style={styles.field}>
       <Text size="label" strong>
@@ -129,13 +156,7 @@ export function DateField({ label, value, onChange, placeholder = 'Pick a day', 
         </Text>
       </Box>
       {isOpen ? (
-        <Picker
-          day={day}
-          first={first}
-          last={last}
-          onChange={onChange}
-          onClose={() => setIsOpen(false)}
-        />
+        <Picker day={day} first={first} last={last} onChange={pick} onClose={close} />
       ) : null}
       {value && clearLabel ? (
         <Button label={clearLabel} variant="quiet" onPress={() => onChange('')} />

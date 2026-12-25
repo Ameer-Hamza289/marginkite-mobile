@@ -243,6 +243,34 @@ describe('adding an expense', () => {
     });
   });
 
+  it('keeps going when the last date is opened and closed without a pick', async () => {
+    const held = books();
+    await open('/expenses/new');
+    await type('What for', 'Packer salary');
+    await type('Amount', '30000');
+    await press('Every month');
+    await press('Last date (optional): Keeps going');
+    expect(await button('Last date (optional): Jan 15, 2026')).toBeOnTheScreen();
+    await press('Done');
+    expect(await button('Last date (optional): Keeps going')).toBeOnTheScreen();
+    await press('Last date (optional): Keeps going');
+    await press('Last date (optional): Jan 15, 2026');
+    expect(await button('Last date (optional): Keeps going')).toBeOnTheScreen();
+    await press('Add expense');
+
+    await waitFor(() => expect(held.sent).toHaveLength(1));
+    expect(held.sent[0]?.body).toMatchObject({ repeat: { every: 'month', until: null } });
+  });
+
+  it('keeps a first date that was opened and closed without a pick', async () => {
+    books();
+    await open('/expenses/new');
+    await press('Every month');
+    await press('First date: Jan 15, 2026');
+    await press('Done');
+    expect(await button('First date: Jan 15, 2026')).toBeOnTheScreen();
+  });
+
   it('marks what is missing', async () => {
     const held = books();
     await open('/expenses/new');
