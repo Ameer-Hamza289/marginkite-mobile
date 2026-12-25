@@ -149,12 +149,44 @@ describe('the store', () => {
     serve();
     const error = 'Pick a time zone, e.g. Asia/Karachi';
     server.use(put('/api/store', reply({ error }, 400)));
+    answerQuestions(true);
     await open('/settings/store');
     // A zone that this phone knows and the server does not.
     await type('Time zone', 'Asia/Dubai');
     await press('Save');
     expect(await screen.findByText(error)).toBeOnTheScreen();
     expect(screen.getByLabelText('Time zone')).toHaveProp('value', 'Asia/Dubai');
+  });
+
+  it('gets a new currency only after a yes that names what changes', async () => {
+    const sent = serve();
+    let asked = answerQuestions(false);
+    await open('/settings/store');
+    await type('Currency', 'aed');
+    await press('Save');
+    expect(asked[0]!.text).toMatch(/Rs 4,500 becomes AED.4,500/);
+    expect(sent).toEqual([]);
+    expect(screen.getByLabelText('Currency')).toHaveProp('value', 'aed');
+
+    asked = answerQuestions(true);
+    await press('Save');
+    await waitFor(() => expect(sent.map(({ body }) => body)).toEqual([{ currency: 'AED' }]));
+    expect(asked).toHaveLength(1);
+  });
+
+  it('can be renamed without a word about a currency that is still a guess', async () => {
+    const sent = serve();
+    const me = createFakeSettings()('GET', '/api/me', {})!.body as { store: object };
+    server.use(
+      get('/api/me', reply({ ...me, store: { ...me.store, localeSet: false } } as JsonBodyType)),
+    );
+    const asked = answerQuestions(false);
+    await open('/settings/store');
+    expect(await button('Save')).toBeDisabled();
+    await type('Store name', 'Pearl Palace');
+    await press('Save');
+    await waitFor(() => expect(sent.map(({ body }) => body)).toEqual([{ name: 'Pearl Palace' }]));
+    expect(asked).toEqual([]);
   });
 
   it('may have been saved when no answer comes', async () => {
@@ -177,6 +209,7 @@ describe('the store on the other pages', () => {
     server.use(get('/api/dashboard', (asked) => held.then(() => answerDashboard()(asked))));
     await type('Store name', 'Pearl Palace');
     await type('Currency', 'AED');
+    answerQuestions(true);
     await press('Save');
     expect(await screen.findByLabelText('Currency: AED')).toBeOnTheScreen();
     answer();
@@ -186,20 +219,18 @@ describe('the store on the other pages', () => {
     expect(await screen.findAllByLabelText(/AED/)).not.toHaveLength(0);
   });
 
-  it.each([
-    ['confirmed as it is', undefined, 'Asia/Karachi'],
-    ['corrected', 'Asia/Dubai', 'Asia/Dubai'],
-  ])('is sent whole while it is a guess, when %s', async (_how, typed, timezone) => {
+  it('gets the currency along with a new time zone while both are a guess', async () => {
     const sent = serve();
     const me = createFakeSettings()('GET', '/api/me', {})!.body as { store: object };
     const guessed = { ...me, store: { ...me.store, localeSet: false } };
     server.use(get('/api/me', reply(guessed as JsonBodyType)));
+    answerQuestions(true);
     await open('/settings/store');
-    if (typed) await type('Time zone', typed);
+    await type('Time zone', 'Asia/Dubai');
     await press('Save');
     await waitFor(() => expect(sent).toHaveLength(1));
     // Without the currency, the server would guess another one from the new time zone.
-    expect(sent[0]!.body).toEqual({ currency: 'PKR', timezone });
+    expect(sent[0]!.body).toEqual({ currency: 'PKR', timezone: 'Asia/Dubai' });
   });
 });
 
@@ -317,14 +348,19 @@ describe('the team', () => {
       { method: 'POST', path: '/api/team/invites', body: { role: 'support' } },
     ]);
     const asked = answerQuestions(false);
+    expect(screen.queryByRole('button', { name: 'Done, I sent it' })).not.toBeOnTheScreen();
     await press('Share link');
     await waitFor(() => expect(shared).toHaveBeenCalledTimes(1));
     expect(shared.mock.calls[0]![0]).toEqual({
       message: expect.stringMatching(/^Join Pearl House on MarginKite: https:.*made-up$/),
     });
+    // Android says "shared" also when it was sent to no one, so only the person can say that it was.
     await press('Back');
+    expect(asked.map(({ title }) => title)).toEqual(['Did you send the link?']);
+    expect(screen.getByText(/invite=made-up$/)).toBeOnTheScreen();
+    await press('Done, I sent it');
     expect(await screen.findByText('Team')).toBeOnTheScreen();
-    expect(asked).toEqual([]);
+    expect(asked).toHaveLength(1);
   });
 
   it('is told what to do when a link may have been made without being shown', async () => {
@@ -348,7 +384,7 @@ describe('the team', () => {
     await waitFor(() => expect(screen.queryByText('Invites not used yet')).not.toBeOnTheScreen());
     expect(asked.map(({ title }) => title)).toEqual([
       // The link is not shown a second time.
-      'Leave without sharing the link?',
+      'Did you send the link?',
       'Cancel this invite?',
     ]);
     expect(sent.at(-1)).toMatchObject({ method: 'DELETE' });
@@ -365,6 +401,56 @@ describe('the team', () => {
       await screen.findByLabelText('Bilal Raza, bilal@example.com, Store manager'),
     ).toBeOnTheScreen();
     expect(sent).toEqual([{ method: 'PUT', path: bilal, body: { role: 'manager' } }]);
+  });
+
+  it('gets or loses an admin only after a yes', async () => {
+    const sent = serve();
+    let asked = answerQuestions(false);
+    await open('/settings/member/u2');
+    await press('Admin');
+    await press('Save');
+    expect(asked[0]!.title).toBe('Make Bilal Raza an admin?');
+    expect(sent).toEqual([]);
+
+    asked = answerQuestions(true);
+    await press('Save');
+    await press(/^Bilal Raza, bilal@example.com, Admin/);
+    await press('Staff');
+    await press('Save');
+    expect(await screen.findByLabelText(/^Bilal Raza, .*, Staff/)).toBeOnTheScreen();
+    expect(asked.map(({ title }) => title)).toEqual([
+      'Make Bilal Raza an admin?',
+      'Take admin from Bilal Raza?',
+    ]);
+    expect(sent.map(({ body }) => body)).toEqual([{ role: 'admin' }, { role: 'staff' }]);
+  });
+
+  it('is managed by an admin too, all but the owner and themselves', async () => {
+    serve('admin');
+    const team = [
+      { id: 'u1', name: 'Sana Iqbal', email: 'sana@example.com', role: 'admin' },
+      { id: 'u2', name: 'Bilal Raza', email: 'bilal@example.com', role: 'admin' },
+      { id: 'u3', name: 'Omar Khan', email: 'omar@example.com', role: 'owner' },
+    ];
+    server.use(get('/api/team', reply({ members: team, invites: [] })));
+    await open();
+    expect(await button('Edit store')).toBeEnabled();
+    expect(await button('Invite someone')).toBeEnabled();
+    expect(await button(/^Bilal Raza/)).toBeEnabled();
+    for (const name of [/^Omar Khan/, /^Sana Iqbal/]) {
+      expect(screen.queryByRole('button', { name })).not.toBeOnTheScreen();
+    }
+  });
+
+  it.each(['u1', 'u3'])('has no form for an admin who follows a link to %s', async (id) => {
+    serve('admin');
+    const team = [
+      { id: 'u1', name: 'Sana Iqbal', email: 'sana@example.com', role: 'admin' },
+      { id: 'u3', name: 'Omar Khan', email: 'omar@example.com', role: 'owner' },
+    ];
+    server.use(get('/api/team', reply({ members: team, invites: [] })));
+    await open(`/settings/member/${id}`);
+    expect(await screen.findByText('This cannot be changed')).toBeOnTheScreen();
   });
 
   it('loses someone only after a yes', async () => {

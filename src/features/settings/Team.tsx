@@ -82,6 +82,7 @@ export function Invites({ settings, mayManage, timezone, isOutdated }: Props) {
     setLast(id);
     cancelling.run(id);
   };
+  const mayCancel = mayManage && !isOutdated && !cancelling.isPending;
   return (
     <Card title="Invites not used yet" icon="mail-outline">
       {settings.invites.map((invite) => (
@@ -90,12 +91,8 @@ export function Invites({ settings, mayManage, timezone, isOutdated }: Props) {
           title={roleNames[invite.role]}
           details={`Ends ${whenText(timezone, invite.expires_at, new Date())}`}
           value={cancelling.isPending && last === invite.id ? 'Cancelling' : undefined}
-          note={mayManage && !cancelling.isPending ? 'Cancel' : undefined}
-          onPress={
-            mayManage && !isOutdated && !cancelling.isPending
-              ? () => void cancel(invite)
-              : undefined
-          }
+          note={mayCancel ? 'Cancel' : undefined}
+          onPress={mayCancel ? () => void cancel(invite) : undefined}
         />
       ))}
       <ErrorText message={problem} />

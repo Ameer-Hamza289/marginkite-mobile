@@ -1,12 +1,12 @@
 import { useState } from 'react';
 
-import { type Page, useStoreChange } from '@/features/business';
+import { type Page, StoreScroll, useStoreChange } from '@/features/business';
 import { isSameTimezone } from '@/shared/format';
-import { Button, Card, ErrorText, Text, TextField } from '@/shared/ui';
+import { BottomBar, Button, Card, ErrorText, questions, Text, TextField } from '@/shared/ui';
 
 import { AdminPage } from './AdminPage';
 import { saveStore, STORE_SETTINGS, type StoreFields, type StoreSettings } from './api';
-import { changesOf, type Problems, problemsOf } from './fields';
+import { changesLocale, changesOf, localeEffect, type Problems, problemsOf } from './fields';
 
 const timezoneOfPhone = () => Intl.DateTimeFormat().resolvedOptions().timeZone;
 
@@ -73,15 +73,26 @@ function LocaleCard({ fields, problems, onChange }: CardProps) {
   );
 }
 
-function StoreForm({ data, isOutdated, isReading }: Page<StoreSettings>) {
-  const { id, name, currency, timezone, localeSet } = data.store;
+const askAboutLocale = (saved: StoreFields, changes: Partial<StoreFields>) =>
+  questions.ask({
+    title: 'Change this for the whole store?',
+    text: localeEffect(saved, changes),
+    yes: 'Change',
+    no: 'Keep it',
+  });
+
+const incomplete = (problems: Problems) =>
+  Object.keys(problems).length ? 'Not saved yet. Correct what is marked.' : undefined;
+
+function StoreForm({ page }: { page: Page<StoreSettings> }) {
+  const { id, name, currency, timezone, localeSet } = page.data.store;
   const saved = { name, currency, timezone };
   // Only what was typed. The rest goes on following the server.
   const [typed, setTyped] = useState<Partial<StoreFields>>({});
   const [problems, setProblems] = useState<Problems>({});
   const fields = { ...saved, ...typed };
-  const changes = changesOf(fields, localeSet ? saved : { name });
-  const isFilledIn = Object.keys(changesOf(fields, saved)).length > 0;
+  const changes = changesOf(fields, { ...saved, localeSet });
+  const isFilledIn = Object.keys(changes).length > 0;
   const saving = useStoreChange({
     storeId: id,
     change: saveStore,
@@ -91,10 +102,11 @@ function StoreForm({ data, isOutdated, isReading }: Page<StoreSettings>) {
     isFilledIn,
   });
 
-  const save = () => {
+  const save = async () => {
     const found = problemsOf(fields);
     setProblems(found);
-    if (!Object.keys(found).length) saving.run(changes);
+    if (Object.keys(found).length) return;
+    if (!changesLocale(changes) || (await askAboutLocale(saved, changes))) saving.run(changes);
   };
   const card = {
     fields,
@@ -104,24 +116,25 @@ function StoreForm({ data, isOutdated, isReading }: Page<StoreSettings>) {
       setProblems({});
     },
   };
-  const isIncomplete = Object.keys(problems).length > 0;
-  return (
-    <>
-      <NameCard {...card} />
-      <LocaleCard {...card} />
-      <ErrorText
-        message={isIncomplete ? 'Not saved yet. Correct what is marked.' : saving.problem}
-      />
+  const bar = (
+    <BottomBar>
+      <ErrorText message={incomplete(problems) ?? saving.problem} />
       <Button
         label="Save"
         loading={saving.isPending}
-        disabled={!Object.keys(changes).length || isOutdated || isReading}
-        onPress={save}
+        disabled={!isFilledIn || page.isOutdated || page.isReading}
+        onPress={() => void save()}
       />
-    </>
+    </BottomBar>
+  );
+  return (
+    <StoreScroll page={page} bar={bar}>
+      <NameCard {...card} />
+      <LocaleCard {...card} />
+    </StoreScroll>
   );
 }
 
 export function EditStoreScreen() {
-  return <AdminPage title="Edit store">{(page) => <StoreForm {...page} />}</AdminPage>;
+  return <AdminPage title="Edit store">{(page) => <StoreForm page={page} />}</AdminPage>;
 }
