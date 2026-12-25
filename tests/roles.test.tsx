@@ -36,6 +36,18 @@ it('lets someone in who has a new role in another of their stores', async () => 
 });
 
 describe('customer support', () => {
+  it('has no Business tab', async () => {
+    await openAs('support', '/');
+    await screen.findByLabelText('To confirm: 4');
+    expect(screen.queryByTestId('tab-business')).not.toBeOnTheScreen();
+  });
+
+  it('is told so when led to a page about figures', async () => {
+    const asked = await openAs('support', '/expenses', ['/api/expenses']);
+    expect(await screen.findByText('Not open to your role')).toBeOnTheScreen();
+    expect(asked).toEqual([]);
+  });
+
   it('sees what waits on Home without asking for the figures', async () => {
     const asked = await openAs('support', '/', ['/api/dashboard']);
 
@@ -62,15 +74,6 @@ describe('customer support', () => {
     expect(await screen.findByText('1× Pearl Watch (Gold)')).toBeOnTheScreen();
     expect(screen.queryByText('Profit')).not.toBeOnTheScreen();
   });
-});
-
-it('sends an inventory manager to the web, without the pages about orders', async () => {
-  const asked = await openAs('inventory', '/', ['/api/dashboard', '/api/ops/orders']);
-
-  expect(await screen.findByText('Your stock is on the web for now')).toBeOnTheScreen();
-  await waitFor(() => expect(screen.queryByTestId('tab-orders')).not.toBeOnTheScreen());
-  expect(screen.getByTestId('tab-account')).toBeOnTheScreen();
-  expect(asked).toEqual([]);
 });
 
 it.each(['/orders', '/order/1042', '/new-order', '/several-orders?ids=1042', '/load-sheet'])(

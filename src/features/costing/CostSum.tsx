@@ -5,7 +5,8 @@ import type { Rules } from './api';
 import { type Costs, priceFor } from './price';
 
 type Props = {
-  costs: Costs;
+  /** Undefined until it is typed what the product costs. */
+  costs?: Costs;
   rules: Rules;
   currency: string;
   /** What it sells for now, if it does. */
@@ -27,7 +28,7 @@ type MarginProps = { price: number; total: number; currency: string; label: stri
 
 /** The total cost and the price that the store's rules ask for, while the costs are typed. */
 export function CostSum({ costs, rules, currency, price }: Props) {
-  if (!costs.purchase) {
+  if (!costs) {
     return (
       <Card tone="ink">
         <Text color="textMuted">Enter what you pay for it to see the price it needs.</Text>

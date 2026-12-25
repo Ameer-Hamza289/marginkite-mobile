@@ -115,7 +115,7 @@ export function TrackScreen() {
   const back = () => (router.canGoBack() ? router.back() : router.replace('/shipping'));
   return (
     <Screen title="Track a parcel" onBack={back}>
-      <StoreGate>{(store) => <TrackForm store={store} />}</StoreGate>
+      <StoreGate area="orders">{(store) => <TrackForm store={store} />}</StoreGate>
     </Screen>
   );
 }

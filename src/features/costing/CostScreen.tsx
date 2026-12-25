@@ -7,8 +7,8 @@ import { Button, EmptyState, ErrorText, Text } from '@/shared/ui';
 import { type Costing, type CostRow, readCosting } from './api';
 import { CostAmounts, Kind, ShopifyPrice } from './CostFields';
 import { CostSum } from './CostSum';
-import { costsOf, fieldsOf } from './fields';
-import { useCostForm, useCostRemoval } from './useCostForm';
+import { costsOf, hasPurchase, isUsableSku } from './fields';
+import { useCostForm } from './useCostForm';
 import { nameOf } from './words';
 
 type Props = { row: CostRow; page: Page<Costing> };
@@ -19,59 +19,35 @@ const Name = ({ row }: { row: CostRow }) => (
 
 function CostForm({ row, page }: Props) {
   const { data: costing, store, isOutdated } = page;
-  const { fields, problems, onChange, save, saving } = useCostForm(row, page);
-  const removal = useCostRemoval(row, store.id);
-  const form = { row, costing, fields, problems, onChange };
-  const isIncomplete = Object.keys(problems).length > 0;
+  const { card, save, remove, isPending, message } = useCostForm(row, page);
+  const { fields } = card;
   return (
     <>
       <Name row={row} />
       <CostSum
-        costs={costsOf(fields)}
+        costs={hasPurchase(fields) ? costsOf(fields, costing) : undefined}
         rules={costing.rules}
         currency={store.currency}
         price={row.price}
       />
-      <Kind {...form} />
-      <CostAmounts {...form} />
-      <ShopifyPrice {...form} />
-      <ErrorText
-        message={isIncomplete ? 'Not saved yet. Correct what is marked.' : saving.problem}
-      />
+      <Kind {...card} />
+      <CostAmounts {...card} />
+      <ShopifyPrice {...card} />
+      <ErrorText message={message} />
       <Button
         label={fields.setsPrice ? 'Save cost and price' : 'Save cost'}
-        loading={saving.isPending}
-        disabled={isOutdated || removal.isPending}
+        loading={isPending}
+        disabled={isOutdated}
         onPress={() => void save()}
       />
-      <ErrorText message={removal.problem} />
       {row.item ? (
         <Button
           label="Remove cost"
           variant="quiet"
-          loading={removal.isPending}
-          disabled={isOutdated || saving.isPending}
-          onPress={() => void removal.remove()}
+          disabled={isOutdated || isPending}
+          onPress={() => void remove()}
         />
       ) : null}
-    </>
-  );
-}
-
-/** For staff, who can look but not change it. */
-function CostOnly({ row, page: { data, store } }: Props) {
-  if (!row.item) {
-    return <EmptyState title="No cost yet" message="The owner or a manager can add it." />;
-  }
-  return (
-    <>
-      <Name row={row} />
-      <CostSum
-        costs={costsOf(fieldsOf(row, data))}
-        rules={data.rules}
-        currency={store.currency}
-        price={row.price}
-      />
     </>
   );
 }
@@ -84,7 +60,15 @@ function OneCost(page: Page<Costing>) {
   if (found && found !== row) setRow(found);
 
   if (!row) return <EmptyState title="Product not found" message="Shopify may not have it now." />;
-  return page.canChange ? <CostForm row={row} page={page} /> : <CostOnly row={row} page={page} />;
+  if (row.sku && !isUsableSku(row.sku)) {
+    return (
+      <EmptyState
+        title={`${row.sku} cannot have a cost`}
+        message="Costs are kept by SKU, with only letters, digits, dots and dashes. Change this SKU in Shopify first."
+      />
+    );
+  }
+  return <CostForm row={row} page={page} />;
 }
 
 /** What one product costs the store, and the price it needs. */

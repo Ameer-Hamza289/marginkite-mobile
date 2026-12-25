@@ -1,13 +1,14 @@
+import { focusManager } from '@tanstack/react-query';
 import { HttpResponse, type JsonBodyType } from 'msw';
 
 import { type Question, questions } from '@/shared/ui';
 
 import { createFakeCosting } from '../e2e/costing.ts';
 
-import { fireEvent, openApp, screen, waitFor } from './support/app';
+import { act, fireEvent, openApp, screen, waitFor } from './support/app';
 import { button, press } from './support/orderActions';
 import { savedItems } from './support/secureStore';
-import { get, me, post, put, remove, reply, server } from './support/server';
+import { get, post, put, remove, reply, server } from './support/server';
 
 type Sent = { method: string; path: string; body: Record<string, unknown> };
 
@@ -53,7 +54,10 @@ function answerQuestions(yes: boolean) {
 beforeEach(() => {
   jest.useFakeTimers({ now: new Date('2026-01-15T09:00:00Z') });
 });
-afterEach(() => jest.restoreAllMocks());
+afterEach(async () => {
+  jest.restoreAllMocks();
+  await act(() => focusManager.setFocused(undefined));
+});
 
 describe('the list of costs', () => {
   it('opens from the Business tab and says what each product costs and leaves', async () => {
@@ -146,7 +150,7 @@ describe('the cost of a product', () => {
     await waitFor(() => expect(asked).toHaveLength(1));
     expect(asked[0]).toMatchObject({
       title: 'Sell Pearl Ring at Rs 3,500?',
-      text: 'Customers pay this from now on for all 2 variants.',
+      text: 'Customers pay this from now on for all 2 variants. It replaces Rs 2,500.',
     });
     expect(sent).toEqual([]);
 
@@ -242,13 +246,66 @@ describe('the cost of a product', () => {
     expect(sent).toEqual([{ method: 'DELETE', path: '/api/costing/items/RNG001', body: {} }]);
   });
 
-  it('is only for looking at for staff', async () => {
+  it('removes it without asking about what was typed', async () => {
     serve();
-    server.use(get('/api/me', reply({ ...me, store: { ...me.store, role: 'staff' } })));
+    const asked = answerQuestions(true);
     await open('/costing/RNG001');
-    expect(await screen.findByLabelText('Suggested price: Rs 3,799')).toBeOnTheScreen();
-    expect(screen.queryByText('Save cost')).not.toBeOnTheScreen();
-    expect(screen.queryByLabelText('You pay for one')).not.toBeOnTheScreen();
+    await type('You pay for one', '900');
+    await press('Remove cost');
+    expect(await button('Pearl Ring, RNG001, Rs 2,500, No cost yet')).toBeOnTheScreen();
+    expect(asked).toHaveLength(1);
+  });
+
+  it('does not replace what someone else saved meanwhile without saying so', async () => {
+    const sent = serve();
+    const elsewhere = createFakeCosting();
+    let reads = 0;
+    await open('/costing/RNG001');
+    await type('Note (optional)', 'From the market');
+    const body = { purchase: 1100, packaging: 300, shipping: 245, extras: { card: 100 } };
+    elsewhere('PUT', '/api/costing/items/RNG001', { ...body, markup: null, note: '' });
+    server.use(
+      get('/api/costing', () => {
+        reads += 1;
+        return HttpResponse.json(elsewhere('GET', '/api/costing', {})!.body as JsonBodyType);
+      }),
+    );
+    await act(() => focusManager.setFocused(false));
+    await act(() => focusManager.setFocused(true));
+    await waitFor(() => expect(reads).toBe(1));
+    await act(() => jest.advanceTimersByTimeAsync(10));
+    await press('Save cost');
+    expect(await screen.findByText(/^This cost was changed meanwhile/)).toBeOnTheScreen();
+    expect(sent).toEqual([]);
+    await press('Save cost');
+    await waitFor(() => expect(sent).toHaveLength(1));
+  });
+
+  it('says so when Shopify was not told', async () => {
+    serve();
+    server.use(put('/api/costing/items/RNG001', reply({ updatedVariants: 0 })));
+    await open('/costing/RNG001');
+    await type('You pay for one', '900');
+    await press('Save cost');
+    expect(await screen.findByText(/but Shopify was not changed/)).toBeOnTheScreen();
+  });
+
+  it('takes something that costs nothing to buy', async () => {
+    const sent = serve();
+    await open('/costing/RNG001');
+    await type('You pay for one', '0');
+    // 645 × 2.5
+    expect(await screen.findByLabelText('Suggested price: Rs 1,599')).toBeOnTheScreen();
+    await press('Save cost');
+    await waitFor(() => expect(sent[0]?.body).toMatchObject({ purchase: 0 }));
+  });
+
+  it('says which SKUs cannot have a cost', async () => {
+    const all = createFakeCosting()('GET', '/api/costing', {})!.body as { rows: object[] };
+    const row = { ...all.rows[0], key: 'RING 01', sku: 'RING 01', item: null, calc: null };
+    server.use(get('/api/costing', reply({ ...all, rows: [row] } as JsonBodyType)));
+    await open('/costing/RING%2001');
+    expect(await screen.findByText('RING 01 cannot have a cost')).toBeOnTheScreen();
   });
 
   it('says so when the product is gone', async () => {
@@ -331,12 +388,5 @@ describe('the pricing rules', () => {
     await press('Save rules');
     expect(await screen.findByText(/^Enter 2 to 5 letters/)).toBeOnTheScreen();
     expect(sent).toEqual([]);
-  });
-
-  it('is not for staff', async () => {
-    serve();
-    server.use(get('/api/me', reply({ ...me, store: { ...me.store, role: 'staff' } })));
-    await open('/costing/rules');
-    expect(await screen.findByText('Only for the owner and managers')).toBeOnTheScreen();
   });
 });

@@ -15,8 +15,14 @@ const costs = (purchase: number, more: Partial<Costs> = {}): Costs => ({
 });
 
 describe('the price a product needs', () => {
-  it('is the same as the one the server worked out', () => {
-    const { item, calc } = costing.rows.find((row) => row.calc)!;
+  it.each([
+    ['with decimals and an own cost', costing],
+    [
+      'with its own markup and a cost taken out',
+      costingReply.parse(replies['costing with its own markup'].body),
+    ],
+  ])('is the same as the one the server worked out: %s', (_, { rows, rules }) => {
+    const { item, calc } = rows.find((row) => row.calc)!;
     const { total, markup, price, compareAt } = priceFor(
       { ...item!, extras: extrasOf(item!, rules) },
       rules,
@@ -44,6 +50,10 @@ describe('the price a product needs', () => {
     expect(priceFor(costs(1700.01), rules).markup).toBe(2);
     expect(priceFor(costs(9000), rules).markup).toBe(1.8);
     expect(priceFor(costs(9000, { markup: 3 }), rules).markup).toBe(3);
+  });
+
+  it('leaves out a cost that the rules no longer name', () => {
+    expect(priceFor(costs(1000, { extras: { gone: 500 } }), rules).total).toBe(1000);
   });
 
   it('has no crossed-out price when the store wants none', () => {
@@ -77,6 +87,9 @@ describe('the kind of a product', () => {
     expect(categoryOf({ sku: 'ZZZ1', type: second!.type.toLowerCase() }, rules)?.type).toBe(
       second!.type,
     );
+    const ring = { ...first!, prefix: 'RING' };
+    const longer = { ...rules, categories: [{ ...first!, prefix: 'RI' }, ring] };
+    expect(categoryOf({ sku: 'RING001' }, longer)).toBe(ring);
     expect(categoryOf({ sku: null, type: null }, rules)).toBeUndefined();
   });
 });

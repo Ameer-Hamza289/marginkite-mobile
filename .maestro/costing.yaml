@@ -7,7 +7,7 @@ appId: com.marginkite.app
     env:
       PAGE: Costing
 - extendedWaitUntil:
-    visible: Products with a cost
+    visible: Products with a cost.*
     timeout: 180000
 - takeScreenshot: ${SCHEME}-costing
 - scrollUntilVisible:
@@ -27,7 +27,7 @@ appId: com.marginkite.app
     id: cost-purchase
 - inputText: '700'
 - scrollUntilVisible:
-    element: Suggested price
+    element: Suggested price.*
     direction: UP
     timeout: 180000
 - takeScreenshot: ${SCHEME}-costing-product

@@ -164,7 +164,7 @@ function SupplyForm({ storeId, isOutdated, supply }: FormProps) {
 
 export function NewSupplyScreen() {
   return (
-    <StorePage title="Add supply" parent="/supplies" read={readSupplies}>
+    <StorePage title="Add supply" parent="/supplies" read={readSupplies} area="stockChanges">
       {({ store, isOutdated }) => <SupplyForm storeId={store.id} isOutdated={isOutdated} />}
     </StorePage>
   );

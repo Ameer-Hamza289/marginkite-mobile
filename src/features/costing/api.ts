@@ -58,6 +58,8 @@ const row = z.object({
   /** The lowest and the highest price among its variants. */
   price: z.number().nullable(),
   priceMax: z.number().nullable(),
+  /** The crossed-out price in Shopify. */
+  compareAt: z.number().nullable(),
   /** What Shopify has as its cost. */
   shopifyCost: z.number().nullable(),
   item: item.nullable(),

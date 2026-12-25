@@ -1,6 +1,7 @@
 import { createFakeBusiness } from './business.ts';
 import { fakeTracking, marketingReport, shippingReport } from './reports.ts';
 import { fakeStrategy } from './strategy.ts';
+import { fakeStock } from './stock.ts';
 import { fakeStats } from './stats.ts';
 import { printedPage } from './printedPage.ts';
 import {
@@ -32,6 +33,9 @@ const ok = (body: unknown): Answer => ({ status: 200, body });
 const refused = (status: number, error: string): Answer => ({ status, body: { error } });
 
 const TOKEN = 'e2e-session';
+/** For whoever logs in with `stockEmail`, an inventory manager of the same store. */
+const STOCK_TOKEN = 'e2e-stock-session';
+const stockEmail = 'stock@example.com';
 const storeId = 's1';
 const live = { status: 'live' };
 const cities = ['Karachi', 'Lahore', 'Lala Musa', 'Multan', 'Rawalpindi'];
@@ -281,6 +285,16 @@ const actions: Record<string, Action> = {
  * Stands in for the MarginKite server while the built app is tested on a device. It keeps orders in memory
  * and has nothing behind it: no store, no courier. Logging in starts again with the same orders.
  */
+/** What an inventory manager may open: counts, without costs. */
+function forStock(method: string, path: string, business: ReturnType<typeof createFakeBusiness>) {
+  if (path === '/api/me') return ok({ ...me, store: { ...me.store, role: 'inventory' } });
+  if (path === '/api/desk/stock') return ok(fakeStock);
+  const isOpen = method === 'GET' && path.startsWith('/api/supplies');
+  return (
+    (isOpen && business(method, path, {})) || refused(403, "Inventory manager can't open this.")
+  );
+}
+
 export function createFakeServer() {
   let orders = freshOrders();
   let business = createFakeBusiness();
@@ -289,7 +303,7 @@ export function createFakeServer() {
     if (body?.password !== 'right-password') return refused(401, 'Wrong email or password.');
     orders = freshOrders();
     business = createFakeBusiness();
-    return ok({ token: TOKEN });
+    return ok({ token: body.email === stockEmail ? STOCK_TOKEN : TOKEN });
   }
 
   function change(id: string, name: string, body: Call['body']): Answer {
@@ -360,8 +374,9 @@ export function createFakeServer() {
     if (method !== 'GET' && !marked)
       return refused(403, 'The call does not say it is from the app.');
     if (path === '/auth/login') return logIn(body);
-    if (token !== TOKEN) return refused(401, 'Please log in.');
+    if (token !== TOKEN && token !== STOCK_TOKEN) return refused(401, 'Please log in.');
     if (path === '/auth/logout') return ok({ ok: true });
+    if (token === STOCK_TOKEN) return forStock(method, path, business);
     const [, id, name] = path.match(/^\/api\/ops\/orders\/(\d+)\/([a-z-]+)$/) ?? [];
     if (method === 'POST' && id && name) return change(id, name, body);
     if (method === 'POST' && path === '/api/ops/new-order') return takeOrder(body);

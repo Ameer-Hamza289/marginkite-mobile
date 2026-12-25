@@ -30,7 +30,8 @@ const toCents = (amount: number) => Math.round(amount * 100) / 100;
 
 /** The same sum as the server's, so that the price can be seen while the costs are typed. */
 export function priceFor(costs: Costs, rules: Rules) {
-  const extras = Object.values(costs.extras).reduce((sum, amount) => sum + amount, 0);
+  // Only what the rules still name: a cost can be taken out while a form is open.
+  const extras = rules.costFields.reduce((sum, { key }) => sum + (costs.extras[key] ?? 0), 0);
   const total = toCents(costs.purchase + costs.packaging + costs.shipping + toCents(extras));
   const tier = rules.tiers.find(({ upTo }) => upTo === null || total <= upTo);
   const markup = costs.markup || tier?.markup || 1;
@@ -46,10 +47,11 @@ export function categoryOf(
   { sku, type }: { sku: string | null; type?: string | null },
   { categories }: Rules,
 ): Category | undefined {
-  const prefix = (sku ?? '').toUpperCase().slice(0, 3);
+  const code = (sku ?? '').toUpperCase();
+  const longestFirst = [...categories].sort((one, two) => two.prefix.length - one.prefix.length);
   const kind = (type ?? '').toLowerCase();
   return (
-    categories.find((one) => one.prefix === prefix) ??
+    longestFirst.find(({ prefix }) => prefix && code.startsWith(prefix)) ??
     categories.find((one) => one.type && one.type.toLowerCase() === kind)
   );
 }

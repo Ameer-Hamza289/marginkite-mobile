@@ -48,6 +48,7 @@ const signedInPages = [
   'strategy/index',
   'strategy/planner',
   'strategy/[advice]',
+  'stock',
   'supplies/index',
   'supplies/new',
   'supplies/[id]/index',

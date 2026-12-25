@@ -112,6 +112,7 @@ function rowOf(product: Sold, item: Item | undefined, rules: Rules) {
     stock,
     price,
     priceMax: price,
+    compareAt: null,
     shopifyCost,
     category: categoryOf({ sku }, rules)?.prefix ?? null,
     item: item ?? null,

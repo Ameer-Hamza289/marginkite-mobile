@@ -71,24 +71,37 @@ async function logIn() {
   await record('switch store', '/api/stores/switch', { storeId: store.id });
 }
 
-/** Customer support gets the same replies with the store's costs and profit taken out. */
-async function readAsSupport(order: string) {
+/** Runs something as a new person of the team. */
+async function asMember(role: string, read: () => Promise<unknown>) {
   const owner = token;
-  const { body } = await ask('/api/team/invites', { role: 'support' });
+  const { body } = await ask('/api/team/invites', { role });
   const invite = new URL(body.link, BASE).searchParams.get('invite');
   const account = newAccount();
-  const signUp = await ask('/auth/signup', { ...account, name: 'Support', invite });
+  const signUp = await ask('/auth/signup', { ...account, name: 'Member', invite });
   expectStatus('sign up with an invite', signUp, [200]);
   const mobile = { headers: { 'x-mk-client': 'mobile' } };
   token = (await ask('/auth/login', account, mobile)).body.token;
-
-  await record('me as support', '/api/me');
-  await record('orders as support', '/api/ops/orders');
-  await record('order as support', order);
-  await record('service as support', '/api/ops/service');
-  await record('products to sell as support', '/api/ops/new-order');
+  await read();
   token = owner;
 }
+
+/** Customer support gets the same replies with the store's costs and profit taken out. */
+const readAsSupport = (order: string) =>
+  asMember('support', async () => {
+    await record('me as support', '/api/me');
+    await record('orders as support', '/api/ops/orders');
+    await record('order as support', order);
+    await record('service as support', '/api/ops/service');
+    await record('products to sell as support', '/api/ops/new-order');
+  });
+
+/** An inventory manager gets counts, without what anything costs. */
+const readAsInventory = (supply: string) =>
+  asMember('inventory', async () => {
+    await record('stock', '/api/desk/stock');
+    await record('supplies as inventory', '/api/supplies');
+    await record('supply history as inventory', `${supply}/history`);
+  });
 
 /** The server's own invented orders, shown until Shopify is connected. */
 async function readSampleStore() {
@@ -318,6 +331,10 @@ async function keepCosts() {
   await record('cost saved', cost, { ...priced, compareAtPrice: null }, { method: 'PUT' });
   await record('costing', '/api/costing');
   await record('costs sent', '/api/costing/sync-costs', {});
+  // A markup of its own, and a cost that the rules no longer name.
+  await ask('/api/costing/rules', rules, { method: 'PUT' });
+  await ask(cost, { ...details, purchase: 1999.99, markup: 2.2 }, { method: 'PUT' });
+  await record('costing with its own markup', '/api/costing');
   await record('cost removed', cost, {}, { method: 'DELETE' });
 }
 
@@ -330,6 +347,7 @@ async function countSupplies() {
   await record('supply edited', path, { ...details, lowAt: 200 }, { method: 'PUT' });
   await record('supplies', '/api/supplies');
   await record('supply history', `${path}/history`);
+  await readAsInventory(path);
   await record('supply removed', path, {}, { method: 'DELETE' });
 }
 

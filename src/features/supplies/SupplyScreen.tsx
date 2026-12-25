@@ -1,5 +1,6 @@
 import { useRouter } from 'expo-router';
 
+import { mayOpen } from '@/features/auth';
 import { useStoreChange } from '@/features/business';
 import { exactMoney, quantity, whenText } from '@/shared/format';
 import {
@@ -112,7 +113,9 @@ export function SupplyScreen() {
       {(supply, { data, store, isOutdated }) => (
         <>
           <InStock supply={supply} currency={store.currency} />
-          <Actions supply={supply} storeId={store.id} isOutdated={isOutdated} />
+          {mayOpen(store.role, 'stockChanges') ? (
+            <Actions supply={supply} storeId={store.id} isOutdated={isOutdated} />
+          ) : null}
           <History moves={data.moves} currency={store.currency} timezone={store.timezone} />
         </>
       )}

@@ -1,5 +1,6 @@
 import { type Href, useRouter } from 'expo-router';
 
+import { mayOpen } from '@/features/auth';
 import { type Page, StorePage } from '@/features/business';
 import { money, quantity } from '@/shared/format';
 import { Button, Card, DetailRow, EmptyState, FigureRow, Text } from '@/shared/ui';
@@ -12,12 +13,15 @@ const newSupply: Href = '/supplies/new';
 function Supplies({ data, store }: Page<{ supplies: Supply[] }>) {
   const router = useRouter();
   const { supplies } = data;
+  const mayChange = mayOpen(store.role, 'stockChanges');
   if (!supplies.length) {
     return (
       <EmptyState
         title="No supplies yet"
         message="Add your packaging and how many you have. Each booked parcel then takes what it uses, and you see it before you run out."
-        action={{ label: 'Add supply', onPress: () => router.push(newSupply) }}
+        action={
+          mayChange ? { label: 'Add supply', onPress: () => router.push(newSupply) } : undefined
+        }
       />
     );
   }
@@ -38,7 +42,7 @@ function Supplies({ data, store }: Page<{ supplies: Supply[] }>) {
         ))}
         {worth > 0 ? <FigureRow label="Worth" value={money(worth, store.currency)} /> : null}
       </Card>
-      <Button label="Add supply" onPress={() => router.push(newSupply)} />
+      {mayChange ? <Button label="Add supply" onPress={() => router.push(newSupply)} /> : null}
       <Text size="label" color="textMuted">
         The count goes down when a parcel is booked, here or with the courier directly.
       </Text>
@@ -49,7 +53,7 @@ function Supplies({ data, store }: Page<{ supplies: Supply[] }>) {
 /** What the store uses up with its parcels, and how long it lasts. */
 export function SuppliesScreen() {
   return (
-    <StorePage title="Supplies" parent="/business" read={readSupplies}>
+    <StorePage title="Supplies" parent="/business" read={readSupplies} area="stock">
       {(page) => <Supplies {...page} />}
     </StorePage>
   );

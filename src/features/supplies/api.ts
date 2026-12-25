@@ -6,7 +6,8 @@ const supply = z.object({
   id: z.string(),
   name: z.string(),
   onHand: z.number(),
-  unitCost: z.number(),
+  /** Left out for people who may not see costs, as is the value. */
+  unitCost: z.number().default(0),
   /** From this many on it counts as running low. */
   lowAt: z.number(),
   usePer: z.enum(['parcel', 'item']),
@@ -18,7 +19,7 @@ const supply = z.object({
   /** How long the stock lasts at the pace of the last days. Null while nothing was used. */
   daysLeft: z.number().nullable(),
   low: z.boolean(),
-  value: z.number(),
+  value: z.number().default(0),
 });
 export const suppliesReply = z.object({ supplies: z.array(supply) });
 

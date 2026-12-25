@@ -20,7 +20,12 @@ export const supplyRoute = (id: string) =>
 export function SupplyPage({ title, isForm, children }: SupplyPageProps) {
   const { id } = useLocalSearchParams<{ id: string }>();
   return (
-    <StorePage title={title} parent={isForm ? supplyRoute(id) : '/supplies'} read={readSupply(id)}>
+    <StorePage
+      title={title}
+      parent={isForm ? supplyRoute(id) : '/supplies'}
+      read={readSupply(id)}
+      area={isForm ? 'stockChanges' : 'stock'}
+    >
       {(page) =>
         page.data.supply ? (
           children(page.data.supply, page)

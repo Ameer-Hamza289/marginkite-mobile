@@ -1,7 +1,7 @@
 import { useLocalSearchParams, useNavigation, useRouter } from 'expo-router';
 import { useState } from 'react';
 
-import { useToken } from '@/features/auth';
+import { isManager, useToken } from '@/features/auth';
 import { type Page, savingProblem, StorePage } from '@/features/business';
 import { useOneAtATime } from '@/shared/api';
 import { amountIn, money, shortDay } from '@/shared/format';
@@ -113,11 +113,11 @@ function OnePayout({ page }: { page: Page<CourierMoney> }) {
   return (
     <>
       <Expected payout={payout} page={page} />
-      {page.canChange ? (
+      {isManager(page.store.role) ? (
         <Received payout={payout} page={page} />
       ) : (
         <Text size="label" color="textMuted">
-          Only an owner or admin can enter what reached the bank.
+          Only an owner, admin or store manager can enter what reached the bank.
         </Text>
       )}
     </>

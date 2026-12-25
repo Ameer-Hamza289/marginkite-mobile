@@ -71,19 +71,22 @@ export function fieldsOf(row: CostRow, costing: Costing): Fields {
 }
 
 /** What was typed, with nothing for what is empty or not a number yet. */
-export const costsOf = (fields: Fields): Costs => ({
+export const costsOf = (fields: Fields, { rules }: Costing): Costs => ({
   purchase: amountIn(fields.purchase) ?? 0,
   packaging: amountIn(fields.packaging) ?? 0,
   shipping: amountIn(fields.shipping) ?? 0,
   extras: Object.fromEntries(
-    Object.entries(fields.extras).map(([key, typed]) => [key, amountIn(typed) ?? 0]),
+    rules.costFields.map(({ key }) => [key, amountIn(fields.extras[key] ?? '') ?? 0]),
   ),
   markup: amountIn(fields.markup) || null,
 });
 
+/** Something can cost nothing to buy, such as what is made at home. */
+export const hasPurchase = ({ purchase }: Fields) => amountIn(purchase) !== undefined;
+
 /** The prices for Shopify as they stand in the form: typed, or else the suggested ones. */
-export function pricesOf(fields: Fields, { rules }: Costing) {
-  const { price, compareAt } = priceFor(costsOf(fields), rules);
+export function pricesOf(fields: Fields, costing: Costing) {
+  const { price, compareAt } = priceFor(costsOf(fields, costing), costing.rules);
   return {
     price: fields.price ?? written(price),
     compareAt: fields.compareAt ?? written(compareAt ?? 0),
@@ -131,7 +134,7 @@ export function problemsOf(
   const optional = { packaging: fields.packaging, shipping: fields.shipping, ...fields.extras };
   const found = [
     ['sku', row.sku ? undefined : skuProblem(skuOf(fields), taken)],
-    ['purchase', amountIn(fields.purchase) ? undefined : 'Enter what you pay for it'],
+    ['purchase', hasPurchase(fields) ? undefined : 'Enter what you pay for it'],
     ...Object.entries(optional).map(([name, typed]) => [
       name,
       isAmountOrEmpty(typed) ? undefined : 'Enter an amount, or nothing',
@@ -146,7 +149,7 @@ export function problemsOf(
 export function detailsOf(fields: Fields, row: CostRow, costing: Costing): CostDetails {
   const { price, compareAt } = pricesOf(fields, costing);
   return {
-    ...costsOf(fields),
+    ...costsOf(fields, costing),
     note: fields.note.trim(),
     productId: row.sku ? undefined : row.products[0]?.numericId,
     applyPrice: fields.setsPrice,

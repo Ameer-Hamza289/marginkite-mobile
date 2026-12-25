@@ -1,8 +1,8 @@
-import { RefreshControl, ScrollView, StyleSheet } from 'react-native';
+import { ScrollView, StyleSheet } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { spacing, useColors } from '@/shared/theme';
-import { Button, ErrorState, LoadingState, useAnnounce } from '@/shared/ui';
+import { spacing } from '@/shared/theme';
+import { PullToRefresh, Button, ErrorState, LoadingState, useAnnounce } from '@/shared/ui';
 
 import type { Store } from '../create/store';
 import { useContacts } from '../detail/followup/contacts';
@@ -49,7 +49,6 @@ type Props = {
 /** One message about several parcels of a courier. */
 export function WriteToCourier(props: Props) {
   const { store, courier, rows, ready, refreshing, onRefresh, onDone } = props;
-  const colors = useColors();
   const { bottom } = useSafeAreaInsets();
   const { data: contacts, error, refetch } = useContacts(store.id);
   const mark = useMarkFollowedUp(store.id, courier.parcels, onDone);
@@ -66,9 +65,7 @@ export function WriteToCourier(props: Props) {
       contentContainerStyle={[styles.content, { paddingBottom: spacing.lg + bottom }]}
       keyboardShouldPersistTaps="handled"
       automaticallyAdjustKeyboardInsets
-      refreshControl={
-        <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.brand} />
-      }
+      refreshControl={<PullToRefresh refreshing={refreshing} onRefresh={onRefresh} />}
     >
       {news ? (
         <Section title={news.title}>
