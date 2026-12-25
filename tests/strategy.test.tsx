@@ -205,6 +205,20 @@ describe('strategy', () => {
     },
   );
 
+  it.each([
+    [{ orders: 'error' }, 'Your orders could not be read'],
+    [{ postex: 'error' }, 'Your parcels could not be read'],
+  ])('offers to read again what did not answer: %j', async (connections, title) => {
+    answer({}, connections);
+    await open();
+    expect(await screen.findByText(title)).toBeOnTheScreen();
+    const asked = answer();
+    await press('Try again');
+    expect(await screen.findByLabelText('Profit: Rs 61,000')).toBeOnTheScreen();
+    // Past the server's cache, as pulling down does.
+    expect(asked).toEqual(['?days=60&refresh=1']);
+  });
+
   it('leaves ads out when their cost is not known', async () => {
     answer({ headline: { ...strategyReport.headline, spend: 0 }, leaks: [] }, { adSpend: 'error' });
     await open();

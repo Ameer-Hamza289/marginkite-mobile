@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 
 import { StorePage } from '@/features/business';
-import { EmptyState, ErrorText } from '@/shared/ui';
+import { EmptyState, ErrorState, ErrorText } from '@/shared/ui';
 
 import { readStrategy, type Strategy } from './api';
 import { gapsOf, problemOf } from './problem';
@@ -18,9 +18,15 @@ type Props = {
 export function StrategyPage({ title, parent, days, above, children }: Props) {
   return (
     <StorePage title={title} parent={parent} read={readStrategy(days)} above={above}>
-      {({ data, store }) => {
+      {({ data, store, readAgain }) => {
         const problem = problemOf(data, store.currency);
-        if (problem) return <EmptyState {...problem} />;
+        if (problem?.isFailure) {
+          const retry = () => void readAgain();
+          return <ErrorState title={problem.title} message={problem.message} onRetry={retry} />;
+        }
+        if (problem) {
+          return <EmptyState title={problem.title} message={problem.message} icon={problem.icon} />;
+        }
         return (
           <>
             {gapsOf(data).map((gap) => (
