@@ -387,6 +387,17 @@ describe('the pricing rules', () => {
     expect(sent[0]?.body).toMatchObject({ costFields: [], categories: [{ extras: {} }, {}] });
   });
 
+  it('wants each kind to have its own prefix', async () => {
+    const sent = serve();
+    await open('/costing/rules');
+    await press('Add a kind');
+    await fireEvent.changeText(await screen.findByTestId('category-label'), 'Rings again');
+    await fireEvent.changeText(screen.getByTestId('category-prefix'), ' rng ');
+    await press('Save rules');
+    expect(await screen.findByText('RNG is used by Rings. Enter another')).toBeOnTheScreen();
+    expect(sent).toEqual([]);
+  });
+
   it('opens the kind that is not right yet', async () => {
     const sent = serve();
     await open('/costing/rules');
