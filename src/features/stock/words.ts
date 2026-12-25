@@ -21,7 +21,7 @@ const NEVER = Number.MAX_SAFE_INTEGER;
 export const toRestock = (products: StockedProduct[]) =>
   products
     .filter(needsRestock)
-    .toSorted(
+    .sort(
       (one, other) =>
         Number(isOut(other)) - Number(isOut(one)) ||
         (one.daysLeft ?? NEVER) - (other.daysLeft ?? NEVER) ||
@@ -30,10 +30,10 @@ export const toRestock = (products: StockedProduct[]) =>
 
 /** The fewest first, and what Shopify does not count at the end. */
 export const byStock = (products: StockedProduct[]) =>
-  products.toSorted((one, other) => (one.inStock ?? NEVER) - (other.inStock ?? NEVER));
+  [...products].sort((one, other) => (one.inStock ?? NEVER) - (other.inStock ?? NEVER));
 
 export const bestSellers = (products: StockedProduct[]) =>
-  products.filter(({ sold30 }) => sold30 > 0).toSorted((one, other) => other.sold30 - one.sold30);
+  products.filter(({ sold30 }) => sold30 > 0).sort((one, other) => other.sold30 - one.sold30);
 
 export function leftOf({ tracked, inStock }: Pick<StockedProduct, 'tracked' | 'inStock'>): string {
   if (!tracked) return 'Not counted';
