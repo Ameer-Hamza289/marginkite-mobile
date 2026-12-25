@@ -59,11 +59,7 @@ appId: com.marginkite.app
     element: PostEx delivers to Lahore
     timeout: 180000
 - takeScreenshot: ${SCHEME}-new-order-customer
-# Without a phone number it is refused, and the page stays where it says so.
-- scrollUntilVisible:
-    element: Create and book
-    centerElement: true
-    timeout: 180000
+# Without a phone number it is refused. The button, and what is missing, stay under the thumb.
 - tapOn: Create and book
 - extendedWaitUntil:
     visible: Not created yet.*
@@ -85,7 +81,7 @@ appId: com.marginkite.app
     timeout: 180000
 - tapOn: EID10 · 10% off
 - scrollUntilVisible:
-    element: Create and book
+    element: 'Collect on delivery.*'
     centerElement: true
     timeout: 180000
 - takeScreenshot: ${SCHEME}-new-order-total
