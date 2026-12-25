@@ -130,7 +130,9 @@ describe('home', () => {
   it('keeps the figures when the tasks fail, and lets them be retried', async () => {
     await openHome(get('/api/ops/orders', reply({ error: 'Shopify did not answer' }, 500)));
 
-    expect(await screen.findByText('Shopify did not answer')).toBeOnTheScreen();
+    expect(
+      await screen.findByText('MarginKite had a problem. Try again shortly.'),
+    ).toBeOnTheScreen();
     expect(screen.getByLabelText('Orders: 12')).toBeOnTheScreen();
 
     server.use(
@@ -152,7 +154,9 @@ describe('home', () => {
   it('shows no task counts until it knows they are not sample ones', async () => {
     await openHome(get('/api/dashboard', reply({ error: 'No answer from Shopify' }, 500)));
 
-    expect(await screen.findAllByText('No answer from Shopify')).not.toHaveLength(0);
+    expect(
+      await screen.findAllByText('MarginKite had a problem. Try again shortly.'),
+    ).not.toHaveLength(0);
     expect(screen.queryByRole('button', { name: /To confirm/ })).not.toBeOnTheScreen();
   });
 

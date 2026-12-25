@@ -58,7 +58,7 @@ describe('orders stay truthful', () => {
 
     await pull();
 
-    expect(await screen.findByText(/Shopify is slow/)).toBeOnTheScreen();
+    expect(await screen.findByText(/had a problem/)).toBeOnTheScreen();
     expect(screen.getByText(/^#1042 /)).toBeOnTheScreen();
   });
 

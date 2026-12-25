@@ -265,7 +265,7 @@ describe('tracking a parcel', () => {
     await press('Track');
     expect(await screen.findByText('Scan 2')).toBeOnTheScreen();
     await press('Track');
-    expect(await screen.findByText(/PostEx is down/)).toBeOnTheScreen();
+    expect(await screen.findByText(/had a problem/)).toBeOnTheScreen();
     // Old scans do not pass for the news, and the couriers are not asked over and over.
     expect(screen.queryByText('Scan 2')).not.toBeOnTheScreen();
     expect(scans).toBe(3);
@@ -279,7 +279,7 @@ describe('tracking a parcel', () => {
     expect(await screen.findByText('Type the number as it is on the label')).toBeOnTheScreen();
   });
 
-  it('says what the courier said, and can ask again', async () => {
+  it('says the courier did not answer, and can ask again', async () => {
     let isDown = true;
     server.use(
       get('/api/couriers/track/:number', () =>
@@ -293,7 +293,7 @@ describe('tracking a parcel', () => {
     await type('PX-10001');
     await press('Track');
     expect(await screen.findByText('The courier did not answer')).toBeOnTheScreen();
-    expect(screen.getByText(/PostEx: HTTP 503/)).toBeOnTheScreen();
+    expect(screen.getByText(/had a problem/)).toBeOnTheScreen();
     isDown = false;
     await press('Try again');
     expect(await screen.findByText('Status unknown')).toBeOnTheScreen();

@@ -148,7 +148,9 @@ describe('the load sheet', () => {
     const down = reply({ error: 'PostEx is not answering' }, 500);
     const list = get('/api/ops/pickup', () => (isUp ? HttpResponse.json(parcels) : down()));
     await open('/load-sheet', [postex], list);
-    expect(await screen.findByText('PostEx is not answering')).toBeOnTheScreen();
+    expect(
+      await screen.findByText('MarginKite had a problem. Try again shortly.'),
+    ).toBeOnTheScreen();
 
     isUp = true;
     await press('Try again');
@@ -163,7 +165,9 @@ describe('the load sheet', () => {
     await press('Make load sheet for 2 parcels');
 
     expect(
-      await screen.findByText(/failed: timeout\. .*may still have been made/),
+      await screen.findByText(
+        /had a problem\. Try again shortly\. The load sheet may still have been made/,
+      ),
     ).toBeOnTheScreen();
     expect(share).not.toHaveBeenCalled();
   });

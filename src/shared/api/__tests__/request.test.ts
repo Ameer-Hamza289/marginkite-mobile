@@ -52,7 +52,6 @@ describe('request', () => {
     [400, 'refused'],
     [404, 'refused'],
     [409, 'refused'],
-    [500, 'server'],
   ])('turns status %i into "%s" and keeps the server message', async (status, kind) => {
     server.use(get('/api/thing', reply({ error: 'Because' }, status)));
 
@@ -60,6 +59,23 @@ describe('request', () => {
 
     expect(error).toMatchObject({ kind, message: 'Because', status });
   });
+
+  it.each([500, 502, 503])(
+    'shows plain words for status %i, never the server text, which may be a stack trace',
+    async (status) => {
+      server.use(
+        get('/api/thing', reply({ error: 'TypeError: x is undefined at db.ts:12' }, status)),
+      );
+
+      const error = await failure(request('/api/thing', { schema }));
+
+      expect(error).toMatchObject({
+        kind: 'server',
+        message: 'MarginKite had a problem. Try again shortly.',
+        status,
+      });
+    },
+  );
 
   it('explains a failure that is not the server speaking, such as a proxy error page', async () => {
     server.use(get('/api/thing', () => new HttpResponse('<h1>Bad gateway</h1>', { status: 502 })));

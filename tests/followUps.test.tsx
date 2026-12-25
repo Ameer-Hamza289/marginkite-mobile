@@ -333,7 +333,7 @@ describe('news about the parcels', () => {
     isDown = true;
     await lookAgain();
 
-    expect(await screen.findByText(/The server is down/)).toBeOnTheScreen();
+    expect(await screen.findByText(/had a problem/)).toBeOnTheScreen();
     expect(screen.getByRole('button', { name: 'Share message' })).toBeDisabled();
     isDown = false;
     await lookAgain();

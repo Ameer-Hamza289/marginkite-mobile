@@ -154,7 +154,9 @@ describe('a parcel that collects the wrong amount', () => {
     await press('Rebook to collect Rs 4,000');
 
     expect(
-      await screen.findByText(/did not answer\. Check the order and your PostEx account before/),
+      await screen.findByText(
+        /had a problem\. Try again shortly\. Check the order and your PostEx account before/,
+      ),
     ).toBeOnTheScreen();
   });
 

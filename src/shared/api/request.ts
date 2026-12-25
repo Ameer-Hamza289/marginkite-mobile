@@ -79,11 +79,17 @@ function parseJson(text: string): unknown {
   }
 }
 
-function failureOf({ status, text }: Failure) {
+/** The server's own words for why it refused. Undefined for a 5xx, whose text can be a stack trace. */
+function refusalText({ status, text }: Failure) {
+  if (status >= 500) return undefined;
   const body = parseJson(text) as { error?: unknown } | null | undefined;
-  const message = typeof body?.error === 'string' ? body.error : undefined;
+  return typeof body?.error === 'string' ? body.error : undefined;
+}
+
+function failureOf(failure: Failure) {
+  const { status } = failure;
   const kind = kindByStatus[status] ?? (status >= 500 ? 'server' : 'refused');
-  return apiError(kind, message, status);
+  return apiError(kind, refusalText(failure), status);
 }
 
 /** One call to the MarginKite server. It never retries: that is the caller's decision, for reads only. */

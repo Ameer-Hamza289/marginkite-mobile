@@ -433,7 +433,7 @@ describe('two periods', () => {
       ),
     );
     await open('/stats/week');
-    expect(await screen.findByText(/Shopify said 503/)).toBeOnTheScreen();
+    expect(await screen.findByText(/had a problem/)).toBeOnTheScreen();
     answer();
     await press('Try again');
     expect(await screen.findByLabelText(/^Sales, Last week/)).toBeOnTheScreen();

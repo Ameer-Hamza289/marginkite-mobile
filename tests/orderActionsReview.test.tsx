@@ -71,7 +71,7 @@ describe('the warning about an unknown outcome', () => {
     await press('Record an advance');
     await type('Amount received', '500');
     await press('Record payment');
-    await screen.findByText(/Shopify timed out\. It may still have gone through/);
+    await screen.findByText(/had a problem\. Try again shortly\. It may still have gone through/);
   }
 
   it('stays for as long as the order is open', async () => {
@@ -100,7 +100,7 @@ describe('the warning about an unknown outcome', () => {
 
     await press('Undo confirmation');
     await waitFor(() => expect(asked).toHaveLength(1));
-    expect(asked[0]).toMatch(/First check the last change. Shopify timed out/);
+    expect(asked[0]).toMatch(/First check the last change. MarginKite had a problem/);
 
     await press('Dismiss');
     await press('Record an advance');

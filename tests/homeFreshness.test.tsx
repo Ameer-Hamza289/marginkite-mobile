@@ -36,7 +36,9 @@ describe('home stays truthful over time', () => {
 
     await pull();
 
-    expect(await screen.findByText('No answer from Shopify')).toBeOnTheScreen();
+    expect(
+      await screen.findByText('MarginKite had a problem. Try again shortly.'),
+    ).toBeOnTheScreen();
     expect(screen.queryByRole('button', { name: /To confirm/ })).not.toBeOnTheScreen();
   });
 

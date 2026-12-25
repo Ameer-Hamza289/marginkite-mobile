@@ -382,7 +382,9 @@ describe('the city a courier delivers to', () => {
     broken = true;
     await type('Search PostEx cities', 'zzy');
 
-    expect(await screen.findByText('PostEx is down')).toBeOnTheScreen();
+    expect(
+      await screen.findByText('MarginKite had a problem. Try again shortly.'),
+    ).toBeOnTheScreen();
   });
 });
 
