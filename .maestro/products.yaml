@@ -25,8 +25,7 @@ appId: com.marginkite.app
 - eraseText: 5
 - inputText: '25'
 - takeScreenshot: ${SCHEME}-product-edit
-# Saving stays at the bottom of the screen, which the keyboard covers on an iPhone.
-- hideKeyboard
+# Saving sits in the bar at the bottom, which rises above the keyboard.
 - tapOn:
     text: Save changes
     enabled: true
