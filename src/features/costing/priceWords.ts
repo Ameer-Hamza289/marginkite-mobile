@@ -13,16 +13,28 @@ function eachVariant(variants: CostVariant[], after: string, currency: string) {
   return lines.every(Boolean) ? lines.join('\n') : undefined;
 }
 
+type Said = { after: string; before: string; removed?: string };
+
+/** What the price in Shopify now is, and the crossed-out one, if that is taken away. */
+function replacedOf(row: CostRow, removed: string | undefined, currency: string) {
+  const now = pricesNow(removed ? { ...row, compareAt: null } : row, currency);
+  const done = [now ? `replaces ${now}` : '', removed ? `removes the crossed-out ${removed}` : ''];
+  const said = done.filter(Boolean).join(' and ');
+  return said ? `It ${said}.` : '';
+}
+
 /** One price for several variants flattens what each costs now, so the question says so. */
-function whatItReplaces(row: CostRow, after: string, before: string, currency: string) {
-  const now = pricesNow(row, currency);
-  const replaces = now ? ` It replaces ${now}.` : '';
+function whatItReplaces(row: CostRow, { after, before, removed }: Said, currency: string) {
+  const replaces = replacedOf(row, removed, currency);
   const count = row.variants.length;
-  if (count < 2) return `Customers pay this from now on${before}.${replaces}`;
+  const sentences = (...all: string[]) => all.filter(Boolean).join(' ');
+  if (count < 2) return sentences(`Customers pay this from now on${before}.`, replaces);
   const all = count === 2 ? 'Both variants' : `All ${count} variants`;
   const each = eachVariant(row.variants, after, currency);
-  if (each) return `${all} get this one price${before}:\n${each}`;
-  return `${all} get this one price${before}, whatever each costs now.${replaces}`;
+  if (!each)
+    return sentences(`${all} get this one price${before}, whatever each costs now.`, replaces);
+  const gone = removed ? `\nIt removes the crossed-out ${removed}.` : '';
+  return `${all} get this one price${before}:\n${each}${gone}`;
 }
 
 /** The price is what customers pay, so it is said once more, with what it replaces. */
@@ -33,9 +45,11 @@ export function priceQuestion(
 ): Question {
   const after = money(price, currency);
   const before = compareAtPrice ? `, shown as reduced from ${money(compareAtPrice, currency)}` : '';
+  // Without a price before the sale, Shopify stops showing the one customers saw crossed out.
+  const removed = row.compareAt && !compareAtPrice ? money(row.compareAt, currency) : undefined;
   return {
     title: `Sell ${nameOf(row)} at ${after}?`,
-    text: whatItReplaces(row, after, before, currency),
+    text: whatItReplaces(row, { after, before, removed }, currency),
     yes: 'Change the price',
   };
 }

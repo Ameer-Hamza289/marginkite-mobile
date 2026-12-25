@@ -197,6 +197,22 @@ describe('the cost of a product', () => {
     );
   });
 
+  it('says that a price without one before the sale removes the crossed-out price', async () => {
+    serve();
+    const all = createFakeCosting()('GET', '/api/costing', {})!.body as { rows: object[] };
+    const onSale = { ...all.rows[0], compareAt: 2999 };
+    server.use(get('/api/costing', reply({ ...all, rows: [onSale] } as JsonBodyType)));
+    const asked = answerQuestions(false);
+    await open('/costing/RNG001');
+    await fireEvent(await screen.findByLabelText('Also change the price'), 'valueChange', true);
+    await type('Price before the sale (optional)', '');
+    await press('Save cost and price');
+    await waitFor(() => expect(asked).toHaveLength(1));
+    expect(asked[0]?.text).toBe(
+      'Both variants get this one price, whatever each costs now. It replaces Rs 2,500 and removes the crossed-out Rs 2,999.',
+    );
+  });
+
   it('gives a product without one its SKU, with the usual costs of its kind', async () => {
     const sent = serve();
     await open();
