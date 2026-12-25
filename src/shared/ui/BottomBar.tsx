@@ -1,10 +1,11 @@
-import type { ReactNode } from 'react';
-import { KeyboardAvoidingView, Platform, StyleSheet, View } from 'react-native';
+import { type ComponentRef, type ReactNode, useRef } from 'react';
+import { StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { spacing, useColors } from '@/shared/theme';
 
 import { LARGEST_IN_BAR, TextScaleCap } from './textScale';
+import { useKeyboardOverlap } from './useKeyboardOverlap';
 
 /**
  * Keeps a screen's next step under the thumb while the rest scrolls. On an iPhone it rises above the
@@ -14,27 +15,25 @@ import { LARGEST_IN_BAR, TextScaleCap } from './textScale';
 export function BottomBar({ children }: { children: ReactNode }) {
   const colors = useColors();
   const { bottom } = useSafeAreaInsets();
+  const bar = useRef<ComponentRef<typeof View>>(null);
+  // The keyboard also covers the space kept for the home indicator.
+  const below = Math.max(bottom, useKeyboardOverlap(bar));
 
   return (
-    <KeyboardAvoidingView
-      testID="bottom-bar-rise"
-      behavior="padding"
-      enabled={Platform.OS === 'ios'}
+    <View
+      ref={bar}
+      testID="bottom-bar"
+      style={[
+        styles.bar,
+        {
+          paddingBottom: spacing.md + below,
+          backgroundColor: colors.surface,
+          borderTopColor: colors.border,
+        },
+      ]}
     >
-      <View
-        testID="bottom-bar"
-        style={[
-          styles.bar,
-          {
-            paddingBottom: spacing.md + bottom,
-            backgroundColor: colors.surface,
-            borderTopColor: colors.border,
-          },
-        ]}
-      >
-        <TextScaleCap value={LARGEST_IN_BAR}>{children}</TextScaleCap>
-      </View>
-    </KeyboardAvoidingView>
+      <TextScaleCap value={LARGEST_IN_BAR}>{children}</TextScaleCap>
+    </View>
   );
 }
 
