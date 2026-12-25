@@ -117,6 +117,13 @@ describe('strategy', () => {
     expect(await screen.findByLabelText(row)).toBeOnTheScreen();
   });
 
+  it('keeps advice with one line of numbers it does not know', async () => {
+    const evidence = [{ amount: 3 }, ...strategyReport.plays[0]!.evidence];
+    answer({ plays: [{ ...strategyReport.plays[0], evidence }] });
+    await open('/strategy/campaigns-pause');
+    expect(await screen.findByLabelText(/^Lost on them: Rs 8,400/)).toBeOnTheScreen();
+  });
+
   it('keeps advice whose table it does not know', async () => {
     const table = { kind: 'hours', rows: [{ hour: 9 }] };
     answer({ plays: [{ ...strategyReport.plays[0], table }] });

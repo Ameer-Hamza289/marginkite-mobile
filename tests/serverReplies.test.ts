@@ -169,6 +169,8 @@ function missingFields(schema: z.ZodType, values: unknown[], path = ''): string[
   ) {
     return missingFields(schema.unwrap() as z.ZodType, values, path);
   }
+  // A transform, such as one that drops lines it cannot read, still looks for the same fields.
+  if (schema instanceof z.ZodPipe) return missingFields(schema.in as z.ZodType, values, path);
   if (schema instanceof z.ZodArray) {
     return missingFields(schema.element as z.ZodType, values.flat(), `${path}[]`);
   }

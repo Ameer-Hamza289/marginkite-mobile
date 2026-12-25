@@ -55,6 +55,12 @@ const evidence = z.union([
   z.object({ text: z.string() }),
   z.object({ label: z.string(), value: z.string(), note: z.string().optional() }),
 ]);
+type Evidence = z.infer<typeof evidence>;
+
+/** A line a newer server writes in another shape is left out, rather than the whole page. */
+const evidenceLines = z
+  .array(evidence.nullable().catch(null))
+  .transform((lines) => lines.filter((line): line is Evidence => line !== null));
 
 /** One thing to do, with the numbers it rests on. The words are the server's. */
 const advice = z.object({
@@ -66,7 +72,7 @@ const advice = z.object({
   impact: z.object({ monthly: z.number(), text: z.string() }).nullable(),
   /** How many orders it rests on, in a word. */
   confidence: z.string(),
-  evidence: z.array(evidence),
+  evidence: evidenceLines,
   // Not worth losing the advice for: a newer server may know other kinds.
   table: table.nullish().catch(null),
   actions: z.array(z.object({ text: z.string(), href: z.string().nullish() })),
