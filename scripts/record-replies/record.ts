@@ -390,9 +390,10 @@ try {
   const unclear = await takeOrders(tell);
   await checkMoney(tell);
   await buyLabel(unclear);
+  // Before the product is hidden, which takes it out of the stock too.
+  await countSupplies();
   await changeProduct();
   await keepCosts();
-  await countSupplies();
   await noteExpenses();
   await readStats();
   const today = new Date().toISOString().slice(0, 10);

@@ -1,6 +1,6 @@
 import { HttpResponse } from 'msw';
 
-import { fireEvent, openApp, screen, waitFor } from './support/app';
+import { fireEvent, openApp, screen } from './support/app';
 import { savedItems } from './support/secureStore';
 import { get, meAs, orderDetail, orderList, reply, server } from './support/server';
 

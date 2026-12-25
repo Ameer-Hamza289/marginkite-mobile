@@ -1,3 +1,4 @@
+import { stockReply } from '@/features/stock/api';
 import {
   costingReply,
   costRemovedReply,
@@ -75,8 +76,9 @@ const readers: Record<string, Reader> = {
   costSaved: { reads: /^cost saved$/, schema: costSavedReply },
   costRemoved: { reads: /^cost removed$/, schema: costRemovedReply },
   costsSent: { reads: /^costs sent$/, schema: costsSentReply },
-  supplies: { reads: /^supplies$/, schema: suppliesReply },
-  supplyMoves: { reads: /^supply history$/, schema: movesReply },
+  stock: { reads: /^stock$/, schema: stockReply },
+  supplies: { reads: /^supplies/, schema: suppliesReply },
+  supplyMoves: { reads: /^supply history/, schema: movesReply },
   supplyChange: {
     reads: /^supply (added|restocked|counted|edited)$/,
     schema: supplyChangedReply,

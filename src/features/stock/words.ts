@@ -4,9 +4,12 @@ import type { StockedProduct } from './api';
 const LOW_FROM = 3;
 const LOW_DAYS = 7;
 
-export const isOut = ({ tracked, inStock }: StockedProduct) => tracked && (inStock ?? 0) <= 0;
+type Left = Pick<StockedProduct, 'tracked' | 'inStock' | 'daysLeft'>;
 
-export const needsRestock = (product: StockedProduct) =>
+export const isOut = ({ tracked, inStock }: Left) => tracked && (inStock ?? 0) <= 0;
+
+/** For a product, and for one size of it. */
+export const needsRestock = (product: Left) =>
   isOut(product) ||
   (product.tracked &&
     ((product.inStock ?? 0) <= LOW_FROM ||

@@ -285,14 +285,18 @@ const actions: Record<string, Action> = {
  * Stands in for the MarginKite server while the built app is tested on a device. It keeps orders in memory
  * and has nothing behind it: no store, no courier. Logging in starts again with the same orders.
  */
+const costs = ['unitCost', 'value'];
+const withoutCosts = (body: unknown): unknown =>
+  JSON.parse(JSON.stringify(body, (key, value) => (costs.includes(key) ? undefined : value)));
+
 /** What an inventory manager may open: counts, without costs. */
 function forStock(method: string, path: string, business: ReturnType<typeof createFakeBusiness>) {
   if (path === '/api/me') return ok({ ...me, store: { ...me.store, role: 'inventory' } });
   if (path === '/api/desk/stock') return ok(fakeStock);
   const isOpen = method === 'GET' && path.startsWith('/api/supplies');
-  return (
-    (isOpen && business(method, path, {})) || refused(403, "Inventory manager can't open this.")
-  );
+  const answer = isOpen && business(method, path, {});
+  if (answer) return { ...answer, body: withoutCosts(answer.body) };
+  return refused(403, "Inventory manager can't open this.");
 }
 
 export function createFakeServer() {

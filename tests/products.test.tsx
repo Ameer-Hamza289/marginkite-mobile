@@ -7,7 +7,7 @@ import { type Question, questions } from '@/shared/ui';
 import { act, fireEvent, openApp, screen, waitFor } from './support/app';
 import { button, press } from './support/orderActions';
 import { savedItems } from './support/secureStore';
-import { answerDashboard, get, patch, server } from './support/server';
+import { get, meWithoutShopify, patch, reply, server } from './support/server';
 
 const variant = (id: string, title: string, price: number, stock: number | null) => ({
   id,
@@ -93,9 +93,7 @@ describe('the list of products', () => {
   });
 
   it('does not show the invented products of a store without Shopify', async () => {
-    const demo = { status: 'demo', error: null };
-    const connections = { shopify: demo, meta: demo, postex: demo };
-    await open('/products', list(), get('/api/dashboard', answerDashboard({ connections })));
+    await open('/products', list(), get('/api/me', reply(meWithoutShopify)));
 
     expect(await screen.findByText('Shopify is not connected')).toBeOnTheScreen();
     expect(screen.queryByText('Pearl Ring')).not.toBeOnTheScreen();

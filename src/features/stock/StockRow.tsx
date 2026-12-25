@@ -44,6 +44,7 @@ export function StockCard({ product, days }: { product: StockedProduct; days: nu
           details={joined(sku, `${sold30} sold`)}
           value={leftOf({ tracked, inStock: qty })}
           note={lasts({ inStock: qty, daysLeft })}
+          tone={needsRestock({ tracked, inStock: qty, daysLeft }) ? 'danger' : undefined}
         />
       ))}
     </Card>
