@@ -31,4 +31,17 @@ describe('OrderCard', () => {
       }),
     ).toBeOnTheScreen();
   });
+
+  it('keeps long names, places and items from taking over the row, and still says them all', async () => {
+    const customer = 'Muhammad Abdullah Rehman Siddiqui Chaudhry Khan';
+    const city = 'Dera Ghazi Khan, Tehsil Taunsa Sharif';
+    const items = '2× Pearl Watch (Rose gold), 1× Leather Strap (Brown, large), 3× Gift Box';
+    await show({ ...order, customer, city, items });
+
+    expect(screen.getByText(customer)).toHaveProp('numberOfLines', 2);
+    expect(screen.getByText(`#1042 · ${city}`)).toHaveProp('numberOfLines', 1);
+    expect(screen.getByText(items)).toHaveProp('numberOfLines', 2);
+    const spoken = screen.getByRole('button').props.accessibilityLabel as string;
+    for (const words of [customer, city, items]) expect(spoken).toContain(words);
+  });
 });
