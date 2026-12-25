@@ -21,14 +21,17 @@ export function aboutProblem(problem: Problem, currency: string) {
   };
 }
 
-/** The same list in plain text, to send to the courier. */
+/** The same list in plain text, to send to the couriers: each one's parcels under its own name. */
 export function listForCourier(problems: Problem[], currency: string): string {
   const line = ({ tracking, order, cod, paid, missing, deliveredOn }: Problem) => {
     const about = order ? `${tracking} (${order})` : tracking;
     const amounts = `COD ${money(cod, currency)}, paid ${money(paid, currency)}, missing ${money(missing, currency)}`;
-    return `${about}: ${amounts}${deliveredOn ? `, delivered ${deliveredOn}` : ''}`;
+    return `${about}: ${amounts}${deliveredOn ? `, delivered ${shortDay(deliveredOn)}` : ''}`;
   };
-  return problems.map(line).join('\n');
+  const couriers = [...new Set(problems.map(({ name }) => name))];
+  const ofCourier = (courier: string) =>
+    [courier, ...problems.filter(({ name }) => name === courier).map(line)].join('\n');
+  return couriers.map(ofCourier).join('\n\n');
 }
 
 /** The same money check once a payout is compared with what reached the bank. */

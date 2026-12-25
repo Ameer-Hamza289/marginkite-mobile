@@ -88,11 +88,13 @@ describe('courier money', () => {
     expect(screen.getByText(/Not checked: TCS/)).toBeOnTheScreen();
   });
 
-  it('lists what is late or short, and shares it as text for the courier', async () => {
+  it('lists what is late or short, and shares it as text for the couriers', async () => {
     const share = jest
       .spyOn(Share, 'share')
       .mockResolvedValue({ action: Share.sharedAction, activityType: undefined });
-    await open('/courier-money', moneyCheck().handler);
+    const leopards = { ...problem, name: 'Leopards', tracking: 'LP-1', order: '#1030' };
+    const problems = [...money.problems, { ...leopards, deliveredOn: null, days: null }];
+    await open('/courier-money', moneyCheck({ ...money, problems }).handler);
 
     expect(
       await screen.findByLabelText(
@@ -107,8 +109,12 @@ describe('courier money', () => {
     await waitFor(() => expect(share).toHaveBeenCalledTimes(1));
     expect(share.mock.calls[0]?.[0]).toEqual({
       message:
-        'PX-1 (#1021): COD Rs 3,200, paid Rs 0, missing Rs 3,200, delivered 2026-01-02\n' +
-        'PX-2: COD Rs 3,200, paid Rs 3,000, missing Rs 200, delivered 2026-01-02',
+        'PostEx\n' +
+        'PX-1 (#1021): COD Rs 3,200, paid Rs 0, missing Rs 3,200, delivered Jan 2\n' +
+        'PX-2: COD Rs 3,200, paid Rs 3,000, missing Rs 200, delivered Jan 2\n' +
+        '\n' +
+        'Leopards\n' +
+        'LP-1 (#1030): COD Rs 3,200, paid Rs 0, missing Rs 3,200',
     });
   });
 
