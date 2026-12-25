@@ -133,10 +133,12 @@ describe('one supply', () => {
     expect(held.sent).toHaveLength(1);
   });
 
-  it('says so when it is gone', async () => {
+  it('says so when it is gone, and leads back to the list', async () => {
     shop([box]);
     await open(`/supplies/${id}`);
     expect(await screen.findByText('Supply not found')).toBeOnTheScreen();
+    await press('Back to supplies');
+    expect(await button(/^Gift box/)).toBeOnTheScreen();
   });
 });
 

@@ -1,4 +1,4 @@
-import { useLocalSearchParams } from 'expo-router';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import type { ReactNode } from 'react';
 
 import { type Page, StorePage } from '@/features/business';
@@ -16,18 +16,24 @@ type SupplyPageProps = {
 export const supplyRoute = (id: string) =>
   ({ pathname: '/supplies/[id]', params: { id } }) as const;
 
+function NotFound() {
+  const router = useRouter();
+  return (
+    <EmptyState
+      title="Supply not found"
+      message="It may have been removed."
+      icon="cube-outline"
+      action={{ label: 'Back to supplies', onPress: () => router.dismissTo('/supplies') }}
+    />
+  );
+}
+
 /** A page about the supply in the route. */
 export function SupplyPage({ title, isForm, children }: SupplyPageProps) {
   const { id } = useLocalSearchParams<{ id: string }>();
   return (
     <StorePage title={title} parent={isForm ? supplyRoute(id) : '/supplies'} read={readSupply(id)}>
-      {(page) =>
-        page.data.supply ? (
-          children(page.data.supply, page)
-        ) : (
-          <EmptyState title="Supply not found" message="It may have been removed." />
-        )
-      }
+      {(page) => (page.data.supply ? children(page.data.supply, page) : <NotFound />)}
     </StorePage>
   );
 }
