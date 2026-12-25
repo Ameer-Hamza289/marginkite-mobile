@@ -21,6 +21,14 @@ module.exports = defineConfig([
     rules: {
       'marginkite/boundaries': 'error',
       complexity: ['error', 10],
+      'no-restricted-properties': [
+        'error',
+        {
+          property: 'toSorted',
+          message:
+            "The phone's JavaScript engine lacks it, and tests cannot show that. Sort a copy.",
+        },
+      ],
       'max-lines': ['error', { max: 200, skipBlankLines: true, skipComments: true }],
       'max-lines-per-function': ['error', { max: 50, skipBlankLines: true, skipComments: true }],
     },
