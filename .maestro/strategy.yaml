@@ -16,7 +16,7 @@ appId: com.marginkite.app
     timeout: 180000
 - tapOn: Pause the campaigns that lose money.*
 - extendedWaitUntil:
-    visible: Pause the campaigns that lose money
+    visible: What to do
     timeout: 180000
 - takeScreenshot: ${SCHEME}-strategy-advice
 - tapOn:

@@ -5,7 +5,7 @@ import { openLink } from '@/shared/links';
 import { Button, Card, EmptyState, FigureRow, Stat, Text } from '@/shared/ui';
 
 import { AdviceTable } from './AdviceTable';
-import { type Advice, daysOf } from './api';
+import { type Advice, daysOf, worthOf } from './api';
 import { StrategyPage } from './StrategyPage';
 
 type Props = { advice: Advice; currency: string };
@@ -48,7 +48,7 @@ function Why({ advice: { evidence, table }, currency }: Props) {
         'text' in one ? (
           <Text key={one.text}>{one.text}</Text>
         ) : (
-          <FigureRow key={one.label} label={one.label} value={one.value} />
+          <FigureRow key={one.label} {...one} />
         ),
       )}
       {table ? <AdviceTable table={table} currency={currency} /> : null}
@@ -57,21 +57,22 @@ function Why({ advice: { evidence, table }, currency }: Props) {
 }
 
 function AdviceCards({ advice, currency }: Props) {
-  const { title, summary, impact, actions, confidence } = advice;
+  const { title, summary, actions, confidence } = advice;
+  const worth = worthOf(advice);
   return (
     <>
       <Card tone="ink" title={title}>
-        {impact ? (
+        {worth ? (
           <Stat
             label="Worth about this much a month"
-            value={money(impact.monthly, currency)}
+            value={money(worth.monthly, currency)}
             large
           />
         ) : null}
         <Text>{summary}</Text>
-        {impact ? (
+        {worth ? (
           <Text size="label" color="textMuted">
-            {`The amount: ${impact.text}.`}
+            {`The amount: ${worth.text}.`}
           </Text>
         ) : null}
       </Card>

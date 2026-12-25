@@ -2,7 +2,7 @@ import type { Answer } from './fakeServer.ts';
 
 /** What the server advises, with a kind of table for each of the kinds it knows. */
 export const strategyReport = {
-  connections: { orders: 'live', adSpend: 'live', postex: 'live' },
+  connections: { orders: 'live', adSpend: 'live', postex: 'live', meta: 'live' },
   headline: {
     revenue: 500_000,
     orders: 200,
@@ -10,12 +10,12 @@ export const strategyReport = {
     profit: 61_000,
     profitMonth: 30_500,
     pending: 8,
-    afford: 640,
+    afford: 940,
     metaCpa: 700,
   },
   leaks: [
-    { key: 'campaigns', label: 'Ad money lost on campaigns below break-even', amount: 8_400 },
-    { key: 'returns', label: 'Courier fees and packaging of returns', amount: 6_100 },
+    { key: 'ads', label: 'Ad spend', amount: 84_000 },
+    { key: 'returns', label: 'Returns (fees + packaging)', amount: 6_100 },
   ],
   plays: [
     {
@@ -24,7 +24,9 @@ export const strategyReport = {
       tone: 'bad',
       title: 'Pause the campaigns that lose money',
       summary: '1 running campaign brings orders that cost more in ads than they earn.',
-      evidence: [{ label: 'Lost on them', value: 'Rs 8,400', tone: 'bad' }],
+      evidence: [
+        { label: 'Lost on them', value: 'Rs 8,400', tone: 'bad', note: 'after product cost' },
+      ],
       table: {
         kind: 'campaigns',
         rows: [
@@ -34,6 +36,9 @@ export const strategyReport = {
             spend: 30_000,
             orders: 32,
             profit: -8_400,
+            profitRoas: 0.72,
+            cpa: 938,
+            earns: 675,
           },
         ],
       },
@@ -46,7 +51,7 @@ export const strategyReport = {
       n: 32,
     },
     {
-      id: 'cities-risk',
+      id: 'cities',
       area: 'Returns',
       tone: 'warn',
       title: 'Ask for an advance where parcels come back',
@@ -66,7 +71,8 @@ export const strategyReport = {
     adPerOrder: 420,
     feeDelivered: 250,
     returnLoss: 300,
-    other: -1_500,
+    // The server sets this so that the planner starts at the profit a month above.
+    other: -21_500,
   },
 };
 

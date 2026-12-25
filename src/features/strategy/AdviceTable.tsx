@@ -1,6 +1,8 @@
 import { money, percent, signedMoney } from '@/shared/format';
 import { DetailRow } from '@/shared/ui';
 
+import { isStopped } from '@/features/marketing';
+
 import type { Table } from './api';
 
 const ordersText = (count: number) => `${count} ${count === 1 ? 'order' : 'orders'}`;
@@ -15,12 +17,15 @@ function rowsOf(table: Table, currency: string): Row[] {
   const amount = (value: number) => ({ value: signedMoney(value, currency), tone: toneOf(value) });
   switch (table.kind) {
     case 'campaigns':
-      return table.rows.map(({ name, status, spend, orders, profit }) => ({
+      return table.rows.map(({ name, status, spend, orders, profit, ...each }) => ({
         title: name,
         details: joined([
-          status && status !== 'ACTIVE' ? 'Paused' : null,
+          isStopped(status) ? 'Paused' : null,
           `${money(spend, currency)} spent`,
           ordersText(orders),
+          each.profitRoas == null ? null : `Profit ROAS ${each.profitRoas.toFixed(2)}×`,
+          each.cpa == null ? null : `${money(each.cpa, currency)} in ads an order`,
+          each.earns == null ? null : `an order earns ${signedMoney(each.earns, currency)}`,
         ]),
         ...amount(profit),
         note: profit < 0 ? 'Loss' : 'Profit',

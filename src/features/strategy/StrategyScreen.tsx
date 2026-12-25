@@ -5,7 +5,7 @@ import { DaysChips } from '@/features/business';
 import { fullDay, money, signedMoney } from '@/shared/format';
 import { Button, Card, DetailRow, ErrorText, FigureRow, Stat, Text } from '@/shared/ui';
 
-import { daysOf, type Strategy, strategyDays } from './api';
+import { daysOf, type Strategy, strategyDays, worthOf } from './api';
 import { knowsAds } from './problem';
 import { StrategyPage } from './StrategyPage';
 
@@ -54,16 +54,20 @@ function AllAdvice({ strategy: { plays }, currency, days }: CardProps) {
           Nothing to change right now. Come back when more orders have been delivered.
         </Text>
       )}
-      {plays.map(({ id, title, area, impact }) => (
-        <DetailRow
-          key={id}
-          title={title}
-          details={area}
-          value={impact ? `≈ ${money(impact.monthly, currency)}` : undefined}
-          note={impact ? 'a month' : undefined}
-          onPress={() => open(id)}
-        />
-      ))}
+      {plays.map((advice) => {
+        const { id, title, area } = advice;
+        const worth = worthOf(advice);
+        return (
+          <DetailRow
+            key={id}
+            title={title}
+            details={area}
+            value={worth ? `≈ ${money(worth.monthly, currency)}` : undefined}
+            note={worth ? 'a month' : undefined}
+            onPress={() => open(id)}
+          />
+        );
+      })}
     </Card>
   );
 }
@@ -99,9 +103,6 @@ export function StrategyScreen() {
                 message={`Counted from ${fullDay(strategy.countedFrom)}: Shopify shares only the last 60 days of orders.`}
               />
             ) : null}
-            {knowsAds(strategy) ? null : (
-              <ErrorText message="Ad spend is not known, so ads are left out of the figures." />
-            )}
             <Headline {...cards} />
             <AllAdvice {...cards} />
             <MoneyWent {...cards} />

@@ -32,3 +32,18 @@ export function problemOf({ connections, headline }: Strategy): Problem | undefi
 }
 
 export const knowsAds = ({ connections }: Strategy) => connections.adSpend === 'live';
+
+/** What the figures leave out, where they can still be shown. */
+export function gapsOf({ connections, couriersSilent = [] }: Strategy): string[] {
+  const { adSpend, meta } = connections;
+  const areCampaignsMissing = adSpend === 'live' && meta === 'error';
+  return [
+    ...(adSpend === 'live' ? [] : ['Ad spend is not known, so ads are left out of the figures.']),
+    ...(areCampaignsMissing
+      ? ['Your campaigns could not be read, so there is no advice about them now.']
+      : []),
+    ...(couriersSilent.length
+      ? [`${couriersSilent.join(' and ')} did not answer, so some parcels are missing.`]
+      : []),
+  ];
+}
