@@ -116,6 +116,7 @@ describe('strategy', () => {
   it.each([
     ['WITH_ISSUES', /^Watches, retargeting, Rs 30,000/],
     ['CAMPAIGN_PAUSED', /^Watches, retargeting, Paused · Rs 30,000/],
+    ['DISAPPROVED', /^Watches, retargeting, Paused · Rs 30,000/],
   ])('knows whether a campaign still spends: %s', async (status, row) => {
     const [play] = strategyReport.plays;
     const table = { kind: 'campaigns', rows: [{ ...play!.table.rows[0], status }] };
