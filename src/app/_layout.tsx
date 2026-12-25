@@ -2,7 +2,7 @@ import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { Platform, StyleSheet, View } from 'react-native';
 
-import { SessionProvider, useSession } from '@/features/auth';
+import { SessionProvider, useLinkThroughLogin, useSession } from '@/features/auth';
 import { useColors } from '@/shared/theme';
 import { LoadingState, QuestionSheet } from '@/shared/ui';
 
@@ -24,9 +24,12 @@ function Starting() {
 
 function Navigator() {
   const { state } = useSession();
+  useLinkThroughLogin(state.status);
   if (state.status === 'restoring') return <Starting />;
-  const signedIn = state.status === 'signedIn';
+  return <Routes signedIn={state.status === 'signedIn'} />;
+}
 
+function Routes({ signedIn }: { signedIn: boolean }) {
   return (
     <Stack screenOptions={{ headerShown: false }}>
       <Stack.Protected guard={signedIn}>
