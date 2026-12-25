@@ -27,6 +27,12 @@ appId: com.marginkite.app
 - tapOn:
     id: expense-amount
 - inputText: '1500'
+# An iPhone's number pad closes only with the Done key above it.
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - tapOn: Close the keyboard
 - scrollUntilVisible:
     element: Packaging
     centerElement: true
