@@ -64,6 +64,12 @@ describe('the Home of an inventory manager', () => {
     expect(screen.queryByText('Best sellers')).not.toBeOnTheScreen();
   });
 
+  it('says in words which supplies run low, as on the supplies page', async () => {
+    const [bag] = fakeStock.supplies;
+    await open('/', { ...fakeStock, supplies: [{ ...bag, daysLeft: null }] });
+    expect(await screen.findByLabelText('Mailer bag, 40 left, Running low')).toBeOnTheScreen();
+  });
+
   it('shows nothing invented before Shopify is connected', async () => {
     await open('/', { ...fakeStock, sample: true });
     expect(await screen.findByText('Shopify is not connected')).toBeOnTheScreen();

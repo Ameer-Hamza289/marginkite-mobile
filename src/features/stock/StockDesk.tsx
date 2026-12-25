@@ -59,6 +59,7 @@ function Supplies({ supplies }: Stock) {
           title={name}
           details={lasts({ tracked: true, inStock: onHand, daysLeft })}
           value={onHand ? `${quantity(onHand)} left` : 'Out of stock'}
+          note={low ? 'Running low' : undefined}
           tone={low ? 'danger' : undefined}
           onPress={() => router.push({ pathname: '/supplies/[id]', params: { id } })}
         />
