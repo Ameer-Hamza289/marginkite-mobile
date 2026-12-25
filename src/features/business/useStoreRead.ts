@@ -18,14 +18,14 @@ export type StoreRead<T> = {
  */
 export function useStoreRead<T>(storeId: string, read: StoreRead<T>) {
   const token = useToken();
-  const checkSample = useSampleCheck(storeId);
+  const isSampleStore = useSampleCheck(storeId);
   const ofThisStore = useStoreCheck(storeId);
 
   const queryClient = useQueryClient();
   const queryKey = [read.name, storeId];
 
   const query = useReloadable<T | null>(queryKey, async (fresh) => {
-    if (!read.isSample && (await checkSample(fresh))) return null;
+    if (!read.isSample && (await isSampleStore())) return null;
     const reply = ofThisStore(await read.load(token, fresh));
     return read.isSample?.(reply) ? null : reply;
   });

@@ -58,8 +58,10 @@ async function recordDashboard(name: string, query = '') {
   replies[name] = { status: 200, body };
 }
 
+const newAccount = () => ({ email: `phone-${randomUUID()}@example.com`, password: randomUUID() });
+
 async function logIn() {
-  const account = { email: `phone-${randomUUID()}@example.com`, password: randomUUID() };
+  const account = newAccount();
   const names = { name: 'Phone', storeName: 'Phone Shop' };
   expectStatus('sign up', await ask('/auth/signup', { ...account, ...names }), [200]);
   const mobile = { headers: { 'x-mk-client': 'mobile' } };
@@ -67,6 +69,25 @@ async function logIn() {
   replies.login = { status: 200, body: { token: 'token' } };
   const { store } = await record('me', '/api/me');
   await record('switch store', '/api/stores/switch', { storeId: store.id });
+}
+
+/** Customer support gets the same replies with the store's costs and profit taken out. */
+async function readAsSupport(order: string) {
+  const owner = token;
+  const { body } = await ask('/api/team/invites', { role: 'support' });
+  const invite = new URL(body.link, BASE).searchParams.get('invite');
+  const account = newAccount();
+  const signUp = await ask('/auth/signup', { ...account, name: 'Support', invite });
+  expectStatus('sign up with an invite', signUp, [200]);
+  const mobile = { headers: { 'x-mk-client': 'mobile' } };
+  token = (await ask('/auth/login', account, mobile)).body.token;
+
+  await record('me as support', '/api/me');
+  await record('orders as support', '/api/ops/orders');
+  await record('order as support', order);
+  await record('service as support', '/api/ops/service');
+  await record('products to sell as support', '/api/ops/new-order');
+  token = owner;
 }
 
 /** The server's own invented orders, shown until Shopify is connected. */
@@ -341,9 +362,11 @@ try {
   await logIn();
   await readSampleStore();
   await connectStore();
+  await record('me with Shopify', '/api/me');
   const { rows } = await record('orders', '/api/ops/orders?refresh=1');
   const order = orderPath(rows[0].gid);
   await prepareOrder(order, tell);
+  await readAsSupport(order);
   await bookOrder(order, tell);
   await finishOrder(order, tell);
   const unclear = await takeOrders(tell);

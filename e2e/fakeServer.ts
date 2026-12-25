@@ -66,6 +66,7 @@ const me = {
     currency: 'PKR',
     timezone: 'Asia/Karachi',
   },
+  connections: { shopify: { connected: true } },
   couriers: [{ id: 'postex', name: 'PostEx', connected: true, caps: { loadSheet: true } }],
 };
 
