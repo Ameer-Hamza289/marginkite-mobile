@@ -795,6 +795,14 @@ it('marks what needs a look with a word, not by colour alone', async () => {
   expect(screen.getAllByText('Needs a look')).toHaveLength(2);
 });
 
+it('leads back from a settings page that does not exist', async () => {
+  serve();
+  await open('/automation/nowhere');
+  expect(await screen.findByText('Page not found')).toBeOnTheScreen();
+  await press('Back to automation');
+  expect(await screen.findByTestId('screen-title-automation')).toBeOnTheScreen();
+});
+
 it('shows nothing before Shopify is connected', async () => {
   serve();
   const connections = { ...me.connections, shopify: { connected: false } };

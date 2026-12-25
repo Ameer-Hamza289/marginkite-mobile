@@ -1,4 +1,4 @@
-import { useLocalSearchParams } from 'expo-router';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import type { ComponentType } from 'react';
 
 import { isManager } from '@/features/auth';
@@ -76,21 +76,29 @@ function SettingsForm({ page, id }: { page: Page<Automation>; id: SectionId }) {
   );
 }
 
+/** For a link to a group that is not there, such as one from an older app. */
+function NotFound({ page }: { page: Page<Automation> }) {
+  const router = useRouter();
+  const back = () => (router.canGoBack() ? router.back() : router.replace('/automation'));
+  return (
+    <StoreScroll page={page}>
+      <EmptyState
+        title="Page not found"
+        message="This group of settings is not there. Choose one from the list."
+        icon="options-outline"
+        action={{ label: 'Back to automation', onPress: back }}
+      />
+    </StoreScroll>
+  );
+}
+
 /** One group of the settings. */
 export function SectionScreen() {
   const { section } = useLocalSearchParams<{ section: string }>();
   const found = sections.find(({ id }) => id === section);
   return (
     <StoreFrame title={found?.title ?? 'Settings'} parent="/automation" read={readAutomation}>
-      {(page) =>
-        found ? (
-          <SettingsForm page={page} id={found.id} />
-        ) : (
-          <StoreScroll page={page}>
-            <EmptyState title="Page not found" message="Go back and choose from the list." />
-          </StoreScroll>
-        )
-      }
+      {(page) => (found ? <SettingsForm page={page} id={found.id} /> : <NotFound page={page} />)}
     </StoreFrame>
   );
 }
