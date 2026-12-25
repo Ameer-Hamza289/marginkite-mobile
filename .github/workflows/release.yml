@@ -8,6 +8,7 @@ on:
     paths:
       - .github/workflows/release.yml
       - scripts/release/**
+      - app.json
       - app.config.ts
 
 permissions:

@@ -44,7 +44,8 @@ makes its own, Play cannot update the phones that installed the APK.
    - `app-release.aab` is what Google Play wants.
 
 The build stops when the key is missing, the app is signed with another key, it can be debugged, it allows
-unencrypted calls, or it does not call the real server.
+unencrypted calls, it asks for an Android permission outside the list in `scripts/release/permissions.ts`, or it
+does not call the real server.
 
 As this repository is public, anyone with a GitHub account can download the result. It holds no secrets, and the
 app shows nothing without a MarginKite login.
