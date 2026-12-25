@@ -21,6 +21,7 @@ import {
   useColors,
 } from '@/shared/theme';
 
+import { useDoneKey } from './DoneKey';
 import { ErrorText } from './ErrorText';
 import { Icon, type IconName } from './Icon';
 import { Text } from './Text';
@@ -90,6 +91,14 @@ function ClearButton({ label, onPress }: { label: string; onPress: () => void })
   );
 }
 
+function FieldLabel({ label }: { label: string }) {
+  return (
+    <Text size="label" strong>
+      {label}
+    </Text>
+  );
+}
+
 export function TextField(props: Props) {
   const { label, error, spokenLabel, hidesLabel, icon, after, onClear, clearLabel, ref, ...input } =
     props;
@@ -98,14 +107,11 @@ export function TextField(props: Props) {
   const own = useInputRef(ref);
   const clear = useClear({ onClear, clearLabel, value: input.value }, own);
   const end = clear ?? after;
+  const { inputAccessoryViewID, doneKey } = useDoneKey(input.keyboardType);
 
   return (
     <View style={styles.field}>
-      {hidesLabel ? null : (
-        <Text size="label" strong>
-          {label}
-        </Text>
-      )}
+      {hidesLabel ? null : <FieldLabel label={label} />}
       <View
         style={[
           styles.box,
@@ -117,6 +123,7 @@ export function TextField(props: Props) {
           ref={own}
           // The box grows with its text. On the iPhone it would still catch swipes meant for the page.
           scrollEnabled={false}
+          inputAccessoryViewID={inputAccessoryViewID}
           {...input}
           {...focus}
           accessibilityLabel={spokenLabel ?? label}
@@ -138,6 +145,7 @@ export function TextField(props: Props) {
         {end ? <View style={styles.after}>{end}</View> : null}
       </View>
       <ErrorText message={error} />
+      {doneKey}
     </View>
   );
 }
