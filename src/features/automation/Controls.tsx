@@ -8,7 +8,12 @@ import type { Form } from './useSettingsForm';
 type ToggleProps = { form: Form; name: SwitchName; label: string; details?: string };
 
 export const Toggle = ({ form: { fields, onChange }, name, ...words }: ToggleProps) => (
-  <SwitchRow {...words} value={fields[name]} onChange={(value) => onChange({ [name]: value })} />
+  <SwitchRow
+    {...words}
+    testID={`setting-${name}`}
+    value={fields[name]}
+    onChange={(value) => onChange({ [name]: value })}
+  />
 );
 
 type TypedProps = Pick<

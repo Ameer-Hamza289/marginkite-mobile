@@ -37,6 +37,8 @@ export function OrderScroll({ context, showsDone, footer, children }: Props) {
         ref={body}
         contentContainerStyle={[styles.content, { paddingBottom: spacing.lg + bottom }]}
         keyboardShouldPersistTaps="handled"
+        // An iPhone's number keyboard has no key that closes it, and covers the bar.
+        keyboardDismissMode="on-drag"
         automaticallyAdjustKeyboardInsets
         refreshControl={
           <PullToRefresh refreshing={context.refreshing} onRefresh={context.onRefresh} />
