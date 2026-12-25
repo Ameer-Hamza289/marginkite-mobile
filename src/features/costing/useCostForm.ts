@@ -5,7 +5,15 @@ import { apiError } from '@/shared/api';
 import { questions } from '@/shared/ui';
 
 import { COSTING, type CostDetails, type Costing, type CostRow, removeCost, saveCost } from './api';
-import { detailsOf, type Fields, fieldsOf, type Problems, problemsOf, skuOf } from './fields';
+import {
+  detailsOf,
+  type Fields,
+  fieldsOf,
+  type Problems,
+  problemsOf,
+  shortfallOf,
+  skuOf,
+} from './fields';
 import { priceQuestion } from './priceWords';
 import { nameOf } from './words';
 
@@ -35,8 +43,8 @@ function useSend(row: CostRow, storeId: string, isFilledIn: boolean) {
   return { ...sending, sentSku };
 }
 
-const askAboutPrice = (row: CostRow, details: CostDetails, currency: string) =>
-  questions.ask(priceQuestion(row, details, currency));
+const askAboutPrice = (row: CostRow, details: CostDetails, currency: string, shortfall?: number) =>
+  questions.ask(priceQuestion(row, details, currency, shortfall));
 
 const askAboutRemoval = (row: CostRow) =>
   questions.ask({
@@ -68,7 +76,8 @@ export function useCostForm(row: CostRow, page: Page<Costing>) {
     }
     // Worked out once, so that what is sent is what the question said.
     const details = detailsOf(fields, row, costing);
-    if (!details.applyPrice || (await askAboutPrice(row, details, store.currency)))
+    const shortfall = shortfallOf(fields, costing);
+    if (!details.applyPrice || (await askAboutPrice(row, details, store.currency, shortfall)))
       sending.run({ sku: skuOf(fields), details });
   };
   const remove = async () => {

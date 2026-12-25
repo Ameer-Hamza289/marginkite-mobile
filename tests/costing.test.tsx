@@ -213,6 +213,27 @@ describe('the cost of a product', () => {
     );
   });
 
+  it('warns of a price below what it costs, and shows what that price leaves', async () => {
+    serve();
+    const asked = answerQuestions(false);
+    await open('/costing/RNG001');
+    await type('You pay for one', '2,000');
+    await fireEvent(await screen.findByLabelText('Also change the price'), 'valueChange', true);
+    expect(
+      await screen.findByLabelText('Leaves at Rs 5,299, before ads: Rs 2,654 · 50%'),
+    ).toBeOnTheScreen();
+    expect(screen.queryByText(/below what it costs you/)).toBeNull();
+
+    await type('Price', '2500');
+    expect(await screen.findByText('This is Rs 145 below what it costs you.')).toBeOnTheScreen();
+    expect(
+      screen.getByLabelText('Leaves at Rs 2,500, before ads: −Rs 145 · loss'),
+    ).toBeOnTheScreen();
+    await press('Save cost and price');
+    await waitFor(() => expect(asked).toHaveLength(1));
+    expect(asked[0]?.text).toMatch(/\nThis is Rs 145 below what it costs you\.$/);
+  });
+
   it('gives a product without one its SKU, with the usual costs of its kind', async () => {
     const sent = serve();
     await open();

@@ -3,7 +3,8 @@ import type { ComponentProps } from 'react';
 import { Card, ChoiceList, SwitchRow, Text, TextField } from '@/shared/ui';
 
 import type { Costing, CostRow } from './api';
-import { type Fields, pricesOf, type Problems, withCategory } from './fields';
+import { type Fields, pricesOf, type Problems, shortfallOf, withCategory } from './fields';
+import { belowCost } from './priceWords';
 import { categoryOf } from './price';
 
 export type FormProps = {
@@ -119,8 +120,18 @@ export function CostAmounts({ costing, fields, problems, onChange }: FormProps) 
   );
 }
 
+function BelowCost({ shortfall, currency }: { shortfall?: number; currency: string }) {
+  if (!shortfall) return null;
+  return (
+    <Text size="label" color="danger">
+      {belowCost(shortfall, currency)}
+    </Text>
+  );
+}
+
 /** Off unless asked for: this is the price customers pay. */
-export function ShopifyPrice({ row, costing, fields, problems, onChange }: FormProps) {
+export function ShopifyPrice(props: FormProps & { currency: string }) {
+  const { row, costing, fields, problems, onChange, currency } = props;
   if (!row.inShopify) {
     return (
       <Text size="label" color="textMuted">
@@ -145,6 +156,7 @@ export function ShopifyPrice({ row, costing, fields, problems, onChange }: FormP
             error={problems.price}
             onType={(typed) => onChange({ price: typed })}
           />
+          <BelowCost shortfall={shortfallOf(fields, costing)} currency={currency} />
           <AmountField
             name="compareAt"
             label="Price before the sale (optional)"

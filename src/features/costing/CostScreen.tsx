@@ -7,7 +7,7 @@ import { BottomBar, Button, EmptyState, ErrorText, Text } from '@/shared/ui';
 import { type Costing, type CostRow, readCosting } from './api';
 import { CostAmounts, Kind, ShopifyPrice } from './CostFields';
 import { CostSum } from './CostSum';
-import { costsOf, hasPurchase, isUsableSku } from './fields';
+import { costsOf, hasPurchase, isUsableSku, newPriceOf } from './fields';
 import { useCostForm } from './useCostForm';
 import { nameOf } from './words';
 
@@ -40,10 +40,11 @@ function CostForm({ row, page }: Props) {
         rules={costing.rules}
         currency={store.currency}
         price={row.price}
+        newPrice={newPriceOf(fields, costing)}
       />
       <Kind {...card} />
       <CostAmounts {...card} />
-      <ShopifyPrice {...card} />
+      <ShopifyPrice {...card} currency={store.currency} />
       {row.item ? (
         <Button
           label="Remove cost"

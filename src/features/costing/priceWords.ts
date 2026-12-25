@@ -1,4 +1,4 @@
-import { money } from '@/shared/format';
+import { exactMoney, money } from '@/shared/format';
 import type { Question } from '@/shared/ui';
 
 import type { CostDetails, CostRow, CostVariant } from './api';
@@ -37,11 +37,16 @@ function whatItReplaces(row: CostRow, { after, before, removed }: Said, currency
   return `${all} get this one price${before}:\n${each}${gone}`;
 }
 
+/** A price below the cost loses money on every order, which on cash on delivery can go unseen for long. */
+export const belowCost = (shortfall: number, currency: string) =>
+  `This is ${exactMoney(shortfall, currency)} below what it costs you.`;
+
 /** The price is what customers pay, so it is said once more, with what it replaces. */
 export function priceQuestion(
   row: CostRow,
   { price = 0, compareAtPrice }: CostDetails,
   currency: string,
+  shortfall?: number,
 ): Question {
   const after = money(price, currency);
   const before = compareAtPrice ? `, shown as reduced from ${money(compareAtPrice, currency)}` : '';
@@ -49,7 +54,12 @@ export function priceQuestion(
   const removed = row.compareAt && !compareAtPrice ? money(row.compareAt, currency) : undefined;
   return {
     title: `Sell ${nameOf(row)} at ${after}?`,
-    text: whatItReplaces(row, { after, before, removed }, currency),
+    text: [
+      whatItReplaces(row, { after, before, removed }, currency),
+      shortfall && belowCost(shortfall, currency),
+    ]
+      .filter(Boolean)
+      .join('\n'),
     yes: 'Change the price',
   };
 }

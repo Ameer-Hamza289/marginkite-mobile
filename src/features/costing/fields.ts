@@ -93,6 +93,20 @@ export function pricesOf(fields: Fields, costing: Costing) {
   };
 }
 
+/** The price that saving sends to Shopify, when it sends one. */
+export function newPriceOf(fields: Fields, costing: Costing): number | undefined {
+  if (!fields.setsPrice) return undefined;
+  return amountIn(pricesOf(fields, costing).price) || undefined;
+}
+
+/** How far the new price is below what the product costs, when it is. */
+export function shortfallOf(fields: Fields, costing: Costing): number | undefined {
+  const price = newPriceOf(fields, costing);
+  if (price === undefined) return undefined;
+  const { total } = priceFor(costsOf(fields, costing), costing.rules);
+  return price < total ? Math.round((total - price) * 100) / 100 : undefined;
+}
+
 const isAmountOrEmpty = (typed: string) => !typed.trim() || amountIn(typed) !== undefined;
 
 /** What the server takes as an SKU, as a cost is kept by it. */
