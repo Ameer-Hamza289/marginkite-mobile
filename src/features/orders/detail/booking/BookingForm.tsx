@@ -79,6 +79,7 @@ export function BookingForm({ context, courier, draft, corrections, onCorrect }:
         label={`Book with ${courier.name}`}
         loading={busy}
         disabled={disabled}
+        felt
         onPress={book}
       />
     </>
