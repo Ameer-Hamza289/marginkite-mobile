@@ -1,4 +1,6 @@
-import { act, fireEvent, screen, waitFor } from './support/app';
+import { delay, HttpResponse } from 'msw';
+
+import { act, fireEvent, screen, waitFor, within } from './support/app';
 import { booked } from './support/booking';
 import { boughtReply, labelDraft, labelOrder, prices } from './support/label';
 import {
@@ -10,6 +12,7 @@ import {
   service,
   store,
 } from './support/orderActions';
+import { post } from './support/server';
 
 const type = async (label: string, text: string) =>
   fireEvent.changeText(await screen.findByLabelText(label), text);
@@ -213,6 +216,47 @@ describe('buying a shipping label', () => {
 
     expect(await screen.findByText(/changed.*the address for the label/)).toBeOnTheScreen();
     expect(buy.sent).toEqual([]);
+  });
+
+  it('keeps the next step under the thumb, and the prices in the page', async () => {
+    await openForm(action('rates', prices).handler);
+    const bar = () => within(screen.getByTestId('bottom-bar'));
+    expect(await screen.findByTestId('bottom-bar')).toContainElement(await button('See prices'));
+
+    await press('See prices');
+
+    expect(await bar().findByRole('button', { name: 'Buy label for $7.42' })).toBeOnTheScreen();
+    expect(bar().queryByText(/USPS Ground/)).not.toBeOnTheScreen();
+    expect(screen.getByText(/USPS Ground/)).toBeOnTheScreen();
+  });
+
+  it('says so when no carrier offers a price', async () => {
+    const quote = action('rates', { ...prices, rates: [] });
+    await openForm(quote.handler);
+    await press('See prices');
+
+    expect(await screen.findByText(/No carrier offers a price for this address/)).toBeOnTheScreen();
+    expect(screen.queryByRole('button', { name: /Buy label/ })).not.toBeOnTheScreen();
+    await press('See prices');
+    await waitFor(() => expect(quote.sent).toHaveLength(2));
+  });
+
+  it('offers no price to buy while new prices are on their way', async () => {
+    let calls = 0;
+    const slow = post('/api/ops/orders/1042/rates', async () => {
+      calls += 1;
+      if (calls > 1) await delay(1000);
+      return HttpResponse.json(prices);
+    });
+    await openForm(slow);
+    await press('See prices');
+    await press('Get new prices');
+
+    await waitFor(() => expect(calls).toBe(2));
+    expect(screen.queryByRole('button', { name: /Buy label/ })).not.toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: 'See prices' })).toBeDisabled();
+    await act(() => jest.advanceTimersByTimeAsync(1500));
+    expect(await button('Buy label for $7.42')).toBeEnabled();
   });
 
   it('opens from the order', async () => {
