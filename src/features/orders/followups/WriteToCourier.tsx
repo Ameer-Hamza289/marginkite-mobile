@@ -61,6 +61,8 @@ function CourierMessage({ contacts, ...props }: Props & { contacts: Contacts }) 
       <ScrollView
         contentContainerStyle={styles.content}
         keyboardShouldPersistTaps="handled"
+        // An iPhone's number keyboard has no key that closes it, and covers the bar.
+        keyboardDismissMode="on-drag"
         automaticallyAdjustKeyboardInsets
         refreshControl={<PullToRefresh refreshing={refreshing} onRefresh={onRefresh} />}
       >
