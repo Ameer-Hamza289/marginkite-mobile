@@ -5,5 +5,6 @@ export { savingProblem } from './savingProblem';
 export type { StoreRead } from './useStoreRead';
 export { costFigures, costsWarning } from './costs';
 export { type Page, StoreFrame, StorePage } from './StorePage';
+export { SearchList } from './SearchList';
 export { DaysChips } from './DaysChips';
 export { courierState, readRecent, recentDays, sourceState } from './recentDays';

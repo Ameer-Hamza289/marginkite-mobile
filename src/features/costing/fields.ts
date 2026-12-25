@@ -1,0 +1,134 @@
+import { amountIn } from '@/shared/format';
+
+import type { Category, CostDetails, Costing, CostRow } from './api';
+import { categoryOf, type Costs, extrasOf, nextSku, priceFor } from './price';
+
+/** Everything that is typed or chosen about the cost of a product. */
+export type Fields = {
+  /** Only asked for a product that has none. */
+  sku: string;
+  category?: string;
+  purchase: string;
+  packaging: string;
+  shipping: string;
+  extras: Record<string, string>;
+  markup: string;
+  note: string;
+  setsPrice: boolean;
+  /** Undefined goes along with the suggested price. */
+  price?: string;
+  compareAt?: string;
+};
+export type Problems = Record<string, string>;
+
+/** A zero means that it was left empty. */
+const written = (amount: number) => (amount ? String(amount) : '');
+
+type Saved = Parameters<typeof extrasOf>[0] & { packaging: number; shipping: number };
+
+const usualCosts = (saved: Saved | undefined, { rules }: Costing) => ({
+  packaging: written(saved?.packaging ?? 0),
+  shipping: written(saved?.shipping ?? 0),
+  extras: Object.fromEntries(
+    Object.entries(extrasOf(saved ?? {}, rules)).map(([key, amount]) => [key, written(amount)]),
+  ),
+});
+
+/** Another kind of product fills in its usual costs and, where it is asked for, its next SKU. */
+export const withCategory = (fields: Fields, category: Category, costing: Costing): Fields => ({
+  ...fields,
+  ...usualCosts(category, costing),
+  category: category.prefix,
+  sku: nextSku(category.prefix, costing.skus),
+});
+
+export function fieldsOf(row: CostRow, costing: Costing): Fields {
+  const { item, sku } = row;
+  const category = categoryOf(row, costing.rules);
+  const empty: Fields = {
+    ...usualCosts(item ?? category, costing),
+    sku: sku ?? '',
+    category: category?.prefix,
+    purchase: item ? String(item.purchase) : '',
+    markup: written(item?.markup ?? 0),
+    note: item?.note ?? '',
+    setsPrice: false,
+  };
+  return !sku && category ? withCategory(empty, category, costing) : empty;
+}
+
+/** What was typed, with nothing for what is empty or not a number yet. */
+export const costsOf = (fields: Fields): Costs => ({
+  purchase: amountIn(fields.purchase) ?? 0,
+  packaging: amountIn(fields.packaging) ?? 0,
+  shipping: amountIn(fields.shipping) ?? 0,
+  extras: Object.fromEntries(
+    Object.entries(fields.extras).map(([key, typed]) => [key, amountIn(typed) ?? 0]),
+  ),
+  markup: amountIn(fields.markup) || null,
+});
+
+/** The prices for Shopify as they stand in the form: typed, or else the suggested ones. */
+export function pricesOf(fields: Fields, { rules }: Costing) {
+  const { price, compareAt } = priceFor(costsOf(fields), rules);
+  return {
+    price: fields.price ?? written(price),
+    compareAt: fields.compareAt ?? written(compareAt ?? 0),
+  };
+}
+
+const isAmountOrEmpty = (typed: string) => !typed.trim() || amountIn(typed) !== undefined;
+
+/** What the server takes as an SKU, as a cost is kept by it. */
+export const isUsableSku = (sku: string) => /^[A-Z0-9][A-Z0-9._-]{1,39}$/.test(sku);
+
+function skuProblem(typed: string, taken: string[]): string | undefined {
+  const sku = typed.trim().toUpperCase();
+  if (!isUsableSku(sku)) return 'Enter letters and numbers, such as RNG010';
+  return taken.includes(sku) ? `${sku} is already used. Enter another one` : undefined;
+}
+
+function priceProblems(fields: Fields, costing: Costing): (string | undefined)[][] {
+  const { price, compareAt } = pricesOf(fields, costing);
+  const before = amountIn(compareAt);
+  const isLower = before !== undefined && before > 0 && before <= (amountIn(price) ?? 0);
+  return [
+    ['price', amountIn(price) ? undefined : 'Enter a price, such as 1999'],
+    [
+      'compareAt',
+      isAmountOrEmpty(compareAt) && !isLower ? undefined : 'Enter more than the price, or nothing',
+    ],
+  ];
+}
+
+/** What is wrong with what was typed, by field. */
+export function problemsOf(fields: Fields, row: CostRow, costing: Costing): Problems {
+  const markup = amountIn(fields.markup);
+  const isMarkup = !fields.markup.trim() || (markup !== undefined && markup >= 1 && markup <= 20);
+  const optional = { packaging: fields.packaging, shipping: fields.shipping, ...fields.extras };
+  const found = [
+    ['sku', row.sku ? undefined : skuProblem(fields.sku, costing.skus)],
+    ['purchase', amountIn(fields.purchase) ? undefined : 'Enter what you pay for it'],
+    ...Object.entries(optional).map(([name, typed]) => [
+      name,
+      isAmountOrEmpty(typed) ? undefined : 'Enter an amount, or nothing',
+    ]),
+    ['markup', isMarkup ? undefined : 'Enter 1 to 20, such as 2.5, or nothing'],
+    ...(fields.setsPrice ? priceProblems(fields, costing) : []),
+  ];
+  return Object.fromEntries(found.filter(([, problem]) => problem));
+}
+
+/** What to send, once nothing is wrong. */
+export function detailsOf(fields: Fields, row: CostRow, costing: Costing): CostDetails {
+  const { price, compareAt } = pricesOf(fields, costing);
+  return {
+    ...costsOf(fields),
+    note: fields.note.trim(),
+    productId: row.sku ? undefined : row.products[0]?.numericId,
+    applyPrice: fields.setsPrice,
+    ...(fields.setsPrice
+      ? { price: amountIn(price), compareAtPrice: amountIn(compareAt) || null }
+      : {}),
+  };
+}
