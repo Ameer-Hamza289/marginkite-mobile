@@ -1,10 +1,12 @@
-# Opens the app afresh and logs in, which also resets the fake server's orders.
+# Opens the app afresh and logs in, which also resets the fake server's orders. `EMAIL` is for someone else.
 appId: com.marginkite.app
+env:
+  EMAIL: ${EMAIL || 'sana@example.com'}
 ---
 - runFlow: start-fresh.yaml
 - tapOn:
     id: email
-- inputText: sana@example.com
+- inputText: ${EMAIL}
 # With large text the rest of the form is below the part of the page that the keyboard leaves free.
 - scrollUntilVisible:
     element:

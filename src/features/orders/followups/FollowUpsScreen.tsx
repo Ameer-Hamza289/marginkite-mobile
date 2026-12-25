@@ -58,7 +58,7 @@ export function FollowUpsScreen() {
 
   return (
     <Screen title="Follow up" onBack={back}>
-      <StoreGate>{(store) => <FollowUps key={store.id} store={store} />}</StoreGate>
+      <StoreGate area="orders">{(store) => <FollowUps key={store.id} store={store} />}</StoreGate>
     </Screen>
   );
 }

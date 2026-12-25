@@ -23,13 +23,20 @@ export function useReloadable<T>(
   });
 
   /** Asks the server now, past its cache, and fails when it cannot be read. */
-  const readNow = () =>
-    queryClient.fetchQuery({ queryKey, queryFn: () => read(true), staleTime: 0, retry: false });
-  const reload = () =>
-    enabled
-      ? // The failure is kept on the query, where the screen shows it.
-        readNow().catch(() => undefined)
-      : Promise.resolve();
+  const readNow = async () => {
+    // A read that is under way would be joined, and that one may be answered from the server's cache.
+    await queryClient.cancelQueries({ queryKey, exact: true });
+    return queryClient.fetchQuery({
+      queryKey,
+      queryFn: () => read(true),
+      staleTime: 0,
+      retry: false,
+    });
+  };
+  const reload = async () => {
+    // The failure is kept on the query, where the screen shows it.
+    if (enabled) await readNow().catch(() => undefined);
+  };
 
   return { ...query, reload, readNow };
 }

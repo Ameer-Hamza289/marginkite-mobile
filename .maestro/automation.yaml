@@ -1,0 +1,93 @@
+# What MarginKite does by itself: switching it on, a check, an approval and what it did.
+appId: com.marginkite.app
+---
+- runFlow: shared/log-in.yaml
+- runFlow:
+    file: shared/open-business.yaml
+    env:
+      PAGE: Automation
+- extendedWaitUntil:
+    visible: Nothing is switched on
+    timeout: 180000
+- takeScreenshot: ${SCHEME}-automation-off
+- scrollUntilVisible:
+    element: Approve
+    centerElement: true
+    timeout: 180000
+- tapOn: Approve
+- extendedWaitUntil:
+    visible: Approve this change\?
+    timeout: 180000
+- takeScreenshot: ${SCHEME}-automation-approve
+- tapOn:
+    id: question-yes
+    # A press right after the question opens is ignored on purpose.
+    retryTapIfNoChange: true
+# It takes the place of the buttons, so there is nothing to scroll to.
+- extendedWaitUntil:
+    visible: Approved by Sana Malik
+    timeout: 180000
+- scrollUntilVisible:
+    element: Automatic booking.*
+    centerElement: true
+    timeout: 180000
+- tapOn: Automatic booking.*
+- extendedWaitUntil:
+    visible:
+      id: screen-title-automatic booking
+    timeout: 180000
+- scrollUntilVisible:
+    element: Book confirmed orders
+    timeout: 180000
+- takeScreenshot: ${SCHEME}-automation-booking
+# The switch itself: its label cannot be pressed.
+- tapOn:
+    id: setting-autoBook
+- scrollUntilVisible:
+    element:
+      text: Save
+      enabled: true
+    centerElement: true
+    timeout: 180000
+- tapOn:
+    text: Save
+    enabled: true
+- extendedWaitUntil:
+    visible: Switch this on\?
+    timeout: 180000
+- tapOn:
+    id: question-yes
+    # A press right after the question opens is ignored on purpose.
+    retryTapIfNoChange: true
+- extendedWaitUntil:
+    visible:
+      id: screen-title-automation
+    timeout: 180000
+- scrollUntilVisible:
+    element: Check now
+    direction: UP
+    centerElement: true
+    timeout: 180000
+- tapOn: Check now
+- extendedWaitUntil:
+    visible: Check the orders now\?
+    timeout: 180000
+- tapOn:
+    id: question-yes
+    # A press right after the question opens is ignored on purpose.
+    retryTapIfNoChange: true
+- scrollUntilVisible:
+    # Above the button that was just pressed.
+    element: 'Result: 1 booked, 1 fulfilled, 1 to look at'
+    direction: UP
+    timeout: 180000
+- takeScreenshot: ${SCHEME}-automation-checked
+- scrollUntilVisible:
+    element: Activity
+    centerElement: true
+    timeout: 180000
+- tapOn: Activity
+- extendedWaitUntil:
+    visible: .*not auto-booked.*
+    timeout: 180000
+- takeScreenshot: ${SCHEME}-automation-activity

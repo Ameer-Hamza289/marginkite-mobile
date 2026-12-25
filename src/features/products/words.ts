@@ -30,7 +30,6 @@ export const filters = [
     takes: ({ status }: ListedProduct) => status === 'ARCHIVED',
   },
 ] as const;
-export type Filter = (typeof filters)[number]['id'];
 
 const known: Record<string, { text: string; tone: PillTone }> = {
   ACTIVE: { text: 'Active', tone: 'brand' },
@@ -40,14 +39,9 @@ const known: Record<string, { text: string; tone: PillTone }> = {
 };
 export const statusOf = (status: string) => known[status] ?? { text: status, tone: 'neutral' };
 
-/** Every word typed has to be in the name or in one of the SKUs. */
-export function isFound({ title, variants }: ListedProduct, typed: string): boolean {
-  const text = [title, ...variants.map(({ sku }) => sku ?? '')].join(' ').toLowerCase();
-  return typed
-    .toLowerCase()
-    .split(/\s+/)
-    .every((word) => text.includes(word));
-}
+/** What a search looks in: the name and every SKU. */
+export const searchedIn = ({ title, variants }: ListedProduct) =>
+  [title, ...variants.map(({ sku }) => sku ?? '')].join(' ');
 
 export function priceOf({ variants }: ListedProduct, currency: string): string {
   const prices = variants.map(({ price }) => price);

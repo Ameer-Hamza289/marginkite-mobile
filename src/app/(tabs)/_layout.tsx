@@ -2,6 +2,7 @@ import { Tabs } from 'expo-router/js-tabs';
 import type { ComponentProps } from 'react';
 import type { ColorValue } from 'react-native';
 
+import { useMayOpen } from '@/features/auth';
 import { fontFamily, useColors } from '@/shared/theme';
 import { TabIcon } from '@/shared/ui';
 
@@ -15,8 +16,18 @@ const icon = (filled: IconName, outline: IconName) =>
     return <TabIcon name={focused ? filled : outline} size={size} color={color as string} />;
   };
 
+const tab = (id: string, title: string, tabBarIcon: ReturnType<typeof icon>, isOpen = true) => ({
+  title,
+  tabBarIcon,
+  tabBarButtonTestID: `tab-${id}`,
+  // Null takes the tab out of the bar.
+  href: isOpen ? undefined : null,
+});
+
 export default function TabsLayout() {
   const colors = useColors();
+  const hasOrders = useMayOpen('orders');
+  const hasBusiness = useMayOpen('figures', 'stock');
 
   return (
     <Tabs
@@ -30,37 +41,18 @@ export default function TabsLayout() {
         tabBarStyle: { backgroundColor: colors.surface, borderTopColor: colors.border },
       }}
     >
-      <Tabs.Screen
-        name="index"
-        options={{
-          title: 'Home',
-          tabBarButtonTestID: 'tab-home',
-          tabBarIcon: icon('home', 'home-outline'),
-        }}
-      />
+      <Tabs.Screen name="index" options={tab('home', 'Home', icon('home', 'home-outline'))} />
       <Tabs.Screen
         name="orders"
-        options={{
-          title: 'Orders',
-          tabBarButtonTestID: 'tab-orders',
-          tabBarIcon: icon('receipt', 'receipt-outline'),
-        }}
+        options={tab('orders', 'Orders', icon('receipt', 'receipt-outline'), hasOrders)}
       />
       <Tabs.Screen
         name="business"
-        options={{
-          title: 'Business',
-          tabBarButtonTestID: 'tab-business',
-          tabBarIcon: icon('briefcase', 'briefcase-outline'),
-        }}
+        options={tab('business', 'Business', icon('briefcase', 'briefcase-outline'), hasBusiness)}
       />
       <Tabs.Screen
         name="account"
-        options={{
-          title: 'Account',
-          tabBarButtonTestID: 'tab-account',
-          tabBarIcon: icon('person-circle', 'person-circle-outline'),
-        }}
+        options={tab('account', 'Account', icon('person-circle', 'person-circle-outline'))}
       />
     </Tabs>
   );

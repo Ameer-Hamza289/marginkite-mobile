@@ -35,12 +35,10 @@ appId: com.marginkite.app
     visible: 'ADVANCE10 is off #1039. Rs 3,000 left to collect.'
     timeout: 180000
 - tapOn: Dismiss
-# The end of the page first, so the button is clear of the bar at the bottom.
-- scrollUntilVisible:
-    element: Cancel order
-    timeout: 180000
+# To the middle, as the iPhone also calls it visible behind the bar at the bottom.
 - scrollUntilVisible:
     element: Shipped another way
+    centerElement: true
     timeout: 180000
 - takeScreenshot: ${SCHEME}-not-booked
 - tapOn: Shipped another way
@@ -52,6 +50,7 @@ appId: com.marginkite.app
     id: tracking-number
 - inputText: LE-1039
 - takeScreenshot: ${SCHEME}-tracking-number
+- runFlow: shared/close-keyboard.yaml
 - scrollUntilVisible:
     element:
       text: Mark as sent

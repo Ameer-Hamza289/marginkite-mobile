@@ -14,8 +14,7 @@ export function useReadOrders(storeId: string) {
   const isSample = useSampleCheck(storeId);
 
   return async (id: string): Promise<OrderDetail | null> => {
-    // The cached dashboard is enough to know this, and rebuilding it is slower than reading the order.
-    if (await isSample(false)) return null;
+    if (await isSample()) return null;
     return ofThisStore(await ordersApi.detail(token, id));
   };
 }

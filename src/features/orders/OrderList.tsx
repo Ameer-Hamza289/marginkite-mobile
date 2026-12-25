@@ -6,10 +6,10 @@ import {
   useDeferredValue,
   useState,
 } from 'react';
-import { FlatList, RefreshControl, StyleSheet, View } from 'react-native';
+import { FlatList, StyleSheet, View } from 'react-native';
 
-import { spacing, useColors } from '@/shared/theme';
-import { TextField } from '@/shared/ui';
+import { spacing } from '@/shared/theme';
+import { PullToRefresh, TextField } from '@/shared/ui';
 
 import { ChooseSeveral } from './bulk/ChooseSeveral';
 import { FollowUpAll } from './followups/FollowUpAll';
@@ -90,7 +90,6 @@ function SearchBox({ term, onChange }: { term: string; onChange: (term: string) 
 
 export function OrderList(props: Props) {
   const { storeId, notices, rows, currency, timezone, refreshing, onRefresh } = props;
-  const colors = useColors();
   const router = useRouter();
   const params = useLocalSearchParams<{ stage?: string; task?: string }>();
   // The stage lives in the route, so a task tapped on Home opens its tab.
@@ -132,9 +131,7 @@ export function OrderList(props: Props) {
             onShowAll={stage === 'all' ? undefined : () => select('all')}
           />
         }
-        refreshControl={
-          <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.brand} />
-        }
+        refreshControl={<PullToRefresh refreshing={refreshing} onRefresh={onRefresh} />}
       />
     </View>
   );

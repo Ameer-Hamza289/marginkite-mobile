@@ -1,3 +1,27 @@
+import {
+  activityReply,
+  addressesReply,
+  approvalsReply,
+  automationReply,
+  checkReply,
+  decidedReply,
+  settingsSavedReply,
+} from '@/features/automation/api';
+import {
+  doneReply as teamDoneReply,
+  inviteReply,
+  storeReply,
+  storeSavedReply,
+  teamReply,
+} from '@/features/settings/api';
+import { stockReply } from '@/features/stock/api';
+import {
+  costingReply,
+  costRemovedReply,
+  costSavedReply,
+  costsSentReply,
+  rulesReply,
+} from '@/features/costing/api';
 import { z } from 'zod';
 
 import { loginReply, meReply, okReply } from '@/features/auth/schemas';
@@ -7,6 +31,7 @@ import { doneReply, expenseSavedReply, expensesReply } from '@/features/expenses
 import { marketingReport } from '@/features/marketing/api';
 import { shippingReport, trackReply } from '@/features/shipping/api';
 import { monthsReply, periodReply } from '@/features/stats/api';
+import { strategyReply } from '@/features/strategy/api';
 import {
   movesReply,
   suppliesReply,
@@ -21,7 +46,7 @@ import { citiesReply } from '@/features/orders/detail/booking/schemas';
 import { followUpReply } from '@/features/orders/detail/followup/useMarkFollowedUp';
 import { contactsReply } from '@/features/orders/detail/followup/contacts';
 import { detailReply } from '@/features/orders/detail/schemas';
-import { ordersReply, shopifyReply } from '@/features/orders/schemas';
+import { ordersReply } from '@/features/orders/schemas';
 import { pickupReply } from '@/features/pickup/schemas';
 
 import recorded from './serverReplies.json';
@@ -34,19 +59,18 @@ type Reader = { reads: RegExp; schema: z.ZodType };
 /** What the app reads each reply with, by the names the recorder gives them. */
 const readers: Record<string, Reader> = {
   login: { reads: /^login$/, schema: loginReply },
-  me: { reads: /^me$/, schema: meReply },
+  me: { reads: /^me\b/, schema: meReply },
   ok: { reads: /^(switch store|log out)$/, schema: okReply },
   dashboard: { reads: /\bdashboard\b/, schema: dashboardReply },
-  'dashboard for the order list': { reads: /\bdashboard\b/, schema: shopifyReply },
   orders: { reads: /\borders\b/, schema: ordersReply },
   'order counts': { reads: /\borders\b/, schema: taskCountsReply },
   order: { reads: /\border\b/, schema: detailReply },
-  service: { reads: /^service$/, schema: actions.serviceReply },
+  service: { reads: /^service/, schema: actions.serviceReply },
   pickup: { reads: /^pickup$/, schema: pickupReply },
-  setup: { reads: /^products to sell$/, schema: setupReply },
+  setup: { reads: /^products to sell/, schema: setupReply },
   created: { reads: /^created/, schema: createdReply },
   followUp: { reads: /^follow up$/, schema: followUpReply },
-  contacts: { reads: /^service$/, schema: contactsReply },
+  contacts: { reads: /^service/, schema: contactsReply },
   cities: { reads: /^cities$/, schema: citiesReply },
   confirm: {
     reads: /^(confirm|unconfirm|address ok|cancel parcel)$/,
@@ -56,14 +80,33 @@ const readers: Record<string, Reader> = {
   amounts: { reads: /^(advance|remove coupon|put coupon back)/, schema: actions.amountsReply },
   marketing: { reads: /^marketing$/, schema: marketingReport },
   shipping: { reads: /^shipping$/, schema: shippingReport },
+  strategy: { reads: /^strategy$/, schema: strategyReply },
   tracked: { reads: /^tracked parcel$/, schema: trackReply },
   months: { reads: /^months$/, schema: monthsReply },
   period: { reads: /^period$/, schema: periodReply },
   expenses: { reads: /^expenses$/, schema: expensesReply },
   expenseSaved: { reads: /^(repeating )?expense (added|saved)$/, schema: expenseSavedReply },
   expenseDone: { reads: /^expense (stopped|deleted)$/, schema: doneReply },
-  supplies: { reads: /^supplies$/, schema: suppliesReply },
-  supplyMoves: { reads: /^supply history$/, schema: movesReply },
+  costing: { reads: /^costing/, schema: costingReply },
+  costRules: { reads: /^cost rules$/, schema: rulesReply },
+  costSaved: { reads: /^cost saved$/, schema: costSavedReply },
+  costRemoved: { reads: /^cost removed$/, schema: costRemovedReply },
+  costsSent: { reads: /^costs sent$/, schema: costsSentReply },
+  automation: { reads: /^service/, schema: automationReply },
+  settings: { reads: /^settings (saved|asked for)$/, schema: settingsSavedReply },
+  approvals: { reads: /^approvals/, schema: approvalsReply },
+  approval: { reads: /^approval given$/, schema: decidedReply },
+  addresses: { reads: /^addresses$/, schema: addressesReply },
+  check: { reads: /^check$/, schema: checkReply },
+  activity: { reads: /^activity$/, schema: activityReply },
+  store: { reads: /^me as the store$/, schema: storeReply },
+  'store saved': { reads: /^store saved$/, schema: storeSavedReply },
+  team: { reads: /^team$/, schema: teamReply },
+  invite: { reads: /^invite$/, schema: inviteReply },
+  done: { reads: /^(invite cancelled|role changed|member removed)$/, schema: teamDoneReply },
+  stock: { reads: /^stock$/, schema: stockReply },
+  supplies: { reads: /^supplies/, schema: suppliesReply },
+  supplyMoves: { reads: /^supply history/, schema: movesReply },
   supplyChange: {
     reads: /^supply (added|restocked|counted|edited)$/,
     schema: supplyChangedReply,
@@ -85,6 +128,10 @@ const readers: Record<string, Reader> = {
 
 /** Fields that no recorded reply has yet, each with the reason. */
 const notRecorded = [
+  // Only when an order was held, or the check broke off or did nothing.
+  ...['automation: lastSummary.', 'check: '].flatMap((one) => [`${one}error`, `${one}skipped`]),
+  'automation: lastSummary.held',
+  'check: held',
   // Waits for aboubakarch/tehreer-dashboard#28.
   'months: months[].couriersLive',
   'months: months[].couriersSilent',
@@ -92,6 +139,18 @@ const notRecorded = [
   'period: couriersSilent',
   // Only when Shopify does not share older orders.
   'period: countedFrom',
+  'strategy: countedFrom',
+  // Only sent by newer servers.
+  'strategy: couriersSilent',
+  // Only a store with finished orders gets these.
+  ...['orders', 'aov', 'deliveryRate', 'productCostPct', 'adPerOrder', 'feeDelivered'].map(
+    (field) => `strategy: planner.${field}`,
+  ),
+  'strategy: planner.returnLoss',
+  'strategy: planner.other',
+  // Only in what was saved before a store could name its own costs.
+  'costing: rows[].item.card',
+  'costRules: categories[].card',
   // Only a store with Meta Ads gets these.
   'expenses: items[].auto',
   'expenses: items[].superseded',

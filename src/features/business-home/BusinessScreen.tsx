@@ -1,17 +1,25 @@
 import { type Href, useRouter } from 'expo-router';
 import { ScrollView, StyleSheet } from 'react-native';
 
-import { useMe } from '@/features/auth';
-import { isKnownTimezone } from '@/shared/format';
+import { type Area, mayOpen, StoreGate } from '@/features/auth';
 import { iconSize, spacing, useColors } from '@/shared/theme';
-import { Card, Icon, type IconName, ListRow, Screen } from '@/shared/ui';
+import { Card, EmptyState, Icon, type IconName, ListRow, Screen } from '@/shared/ui';
 
-import { type Statuses, type Store, useStatuses } from './useStatuses';
+import { type StatusName, type Statuses, type Store, useStatuses } from './useStatuses';
 
-type Entry = { label: string; icon: IconName; href: Href; status?: keyof Statuses };
+type Entry = {
+  label: string;
+  icon: IconName;
+  href: Href;
+  /** What its page would say first, read only for someone who may open that page. */
+  status?: StatusName;
+  /** For roles that may open only a part. Most of it is about figures. */
+  area?: Area;
+};
+type Group = { title: string; entries: Entry[] };
 
 /** Everything about the store besides its daily orders. */
-const groups: { title: string; entries: Entry[] }[] = [
+const groups: Group[] = [
   {
     title: 'Couriers',
     entries: [
@@ -28,26 +36,53 @@ const groups: { title: string; entries: Entry[] }[] = [
     title: 'Stock',
     entries: [
       { label: 'Products', icon: 'bag-handle-outline', href: '/products', status: 'products' },
-      { label: 'Packing supplies', icon: 'cube-outline', href: '/supplies', status: 'supplies' },
+      { label: 'Costing', icon: 'pricetags-outline', href: '/costing' },
+      {
+        label: 'Packing supplies',
+        icon: 'cube-outline',
+        href: '/supplies',
+        status: 'supplies',
+        area: 'stock',
+      },
     ],
   },
   {
     title: 'Results',
     entries: [
       { label: 'Stats', icon: 'stats-chart-outline', href: '/stats' },
+      { label: 'Strategy', icon: 'trending-up-outline', href: '/strategy' },
       { label: 'Expenses', icon: 'receipt-outline', href: '/expenses', status: 'expenses' },
       { label: 'Marketing', icon: 'megaphone-outline', href: '/marketing' },
     ],
   },
+  {
+    title: 'How it runs',
+    entries: [
+      { label: 'Automation', icon: 'flash-outline', href: '/automation' },
+      { label: 'Settings', icon: 'settings-outline', href: '/settings' },
+    ],
+  },
 ];
 
-function Menu({ statuses }: { statuses: Partial<Statuses> }) {
+/** The groups as a role may open them, leaving out those with nothing left. */
+const groupsFor = (role: Store['role']) =>
+  groups
+    .map(({ title, entries }) => ({
+      title,
+      entries: entries.filter(({ area = 'figures' }) => mayOpen(role, area)),
+    }))
+    .filter(({ entries }) => entries.length);
+
+const statusesOf = (open: Group[]) =>
+  new Set(open.flatMap(({ entries }) => entries.flatMap(({ status }) => status ?? [])));
+
+function Menu({ open, statuses }: { open: Group[]; statuses: Statuses }) {
   const router = useRouter();
   const colors = useColors();
 
   return (
     <ScrollView contentContainerStyle={styles.content}>
-      {groups.map(({ title, entries }) => (
+      {open.map(({ title, entries }) => (
         <Card key={title} title={title}>
           {entries.map(({ label, icon, href, status }) => (
             <ListRow
@@ -65,21 +100,23 @@ function Menu({ statuses }: { statuses: Partial<Statuses> }) {
   );
 }
 
-function MenuWithStatuses({ store }: { store: Store }) {
-  return <Menu statuses={useStatuses(store)} />;
+/** Only the pages the role may open, so that no read is made that the server would refuse. */
+function MenuFor({ store }: { store: Store }) {
+  const open = groupsFor(store.role);
+  const statuses = useStatuses(store, statusesOf(open));
+  if (!open.length) {
+    return (
+      <EmptyState title="Not open to your role" message="Ask the store owner if you need this." />
+    );
+  }
+  return <Menu open={open} statuses={statuses} />;
 }
-
-/** The store's figures only count once the phone can show it truthfully, as its pages say. */
-const storeToRead = (store: Store | null | undefined) =>
-  store && isKnownTimezone(store.timezone) ? store : undefined;
 
 /** The way to every page about the store, each saying in a few words what needs a look there. */
 export function BusinessScreen() {
-  const store = storeToRead(useMe().data?.store);
-
   return (
     <Screen title="Business">
-      {store ? <MenuWithStatuses key={store.id} store={store} /> : <Menu statuses={{}} />}
+      <StoreGate>{(store) => <MenuFor key={store.id} store={store} />}</StoreGate>
     </Screen>
   );
 }

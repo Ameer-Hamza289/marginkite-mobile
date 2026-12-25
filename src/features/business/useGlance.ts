@@ -18,13 +18,19 @@ const GLANCE_KEPT_MS = 5 * 60_000;
 
 /**
  * What a page would say first, read under the page's own name so that the page then opens with it. Nothing
- * while it is read, when that failed, or when Shopify is not connected.
+ * while it is read, when that failed, or when Shopify is not connected. Not read at all unless `enabled`, for
+ * a page the person may not open.
  */
-export function useGlance<T>(store: Store, { read, status }: Glance<T>): string | undefined {
+export function useGlance<T>(
+  store: Store,
+  { read, status }: Glance<T>,
+  enabled = true,
+): string | undefined {
   const load = useStoreLoad(store.id, read);
   const { data, error } = useQuery({
     queryKey: storeReadKey(store.id, read.name),
     queryFn: () => load(false),
+    enabled,
     staleTime: GLANCE_KEPT_MS,
     // A glance is no reason to ask again whenever the app comes back.
     refetchOnWindowFocus: false,

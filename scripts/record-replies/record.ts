@@ -58,8 +58,10 @@ async function recordDashboard(name: string, query = '') {
   replies[name] = { status: 200, body };
 }
 
+const newAccount = () => ({ email: `phone-${randomUUID()}@example.com`, password: randomUUID() });
+
 async function logIn() {
-  const account = { email: `phone-${randomUUID()}@example.com`, password: randomUUID() };
+  const account = newAccount();
   const names = { name: 'Phone', storeName: 'Phone Shop' };
   expectStatus('sign up', await ask('/auth/signup', { ...account, ...names }), [200]);
   const mobile = { headers: { 'x-mk-client': 'mobile' } };
@@ -68,6 +70,38 @@ async function logIn() {
   const { store } = await record('me', '/api/me');
   await record('switch store', '/api/stores/switch', { storeId: store.id });
 }
+
+/** Runs something as a new person of the team. */
+async function asMember(role: string, read: () => Promise<unknown>) {
+  const owner = token;
+  const { body } = await ask('/api/team/invites', { role });
+  const invite = new URL(body.link, BASE).searchParams.get('invite');
+  const account = newAccount();
+  const signUp = await ask('/auth/signup', { ...account, name: 'Member', invite });
+  expectStatus('sign up with an invite', signUp, [200]);
+  const mobile = { headers: { 'x-mk-client': 'mobile' } };
+  token = (await ask('/auth/login', account, mobile)).body.token;
+  await read();
+  token = owner;
+}
+
+/** Customer support gets the same replies with the store's costs and profit taken out. */
+const readAsSupport = (order: string) =>
+  asMember('support', async () => {
+    await record('me as support', '/api/me');
+    await record('orders as support', '/api/ops/orders');
+    await record('order as support', order);
+    await record('service as support', '/api/ops/service');
+    await record('products to sell as support', '/api/ops/new-order');
+  });
+
+/** An inventory manager gets counts, without what anything costs. */
+const readAsInventory = (supply: string) =>
+  asMember('inventory', async () => {
+    await record('stock', '/api/desk/stock');
+    await record('supplies as inventory', '/api/supplies');
+    await record('supply history as inventory', `${supply}/history`);
+  });
 
 /** The server's own invented orders, shown until Shopify is connected. */
 async function readSampleStore() {
@@ -174,6 +208,7 @@ async function finishOrder(order: string, tell: (event: Event) => Promise<void>)
   const { tracking } = await record('order to deliver again', order);
   await record('tracked parcel', `/api/couriers/track/${tracking}`);
   await readReports();
+  await readStrategy();
   await tell('forgetParcel');
   const { followup } = await record('order to follow up', order);
   await recordOnce('follow up', '/api/ops/followups', {
@@ -253,6 +288,10 @@ async function readReports() {
   };
 }
 
+async function readStrategy() {
+  await record('strategy', '/api/strategy?days=30');
+}
+
 async function readStats() {
   await record('months', '/api/monthly?months=3');
   const day = new Date().toISOString().slice(0, 10);
@@ -281,6 +320,63 @@ async function noteExpenses() {
   await record('expense deleted', `/api/expenses/${added.id}`, {}, { method: 'DELETE' });
 }
 
+/** What the server does by itself: a store manager asks for a change, and the owner approves it. */
+async function automate() {
+  const changed = {
+    codLateDays: 12,
+    courierRules: [{ when: 'codOver', value: 9000, courier: 'postex' }],
+  };
+  await record('settings saved', '/api/settings', changed, { method: 'PUT' });
+  await asMember('manager', async () => {
+    const wanted = { riskHold: true, senderName: 'Phone Desk' };
+    await record('settings asked for', '/api/settings', wanted, { method: 'PUT' });
+    await record('approvals as manager', '/api/approvals');
+  });
+  const { approvals } = await record('approvals', '/api/approvals');
+  await record('approval given', `/api/approvals/${approvals[0].id}/approve`, {});
+  await record('approvals decided', '/api/approvals');
+  await record('addresses', '/api/postex/addresses');
+  await record('check', '/api/ops/service/run', {});
+  await record('service after a check', '/api/ops/service');
+  const events = await record('activity', '/api/ops/activity');
+  // One of each kind says as much as all of them.
+  const kinds = new Map(events.map((event: { type: string }) => [event.type, event]));
+  replies.activity = { status: 200, body: [...kinds.values()] };
+}
+
+/** The store itself and who works in it. */
+async function runStore() {
+  const currency = { name: 'Phone Shop', currency: 'PKR', timezone: 'Asia/Karachi' };
+  await record('store saved', '/api/store', currency, { method: 'PUT' });
+  await record('invite', '/api/team/invites', { role: 'staff' });
+  replies.invite = { status: 200, body: { link: 'https://example.com/login?invite=made-up' } };
+  const { members, invites } = await record('team', '/api/team');
+  const member = members.find(({ role }: { role: string }) => role !== 'owner');
+  await record('invite cancelled', `/api/team/invites/${invites[0].id}`, {}, { method: 'DELETE' });
+  const path = `/api/team/members/${member.id}`;
+  await record('role changed', path, { role: 'staff' }, { method: 'PUT' });
+  await record('member removed', path, {}, { method: 'DELETE' });
+  await record('me as the store', '/api/me');
+}
+
+async function keepCosts() {
+  const cost = '/api/costing/items/RING-G';
+  const gift = { key: 'gift', label: 'Gift box', lostOnReturn: false };
+  const { rules } = await record('costing without costs', '/api/costing');
+  const costFields = [...rules.costFields, gift];
+  await record('cost rules', '/api/costing/rules', { ...rules, costFields }, { method: 'PUT' });
+  const details = { purchase: 850.5, packaging: 300, shipping: 245, extras: { gift: 40 } };
+  const priced = { ...details, markup: null, note: '', applyPrice: true, price: 2999 };
+  await record('cost saved', cost, { ...priced, compareAtPrice: null }, { method: 'PUT' });
+  await record('costing', '/api/costing');
+  await record('costs sent', '/api/costing/sync-costs', {});
+  // A markup of its own, and a cost that the rules no longer name.
+  await ask('/api/costing/rules', rules, { method: 'PUT' });
+  await ask(cost, { ...details, purchase: 1999.99, markup: 2.2 }, { method: 'PUT' });
+  await record('costing with its own markup', '/api/costing');
+  await record('cost removed', cost, {}, { method: 'DELETE' });
+}
+
 async function countSupplies() {
   const details = { name: 'Mailer bag', usePer: 'parcel', qtyPer: 1, unitCost: 3.5, lowAt: 50 };
   const added = await recordOnce('supply added', '/api/supplies', { ...details, onHand: 100 });
@@ -290,6 +386,7 @@ async function countSupplies() {
   await record('supply edited', path, { ...details, lowAt: 200 }, { method: 'PUT' });
   await record('supplies', '/api/supplies');
   await record('supply history', `${path}/history`);
+  await readAsInventory(path);
   await record('supply removed', path, {}, { method: 'DELETE' });
 }
 
@@ -322,16 +419,22 @@ try {
   await logIn();
   await readSampleStore();
   await connectStore();
+  await record('me with Shopify', '/api/me');
   const { rows } = await record('orders', '/api/ops/orders?refresh=1');
   const order = orderPath(rows[0].gid);
   await prepareOrder(order, tell);
+  await readAsSupport(order);
   await bookOrder(order, tell);
   await finishOrder(order, tell);
   const unclear = await takeOrders(tell);
   await checkMoney(tell);
   await buyLabel(unclear);
-  await changeProduct();
+  // Before the product is hidden, which takes it out of the stock too.
   await countSupplies();
+  await changeProduct();
+  await keepCosts();
+  await automate();
+  await runStore();
   await noteExpenses();
   await readStats();
   const today = new Date().toISOString().slice(0, 10);

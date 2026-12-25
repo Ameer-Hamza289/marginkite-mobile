@@ -67,7 +67,7 @@ export function OrderView({ title, children }: { title: string; children: Render
   return (
     <Screen title={title} onBack={back}>
       {/^\d+$/.test(id) ? (
-        <StoreGate>
+        <StoreGate area="orders">
           {(store) => (
             <Loaded store={store} id={id}>
               {children}

@@ -9,9 +9,11 @@ type Props = {
   sample: boolean;
   age?: string;
   quiet: boolean;
+  /** It is what Home is about, for whoever sees no figures. */
+  isMain: boolean;
 };
 
-export function WaitingCard({ today, tasks, sample, age, quiet }: Props) {
+export function WaitingCard({ today, tasks, sample, age, quiet, isMain }: Props) {
   const query = {
     data: sample ? ('sample' as const) : tasks.data?.counts,
     // Until the dashboard says whose orders these are there is nothing to count, so its failure shows.
@@ -22,6 +24,7 @@ export function WaitingCard({ today, tasks, sample, age, quiet }: Props) {
   return (
     <QueryCard
       title="Waiting for you"
+      tone={isMain ? 'ink' : undefined}
       query={query}
       age={age}
       quiet={quiet}

@@ -78,7 +78,7 @@ export function NewOrderScreen() {
 
   return (
     <Screen title="New order" onBack={back}>
-      <StoreGate>
+      <StoreGate area="orders">
         {(store) =>
           store.currency === TAKES_ORDERS_IN ? <NewOrder key={store.id} store={store} /> : elsewhere
         }
