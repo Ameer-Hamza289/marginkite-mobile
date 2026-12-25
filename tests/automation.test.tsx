@@ -395,10 +395,41 @@ describe('the settings', () => {
     await open('/automation/booking');
     await flip('Book confirmed orders', true);
     await press('Save');
-    expect(await screen.findByText('autoBook: Off → On')).toBeOnTheScreen();
+    expect(
+      await screen.findByText('Sent for approval. Until then nothing changes.'),
+    ).toBeOnTheScreen();
+    expect(await screen.findByText(/autoBook: Off → On/)).toBeOnTheScreen();
     expect(asked[0]!.title).toBe('Ask for this?');
     expect(sent).toHaveLength(1);
-    expect(screen.getByText('Nothing is switched on')).toBeOnTheScreen();
+    // It stays as it is until someone approves it.
+    expect(screen.getByLabelText('Book confirmed orders')).not.toBeChecked();
+  });
+
+  it('tell a store manager that switching off waits too, and that booking goes on until then', async () => {
+    const sent = serve('manager');
+    server.use(serviceWith({ settings: { autoBook: true } }));
+    await open('/automation/booking');
+    await flip('Book confirmed orders', false);
+    await press('Save');
+    expect(
+      await screen.findByText('Sent for approval. Until then nothing changes.'),
+    ).toBeOnTheScreen();
+    expect(sent).toEqual([{ path: '/api/settings', body: { autoBook: false } }]);
+    expect(screen.getByTestId('screen-title-automatic booking')).toBeOnTheScreen();
+  });
+
+  it('tell a store manager which part was saved and which waits', async () => {
+    serve('manager');
+    answerQuestions(true);
+    await open('/automation/booking');
+    await flip('Book confirmed orders', true);
+    await type('Tag of a confirmed order', 'cod-ok');
+    await press('Save');
+    expect(
+      await screen.findByText(
+        'Part of it is saved. The rest was sent for approval, and does not change until then.',
+      ),
+    ).toBeOnTheScreen();
   });
 
   it('keep what a store manager still waits for when they ask for more', async () => {

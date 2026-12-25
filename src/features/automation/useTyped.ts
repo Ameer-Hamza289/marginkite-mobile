@@ -29,5 +29,7 @@ export function useTyped(saved: Fields) {
     isOvertaken: names(part).some((name) => !isSame(before[name], saved[name])),
     /** The person knows, and goes on. */
     goOn: () => setTyped({ part, before: knownNow(part) }),
+    /** Follows the server again in everything, such as once what was typed was sent for approval. */
+    forget: () => setTyped({ part: {}, before: {} }),
   };
 }
