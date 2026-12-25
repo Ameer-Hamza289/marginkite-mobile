@@ -588,6 +588,21 @@ it('lists what was done, and can show only what needs a look', async () => {
   expect(screen.getByText('#1039 not auto-booked: city not found')).toBeOnTheScreen();
 });
 
+it('marks what needs a look with a word, not by colour alone', async () => {
+  serve();
+  const events = [
+    { at: '2026-01-15T08:30:00Z', type: 'error', message: 'PostEx refused #1040' },
+    { at: '2026-01-15T08:20:00Z', type: 'review', message: '#1039 not auto-booked' },
+    { at: '2026-01-15T08:10:00Z', type: 'booked', message: '#1021 booked with PostEx' },
+  ];
+  server.use(get('/api/ops/activity', reply(events)));
+  await open('/automation/activity');
+  expect(await screen.findByText('PostEx refused #1040')).toBeOnTheScreen();
+  expect(screen.getAllByText('Problem')).toHaveLength(1);
+  // The filter, and the one event.
+  expect(screen.getAllByText('Needs a look')).toHaveLength(2);
+});
+
 it('shows nothing before Shopify is connected', async () => {
   serve();
   const connections = { ...me.connections, shopify: { connected: false } };
