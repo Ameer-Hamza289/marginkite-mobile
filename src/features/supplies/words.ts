@@ -12,7 +12,9 @@ export function lastsFor({ onHand, daysLeft }: Supply): string {
   if (onHand <= 0) return 'Out of stock';
   if (daysLeft === null) return 'Not used in the last 30 days';
   if (daysLeft < 1) return 'Lasts less than a day';
-  return `Lasts about ${daysLeft} ${daysLeft === 1 ? 'day' : 'days'}`;
+  // The server's pace can give part of a day, and a day not yet reached is no day of stock.
+  const days = Math.floor(daysLeft);
+  return `Lasts about ${days} ${days === 1 ? 'day' : 'days'}`;
 }
 
 /** How a count that is being typed differs from what MarginKite has, so that a slip shows before it is saved. */

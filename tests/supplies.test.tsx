@@ -85,6 +85,15 @@ describe('the supplies', () => {
     expect(screen.getByLabelText('Worth: Rs 200')).toBeOnTheScreen();
   });
 
+  it.each([
+    [4.6, 'Lasts about 4 days'],
+    [1.9, 'Lasts about 1 day'],
+  ])('say a stock that lasts %s days in whole days', async (daysLeft, words) => {
+    shop([{ ...bag, daysLeft, low: false }]);
+    await open('/supplies');
+    expect(await button(new RegExp(`^Mailer bag, ${words}, 40`))).toBeOnTheScreen();
+  });
+
   it('offer to add the first one', async () => {
     shop([]);
     await open('/supplies');
