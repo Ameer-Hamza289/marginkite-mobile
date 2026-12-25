@@ -3,6 +3,7 @@ import { RefreshControl, ScrollView, StyleSheet } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { spacing, useColors } from '@/shared/theme';
+import { WithFooter } from '@/shared/ui';
 
 import { OutcomeNotice } from './actions/OutcomeNotice';
 import { useLastOutcome } from './actions/useOutcome';
@@ -12,7 +13,7 @@ type Props = {
   context: OrderContext;
   /** Whether to show good news too. Elsewhere it would only be in the way of what comes next. */
   showsDone?: boolean;
-  /** Stays in place below what scrolls. */
+  /** Stays in place below what scrolls. A form inside can put its own there with `Footer`. */
   footer?: ReactNode;
   children: ReactNode;
 };
@@ -32,7 +33,7 @@ export function OrderScroll({ context, showsDone, footer, children }: Props) {
   }, [reportedAt]);
 
   return (
-    <>
+    <WithFooter>
       <ScrollView
         ref={body}
         contentContainerStyle={[styles.content, { paddingBottom: spacing.lg + bottom }]}
@@ -51,7 +52,7 @@ export function OrderScroll({ context, showsDone, footer, children }: Props) {
         {children}
       </ScrollView>
       {footer}
-    </>
+    </WithFooter>
   );
 }
 

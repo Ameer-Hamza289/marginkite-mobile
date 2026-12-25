@@ -11,6 +11,7 @@ export function BottomBar({ children }: { children: ReactNode }) {
 
   return (
     <View
+      testID="bottom-bar"
       style={[
         styles.bar,
         {
