@@ -151,10 +151,11 @@ describe('strategy', () => {
       /^Your campaigns could not/,
     ],
     [{ couriersSilent: ['TCS'] }, /^TCS did not answer/],
-  ])('says what is missing: %j', async (changes, gap) => {
+  ])('says what is missing, as a note and not an alarm: %j', async (changes, gap) => {
     answer(changes);
     await open();
     expect(await screen.findByText(gap)).toBeOnTheScreen();
+    expect(screen.queryByRole('alert')).not.toBeOnTheScreen();
   });
 
   it('says so when advice no longer holds', async () => {
@@ -198,6 +199,7 @@ describe('strategy', () => {
     answer({ countedFrom: '2025-11-17' });
     await open();
     expect(await screen.findByText(/^Counted from Nov 17, 2025/)).toBeOnTheScreen();
+    expect(screen.queryByRole('alert')).not.toBeOnTheScreen();
   });
 
   it.each([

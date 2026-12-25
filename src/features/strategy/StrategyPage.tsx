@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 
 import { StorePage } from '@/features/business';
-import { EmptyState, ErrorState, ErrorText } from '@/shared/ui';
+import { EmptyState, ErrorState, Text } from '@/shared/ui';
 
 import { readStrategy, type Strategy } from './api';
 import { gapsOf, problemOf } from './problem';
@@ -29,8 +29,11 @@ export function StrategyPage({ title, parent, days, above, children }: Props) {
         }
         return (
           <>
+            {/* Facts about the figures, not failures: a store without ads sees one every visit. */}
             {gapsOf(data).map((gap) => (
-              <ErrorText key={gap} message={gap} />
+              <Text key={gap} size="label" color="textMuted">
+                {gap}
+              </Text>
             ))}
             {children(data, store.currency)}
           </>

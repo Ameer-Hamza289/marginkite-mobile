@@ -3,7 +3,7 @@ import { useState } from 'react';
 
 import { DaysChips } from '@/features/business';
 import { fullDay, money, signedMoney } from '@/shared/format';
-import { Button, Card, DetailRow, ErrorText, FigureRow, Stat, Text } from '@/shared/ui';
+import { Button, Card, DetailRow, FigureRow, Stat, Text } from '@/shared/ui';
 
 import { daysOf, type Strategy, strategyDays, worthOf } from './api';
 import { knowsAds } from './problem';
@@ -99,9 +99,9 @@ export function StrategyScreen() {
         return (
           <>
             {strategy.countedFrom ? (
-              <ErrorText
-                message={`Counted from ${fullDay(strategy.countedFrom)}: Shopify shares only the last 60 days of orders.`}
-              />
+              <Text size="label" color="textMuted">
+                {`Counted from ${fullDay(strategy.countedFrom)}: Shopify shares only the last 60 days of orders.`}
+              </Text>
             ) : null}
             <Headline {...cards} />
             <AllAdvice {...cards} />
