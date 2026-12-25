@@ -105,6 +105,38 @@ describe('the list of costs', () => {
     await waitFor(() => expect(screen.queryByText(/^Send 1 cost/)).toBeNull());
   });
 
+  it.each([
+    ['fails', () => HttpResponse.json({ error: 'Something went wrong' }, { status: 500 })],
+    ['gets no answer', () => new Promise<never>(() => undefined)],
+  ])('tries once when sending costs %s, reads the list again and asks again', async (_, fail) => {
+    const fake = createFakeCosting();
+    let reads = 0;
+    let sends = 0;
+    server.use(
+      get('/api/costing', () => {
+        reads += 1;
+        return HttpResponse.json(fake('GET', '/api/costing', {})!.body as JsonBodyType);
+      }),
+      post('/api/costing/sync-costs', () => {
+        sends += 1;
+        return fail();
+      }),
+    );
+    const asked = answerQuestions(true);
+    await open();
+    await press('Send 1 cost to Shopify');
+    await waitFor(() => expect(sends).toBe(1));
+    await act(() => jest.advanceTimersByTimeAsync(180_000));
+    expect(await screen.findByText(/It may still have been saved/)).toBeOnTheScreen();
+    await waitFor(() => expect(reads).toBe(2));
+    expect(asked).toHaveLength(1);
+
+    const askedAgain = answerQuestions(false);
+    await press('Send 1 cost to Shopify');
+    await waitFor(() => expect(askedAgain).toHaveLength(1));
+    expect(sends).toBe(1);
+  });
+
   it('shows nothing of the sample store', async () => {
     const [body] = [createFakeCosting()('GET', '/api/costing', {})!.body as object];
     server.use(get('/api/costing', reply({ ...body, live: false } as JsonBodyType)));
@@ -232,6 +264,31 @@ describe('the cost of a product', () => {
     await press('Save cost and price');
     await waitFor(() => expect(asked).toHaveLength(1));
     expect(asked[0]?.text).toMatch(/\nThis is Rs 145 below what it costs you\.$/);
+  });
+
+  it('changes a price once when the answer is unclear, and asks again before another try', async () => {
+    serve();
+    let saves = 0;
+    server.use(
+      put('/api/costing/items/RNG001', () => {
+        saves += 1;
+        return HttpResponse.json({ error: 'Something went wrong' }, { status: 500 });
+      }),
+    );
+    const asked = answerQuestions(true);
+    await open('/costing/RNG001');
+    await fireEvent(await screen.findByLabelText('Also change the price'), 'valueChange', true);
+    await type('Price', '3500');
+    await press('Save cost and price');
+    expect(await screen.findByText(/It may still have been saved/)).toBeOnTheScreen();
+    expect(saves).toBe(1);
+    expect(asked).toHaveLength(1);
+
+    const askedAgain = answerQuestions(false);
+    await press('Save cost and price');
+    await waitFor(() => expect(askedAgain).toHaveLength(1));
+    expect(askedAgain[0]?.title).toBe('Sell Pearl Ring at Rs 3,500?');
+    expect(saves).toBe(1);
   });
 
   it('gives a product without one its SKU, with the usual costs of its kind', async () => {
