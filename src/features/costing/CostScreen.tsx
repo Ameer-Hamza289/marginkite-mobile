@@ -52,6 +52,26 @@ function CostForm({ row, page }: Props) {
   );
 }
 
+/** Why a product cannot have a cost here, if it cannot. */
+function whyNoCost(row: CostRow) {
+  const { sku, variants } = row;
+  if (sku && !isUsableSku(sku)) {
+    return {
+      title: `${sku} cannot have a cost`,
+      message:
+        'Costs are kept by SKU, with only letters, digits, dots and dashes. Change this SKU in Shopify first.',
+    };
+  }
+  // A new SKU goes to every variant, and the same SKU on each would mix up their stock and parcels.
+  if (!sku && variants.length > 1) {
+    return {
+      title: 'Each variant needs its own SKU',
+      message: `${nameOf(row)} has ${variants.length} variants, and an SKU given here would go to all of them. Give each its own SKU in Shopify first, such as RNG010-1 and RNG010-2.`,
+    };
+  }
+  return undefined;
+}
+
 function OneCost(page: Page<Costing>) {
   const { key } = useLocalSearchParams<{ key: string }>();
   const found = page.data.rows.find((row) => row.key === key);
@@ -60,15 +80,8 @@ function OneCost(page: Page<Costing>) {
   if (found && found !== row) setRow(found);
 
   if (!row) return <EmptyState title="Product not found" message="Shopify may not have it now." />;
-  if (row.sku && !isUsableSku(row.sku)) {
-    return (
-      <EmptyState
-        title={`${row.sku} cannot have a cost`}
-        message="Costs are kept by SKU, with only letters, digits, dots and dashes. Change this SKU in Shopify first."
-      />
-    );
-  }
-  return <CostForm row={row} page={page} />;
+  const why = whyNoCost(row);
+  return why ? <EmptyState {...why} /> : <CostForm row={row} page={page} />;
 }
 
 /** What one product costs the store, and the price it needs. */

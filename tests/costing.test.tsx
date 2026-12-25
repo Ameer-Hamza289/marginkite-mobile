@@ -318,6 +318,17 @@ describe('the cost of a product', () => {
     expect(await screen.findByText('RING 01 cannot have a cost')).toBeOnTheScreen();
   });
 
+  it('gives no one SKU to several variants', async () => {
+    const all = createFakeCosting()('GET', '/api/costing', {})!.body as { rows: object[] };
+    const variants = [{ id: '1' }, { id: '2' }, { id: '3' }];
+    const row = { ...all.rows[2], variants };
+    server.use(get('/api/costing', reply({ ...all, rows: [row] } as JsonBodyType)));
+    await open('/costing/p%3A7003');
+    expect(await screen.findByText('Each variant needs its own SKU')).toBeOnTheScreen();
+    expect(screen.getByText(/^Rose Bracelet has 3 variants/)).toBeOnTheScreen();
+    expect(screen.queryByLabelText('SKU')).not.toBeOnTheScreen();
+  });
+
   it('says so when the product is gone', async () => {
     serve();
     await open('/costing/GONE1');

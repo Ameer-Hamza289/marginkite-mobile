@@ -62,9 +62,7 @@ export function Kind({ row, costing, fields, problems, onChange }: FormProps) {
             maxLength={40}
           />
           <Text size="label" color="textMuted">
-            {row.variants.length > 1
-              ? `Shopify gives this SKU to all ${row.variants.length} variants.`
-              : 'Shopify gives this SKU to the product.'}
+            Shopify gives this SKU to the product.
           </Text>
         </>
       )}
