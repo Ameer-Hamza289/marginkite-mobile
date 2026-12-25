@@ -20,7 +20,10 @@ export function SendCosts({ page }: { page: Page<Costing> }) {
       await page.readAgain();
     }
   });
-  const news = sent === undefined ? undefined : `Shopify now has ${sent} costs from here.`;
+  const news =
+    sent === undefined
+      ? undefined
+      : `Shopify now has ${sent === 1 ? '1 cost' : `${sent} costs`} from here.`;
   useAnnounce(news);
 
   const count = countUnsent(page.data.rows);

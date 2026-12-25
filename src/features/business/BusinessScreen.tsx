@@ -21,6 +21,7 @@ const groups: { title: string; entries: Entry[] }[] = [
     title: 'Stock',
     entries: [
       { label: 'Products', icon: 'bag-handle-outline', href: '/products' },
+      { label: 'Costing', icon: 'pricetags-outline', href: '/costing' },
       { label: 'Supplies', icon: 'cube-outline', href: '/supplies' },
     ],
   },

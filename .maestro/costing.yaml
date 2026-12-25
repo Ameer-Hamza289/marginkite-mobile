@@ -1,0 +1,52 @@
+# What a product costs, the price it needs, and the rules behind that.
+appId: com.marginkite.app
+---
+- runFlow: shared/log-in.yaml
+- runFlow:
+    file: shared/open-business.yaml
+    env:
+      PAGE: Costing
+- extendedWaitUntil:
+    visible: Products with a cost
+    timeout: 180000
+- takeScreenshot: ${SCHEME}-costing
+- scrollUntilVisible:
+    element: Leather Strap, .*
+    centerElement: true
+    timeout: 180000
+- tapOn: Leather Strap, .*
+- extendedWaitUntil:
+    visible: Kind of product
+    timeout: 180000
+- scrollUntilVisible:
+    element:
+      id: cost-purchase
+    centerElement: true
+    timeout: 180000
+- tapOn:
+    id: cost-purchase
+- inputText: '700'
+- scrollUntilVisible:
+    element: Suggested price
+    direction: UP
+    timeout: 180000
+- takeScreenshot: ${SCHEME}-costing-product
+- scrollUntilVisible:
+    element: Save cost
+    centerElement: true
+    timeout: 180000
+- tapOn: Save cost
+- scrollUntilVisible:
+    element: Leather Strap, .*Costs Rs 700.*
+    timeout: 180000
+- takeScreenshot: ${SCHEME}-costing-saved
+- scrollUntilVisible:
+    element: Pricing rules
+    direction: UP
+    centerElement: true
+    timeout: 180000
+- tapOn: Pricing rules
+- extendedWaitUntil:
+    visible: Price by total cost
+    timeout: 180000
+- takeScreenshot: ${SCHEME}-costing-rules

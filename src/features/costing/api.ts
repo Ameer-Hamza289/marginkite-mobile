@@ -8,7 +8,7 @@ const TIMEOUT_MS = 60_000;
 
 const extras = z.record(z.string(), z.number());
 
-const rules = z.object({
+export const rulesReply = z.object({
   /** How many times its cost a product sells for, by how much it costs. The last one has no limit. */
   tiers: z.array(z.object({ upTo: z.number().nullable(), markup: z.number() })),
   /** A price this far above a hundred goes up to its 99, otherwise down to the one below. */
@@ -77,7 +77,7 @@ const row = z.object({
 export const costingReply = z.object({
   /** False for the sample store. */
   live: z.boolean(),
-  rules,
+  rules: rulesReply,
   rows: z.array(row),
   /** Every SKU in use, here or in Shopify. */
   skus: z.array(z.string()),
@@ -87,7 +87,7 @@ export const costRemovedReply = z.object({ ok: z.literal(true) });
 export const costsSentReply = z.object({ updated: z.number() });
 
 export type Costing = z.infer<typeof costingReply>;
-export type Rules = z.infer<typeof rules>;
+export type Rules = z.infer<typeof rulesReply>;
 export type Category = Rules['categories'][number];
 export type CostRow = z.infer<typeof row>;
 export type CostItem = z.infer<typeof item>;
@@ -127,7 +127,7 @@ export const saveCost = (token: string, sku: string, details: CostDetails) =>
   });
 
 export const removeCost = (token: string, sku: string) =>
-  request(costOf(sku), { schema: costRemovedReply, method: 'DELETE', token });
+  request(costOf(sku), { schema: costRemovedReply, method: 'DELETE', token, body: {} });
 
 /** Shopify is told one cost after the other. */
 const SEND_TIMEOUT_MS = 180_000;
@@ -135,8 +135,11 @@ const SEND_TIMEOUT_MS = 180_000;
 export const sendCosts = (token: string) =>
   request('/api/costing/sync-costs', {
     schema: costsSentReply,
-    method: 'POST',
     token,
     body: {},
     timeoutMs: SEND_TIMEOUT_MS,
   });
+
+/** The rules are saved as a whole. */
+export const saveRules = (token: string, changed: Rules) =>
+  request('/api/costing/rules', { schema: rulesReply, method: 'PUT', token, body: changed });

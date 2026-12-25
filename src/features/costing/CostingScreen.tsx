@@ -3,7 +3,7 @@ import { useCallback } from 'react';
 
 import { type Page, SearchList, StoreFrame } from '@/features/business';
 import { money, percent } from '@/shared/format';
-import { Card, FigureRow, Stat } from '@/shared/ui';
+import { Button, ButtonRow, Card, FigureRow, Stat } from '@/shared/ui';
 
 import { type Costing, type CostRow as Row, readCosting } from './api';
 import { CostRow } from './CostRow';
@@ -44,6 +44,18 @@ function CostList(page: Page<Costing>) {
       header={
         <>
           <Summary rows={rows} currency={currency} />
+          <ButtonRow>
+            <Button
+              label="Try a price"
+              variant="secondary"
+              onPress={() => router.push('/costing/calculator')}
+            />
+            <Button
+              label="Pricing rules"
+              variant="secondary"
+              onPress={() => router.push('/costing/rules')}
+            />
+          </ButtonRow>
           <SendCosts page={page} />
         </>
       }

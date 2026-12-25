@@ -1,3 +1,10 @@
+import {
+  costingReply,
+  costRemovedReply,
+  costSavedReply,
+  costsSentReply,
+  rulesReply,
+} from '@/features/costing/api';
 import { z } from 'zod';
 
 import { loginReply, meReply, okReply } from '@/features/auth/schemas';
@@ -64,6 +71,11 @@ const readers: Record<string, Reader> = {
   expenses: { reads: /^expenses$/, schema: expensesReply },
   expenseSaved: { reads: /^(repeating )?expense (added|saved)$/, schema: expenseSavedReply },
   expenseDone: { reads: /^expense (stopped|deleted)$/, schema: doneReply },
+  costing: { reads: /^costing/, schema: costingReply },
+  costRules: { reads: /^cost rules$/, schema: rulesReply },
+  costSaved: { reads: /^cost saved$/, schema: costSavedReply },
+  costRemoved: { reads: /^cost removed$/, schema: costRemovedReply },
+  costsSent: { reads: /^costs sent$/, schema: costsSentReply },
   supplies: { reads: /^supplies$/, schema: suppliesReply },
   supplyMoves: { reads: /^supply history$/, schema: movesReply },
   supplyChange: {
@@ -103,6 +115,9 @@ const notRecorded = [
   ),
   'strategy: planner.returnLoss',
   'strategy: planner.other',
+  // Only in what was saved before a store could name its own costs.
+  'costing: rows[].item.card',
+  'costRules: categories[].card',
   // Only a store with Meta Ads gets these.
   'expenses: items[].auto',
   'expenses: items[].superseded',

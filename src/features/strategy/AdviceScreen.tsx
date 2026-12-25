@@ -13,6 +13,7 @@ type Props = { advice: Advice; currency: string };
 /** Where the web's own links lead in the app. Its other pages have no counterpart here yet. */
 const pages: Record<string, { label: string; href: Href }> = {
   '#orders': { label: 'Open Orders', href: '/orders' },
+  '#costing': { label: 'Open Costing', href: '/costing' },
   '#products': { label: 'Open Products', href: '/products' },
   '#shipping': { label: 'Open Shipping', href: '/shipping' },
 };

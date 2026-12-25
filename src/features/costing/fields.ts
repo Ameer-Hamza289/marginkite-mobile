@@ -1,6 +1,6 @@
 import { amountIn } from '@/shared/format';
 
-import type { Category, CostDetails, Costing, CostRow } from './api';
+import type { Category, CostDetails, CostItem, Costing, CostRow } from './api';
 import { categoryOf, type Costs, extrasOf, nextSku, priceFor } from './price';
 
 /** Everything that is typed or chosen about the cost of a product. */
@@ -34,27 +34,40 @@ const usualCosts = (saved: Saved | undefined, { rules }: Costing) => ({
   ),
 });
 
-/** Another kind of product fills in its usual costs and, where it is asked for, its next SKU. */
-export const withCategory = (fields: Fields, category: Category, costing: Costing): Fields => ({
+/** Another kind of product fills in its usual costs and, for a product without an SKU, the next free one. */
+export const withCategory = (
+  fields: Fields,
+  category: Category,
+  row: CostRow,
+  costing: Costing,
+): Fields => ({
   ...fields,
   ...usualCosts(category, costing),
   category: category.prefix,
-  sku: nextSku(category.prefix, costing.skus),
+  sku: row.sku ?? nextSku(category.prefix, costing.skus),
+});
+
+/** The cost that is kept of a product. */
+const savedFields = (item: CostItem, costing: Costing) => ({
+  ...usualCosts(item, costing),
+  purchase: String(item.purchase),
+  markup: written(item.markup ?? 0),
+  note: item.note ?? '',
 });
 
 export function fieldsOf(row: CostRow, costing: Costing): Fields {
-  const { item, sku } = row;
   const category = categoryOf(row, costing.rules);
   const empty: Fields = {
-    ...usualCosts(item ?? category, costing),
-    sku: sku ?? '',
+    ...usualCosts(undefined, costing),
+    sku: row.sku ?? '',
     category: category?.prefix,
-    purchase: item ? String(item.purchase) : '',
-    markup: written(item?.markup ?? 0),
-    note: item?.note ?? '',
+    purchase: '',
+    markup: '',
+    note: '',
     setsPrice: false,
   };
-  return !sku && category ? withCategory(empty, category, costing) : empty;
+  if (row.item) return { ...empty, ...savedFields(row.item, costing) };
+  return category ? withCategory(empty, category, row, costing) : empty;
 }
 
 /** What was typed, with nothing for what is empty or not a number yet. */
@@ -82,8 +95,9 @@ const isAmountOrEmpty = (typed: string) => !typed.trim() || amountIn(typed) !== 
 /** What the server takes as an SKU, as a cost is kept by it. */
 export const isUsableSku = (sku: string) => /^[A-Z0-9][A-Z0-9._-]{1,39}$/.test(sku);
 
-function skuProblem(typed: string, taken: string[]): string | undefined {
-  const sku = typed.trim().toUpperCase();
+export const skuOf = (fields: Fields) => fields.sku.trim().toUpperCase();
+
+function skuProblem(sku: string, taken: string[]): string | undefined {
   if (!isUsableSku(sku)) return 'Enter letters and numbers, such as RNG010';
   return taken.includes(sku) ? `${sku} is already used. Enter another one` : undefined;
 }
@@ -101,13 +115,22 @@ function priceProblems(fields: Fields, costing: Costing): (string | undefined)[]
   ];
 }
 
-/** What is wrong with what was typed, by field. */
-export function problemsOf(fields: Fields, row: CostRow, costing: Costing): Problems {
+/**
+ * What is wrong with what was typed, by field. An SKU that this form sent before may be taken by then, by that
+ * very try.
+ */
+export function problemsOf(
+  fields: Fields,
+  row: CostRow,
+  costing: Costing,
+  sentSku?: string,
+): Problems {
+  const taken = costing.skus.filter((sku) => sku !== sentSku);
   const markup = amountIn(fields.markup);
   const isMarkup = !fields.markup.trim() || (markup !== undefined && markup >= 1 && markup <= 20);
   const optional = { packaging: fields.packaging, shipping: fields.shipping, ...fields.extras };
   const found = [
-    ['sku', row.sku ? undefined : skuProblem(fields.sku, costing.skus)],
+    ['sku', row.sku ? undefined : skuProblem(skuOf(fields), taken)],
     ['purchase', amountIn(fields.purchase) ? undefined : 'Enter what you pay for it'],
     ...Object.entries(optional).map(([name, typed]) => [
       name,

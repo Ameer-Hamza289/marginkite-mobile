@@ -1,0 +1,342 @@
+import { HttpResponse, type JsonBodyType } from 'msw';
+
+import { type Question, questions } from '@/shared/ui';
+
+import { createFakeCosting } from '../e2e/costing.ts';
+
+import { fireEvent, openApp, screen, waitFor } from './support/app';
+import { button, press } from './support/orderActions';
+import { savedItems } from './support/secureStore';
+import { get, me, post, put, remove, reply, server } from './support/server';
+
+type Sent = { method: string; path: string; body: Record<string, unknown> };
+
+/** The fake server of the phone tests, noting every change that arrives. */
+function serve() {
+  const answer = createFakeCosting();
+  const sent: Sent[] = [];
+  const pass = async ({ request }: { request: Request }) => {
+    const { method, url } = request;
+    const { pathname } = new URL(url);
+    const body = method === 'GET' ? {} : ((await request.json()) as Record<string, unknown>);
+    if (method !== 'GET') sent.push({ method, path: pathname, body });
+    const { status, body: said } = answer(method, pathname, body)!;
+    return HttpResponse.json(said as JsonBodyType, { status });
+  };
+  server.use(
+    get('/api/costing', pass),
+    put('/api/costing/items/:sku', pass),
+    remove('/api/costing/items/:sku', pass),
+    put('/api/costing/rules', pass),
+    post('/api/costing/sync-costs', pass),
+  );
+  return sent;
+}
+
+async function open(path = '/costing') {
+  savedItems.set('marginkite.session', 'tok-1');
+  await openApp(path);
+}
+
+const type = async (label: string, text: string) =>
+  fireEvent.changeText(await screen.findByLabelText(label), text);
+
+function answerQuestions(yes: boolean) {
+  const asked: Question[] = [];
+  jest.spyOn(questions, 'ask').mockImplementation((question) => {
+    asked.push(question);
+    return Promise.resolve(yes);
+  });
+  return asked;
+}
+
+beforeEach(() => {
+  jest.useFakeTimers({ now: new Date('2026-01-15T09:00:00Z') });
+});
+afterEach(() => jest.restoreAllMocks());
+
+describe('the list of costs', () => {
+  it('opens from the Business tab and says what each product costs and leaves', async () => {
+    serve();
+    await open('/business');
+    await press('Costing');
+
+    expect(
+      await button('Pearl Ring, RNG001, Rs 2,500, Costs Rs 1,495 · 40% margin, Below your rule'),
+    ).toBeOnTheScreen();
+    expect(await button('Leather Strap, LS-1, Rs 1,200, No cost yet')).toBeOnTheScreen();
+    expect(await button('Rose Bracelet, Rs 2,700, No SKU')).toBeOnTheScreen();
+    expect(screen.getByLabelText('Products with a cost: 1 of 3')).toBeOnTheScreen();
+    expect(screen.getByLabelText('Average margin, before ads: 40%')).toBeOnTheScreen();
+    // 13 rings of 850.
+    expect(screen.getByLabelText('Stock, at what you paid: Rs 11,050')).toBeOnTheScreen();
+  });
+
+  it('shows those without a cost', async () => {
+    serve();
+    await open();
+    await press(/^No cost, 2|^No cost.*2/);
+    expect(await screen.findByText('Leather Strap')).toBeOnTheScreen();
+    expect(screen.queryByText('Pearl Ring')).not.toBeOnTheScreen();
+  });
+
+  it('tells Shopify the costs once that is confirmed', async () => {
+    const sent = serve();
+    const asked = answerQuestions(true);
+    await open();
+    await press('Send 1 cost to Shopify');
+    expect(await screen.findByText('Shopify now has 1 cost from here.')).toBeOnTheScreen();
+    expect(asked[0]?.text).toMatch(/No price changes/);
+    expect(sent).toEqual([{ method: 'POST', path: '/api/costing/sync-costs', body: {} }]);
+    await waitFor(() => expect(screen.queryByText(/^Send 1 cost/)).toBeNull());
+  });
+
+  it('shows nothing of the sample store', async () => {
+    const [body] = [createFakeCosting()('GET', '/api/costing', {})!.body as object];
+    server.use(get('/api/costing', reply({ ...body, live: false } as JsonBodyType)));
+    await open();
+    expect(await screen.findByText('Shopify is not connected')).toBeOnTheScreen();
+    expect(screen.queryByText('Pearl Ring')).not.toBeOnTheScreen();
+  });
+});
+
+describe('the cost of a product', () => {
+  it('shows the price it needs while it is typed, and saves it without touching the price', async () => {
+    const sent = serve();
+    await open();
+    await press(/^Pearl Ring/);
+    // 1,495 × 2.5 = 3,737.50
+    expect(await screen.findByLabelText('Suggested price: Rs 3,799')).toBeOnTheScreen();
+    expect(screen.getByLabelText('At Rs 2,500, as now: Rs 1,005 · 40%')).toBeOnTheScreen();
+
+    await type('You pay for one', '2,000');
+    // 2,645 × 2
+    expect(await screen.findByLabelText('Suggested price: Rs 5,299')).toBeOnTheScreen();
+    expect(screen.getByLabelText('At Rs 2,500, as now: −Rs 145 · loss')).toBeOnTheScreen();
+    await press('Save cost');
+
+    expect(await button(/^Pearl Ring, RNG001, Rs 2,500, Costs Rs 2,645/)).toBeOnTheScreen();
+    expect(sent).toEqual([
+      {
+        method: 'PUT',
+        path: '/api/costing/items/RNG001',
+        body: {
+          purchase: 2000,
+          packaging: 300,
+          shipping: 245,
+          extras: { card: 100 },
+          markup: null,
+          note: '',
+          applyPrice: false,
+        },
+      },
+    ]);
+  });
+
+  it('changes the price customers pay only after saying so', async () => {
+    const sent = serve();
+    const asked = answerQuestions(false);
+    await open('/costing/RNG001');
+    await fireEvent(await screen.findByLabelText('Also change the price'), 'valueChange', true);
+    expect(await screen.findByText('All 2 variants get this price.')).toBeOnTheScreen();
+    expect(screen.getByLabelText('Price')).toHaveDisplayValue('3799');
+    await type('Price', '3500');
+    await type('Price before the sale (optional)', '');
+    await press('Save cost and price');
+    await waitFor(() => expect(asked).toHaveLength(1));
+    expect(asked[0]).toMatchObject({
+      title: 'Sell Pearl Ring at Rs 3,500?',
+      text: 'Customers pay this from now on for all 2 variants.',
+    });
+    expect(sent).toEqual([]);
+
+    answerQuestions(true);
+    await press('Save cost and price');
+    expect(await button(/^Pearl Ring, RNG001, Rs 3,500/)).toBeOnTheScreen();
+    expect(sent[0]?.body).toMatchObject({ applyPrice: true, price: 3500, compareAtPrice: null });
+  });
+
+  it('gives a product without one its SKU, with the usual costs of its kind', async () => {
+    const sent = serve();
+    await open();
+    await press(/^Rose Bracelet/);
+    expect(await screen.findByLabelText('SKU')).toHaveDisplayValue('BRC001');
+    expect(screen.getByLabelText('Packaging')).toHaveDisplayValue('600');
+    await press('Rings');
+    expect(await screen.findByLabelText('SKU')).toHaveDisplayValue('RNG002');
+    expect(screen.getByLabelText('Packaging')).toHaveDisplayValue('300');
+    await type('You pay for one', '900');
+    await press('Save cost');
+
+    expect(await button(/^Rose Bracelet, RNG002/)).toBeOnTheScreen();
+    expect(sent[0]).toMatchObject({
+      path: '/api/costing/items/RNG002',
+      body: { productId: '7003' },
+    });
+  });
+
+  it('lets the same SKU be sent again after a try that may have worked', async () => {
+    const fake = createFakeCosting();
+    const all = fake('GET', '/api/costing', {})!.body as { skus: string[] };
+    let tries = 0;
+    server.use(
+      // The server keeps the cost before it tells Shopify, which then fails.
+      get('/api/costing', () =>
+        HttpResponse.json({ ...all, skus: tries ? [...all.skus, 'BRC001'] : all.skus }),
+      ),
+      put('/api/costing/items/BRC001', () => {
+        tries += 1;
+        return HttpResponse.json({ error: 'Something went wrong' }, { status: 500 });
+      }),
+    );
+    await open('/costing/p%3A7003');
+    await type('You pay for one', '900');
+    await press('Save cost');
+    expect(await screen.findByText(/It may still have been saved/)).toBeOnTheScreen();
+    await press('Save cost');
+    await waitFor(() => expect(tries).toBe(2));
+  });
+
+  it('says what is wrong before anything is sent', async () => {
+    const sent = serve();
+    await open('/costing/p%3A7003');
+    await type('SKU', 'RNG001');
+    await type('Packaging', 'much');
+    await type('Own markup (optional)', '0.5');
+    await press('Save cost');
+    expect(await screen.findByText(/^RNG001 is already used/)).toBeOnTheScreen();
+    expect(screen.getByText('Enter what you pay for it')).toBeOnTheScreen();
+    expect(screen.getByText('Enter an amount, or nothing')).toBeOnTheScreen();
+    expect(screen.getByText(/^Enter 1 to 20/)).toBeOnTheScreen();
+    expect(sent).toEqual([]);
+  });
+
+  it('wants a price before the sale that is above the price', async () => {
+    const sent = serve();
+    await open('/costing/RNG001');
+    await fireEvent(await screen.findByLabelText('Also change the price'), 'valueChange', true);
+    await type('Price before the sale (optional)', '3000');
+    await press('Save cost and price');
+    expect(await screen.findByText('Enter more than the price, or nothing')).toBeOnTheScreen();
+    expect(sent).toEqual([]);
+  });
+
+  it("shows the server's refusal, and keeps what was typed", async () => {
+    serve();
+    const error = 'That product is no longer in Shopify';
+    server.use(put('/api/costing/items/RNG001', reply({ error }, 400)));
+    await open('/costing/RNG001');
+    await type('You pay for one', '900');
+    await press('Save cost');
+    expect(await screen.findByText(error)).toBeOnTheScreen();
+    expect(screen.getByLabelText('You pay for one')).toHaveDisplayValue('900');
+  });
+
+  it('removes a cost once that is confirmed', async () => {
+    const sent = serve();
+    const asked = answerQuestions(true);
+    await open('/costing/RNG001');
+    await press('Remove cost');
+    expect(await button('Pearl Ring, RNG001, Rs 2,500, No cost yet')).toBeOnTheScreen();
+    expect(asked[0]?.destructive).toBe(true);
+    expect(sent).toEqual([{ method: 'DELETE', path: '/api/costing/items/RNG001', body: {} }]);
+  });
+
+  it('is only for looking at for staff', async () => {
+    serve();
+    server.use(get('/api/me', reply({ ...me, store: { ...me.store, role: 'staff' } })));
+    await open('/costing/RNG001');
+    expect(await screen.findByLabelText('Suggested price: Rs 3,799')).toBeOnTheScreen();
+    expect(screen.queryByText('Save cost')).not.toBeOnTheScreen();
+    expect(screen.queryByLabelText('You pay for one')).not.toBeOnTheScreen();
+  });
+
+  it('says so when the product is gone', async () => {
+    serve();
+    await open('/costing/GONE1');
+    expect(await screen.findByText('Product not found')).toBeOnTheScreen();
+  });
+});
+
+describe('pricing something new', () => {
+  it('goes by the usual costs of its kind', async () => {
+    serve();
+    await open();
+    await press('Try a price');
+    expect(await screen.findByText(/^Enter what you pay for it to see/)).toBeOnTheScreen();
+    await type('You pay for one', '850');
+    expect(await screen.findByLabelText('Suggested price: Rs 3,799')).toBeOnTheScreen();
+    await press('Bracelets');
+    // 1,795 × 2
+    expect(await screen.findByLabelText('Suggested price: Rs 3,599')).toBeOnTheScreen();
+  });
+});
+
+describe('the pricing rules', () => {
+  it('saves markups, a new cost and a new kind', async () => {
+    const sent = serve();
+    await open();
+    await press('Pricing rules');
+    await type('Sells for this many times its cost, up to 1700', '3');
+    await press('Add a cost');
+    await fireEvent.changeText(await screen.findByTestId('cost-name-1'), 'Gift box');
+    await press('Add a kind');
+    await fireEvent.changeText(await screen.findByTestId('category-label'), 'Watches');
+    await fireEvent.changeText(screen.getByTestId('category-prefix'), 'whs');
+    await type('Gift box', '40');
+    await press('Save rules');
+
+    expect(await button(/^Pearl Ring/)).toBeOnTheScreen();
+    const { tiers, costFields, categories } = sent[0]!.body as Record<string, object[]>;
+    expect(tiers).toEqual([
+      { upTo: 1700, markup: 3 },
+      { upTo: 2700, markup: 2 },
+      { upTo: null, markup: 1.8 },
+    ]);
+    const [card, gift] = costFields as { key: string }[];
+    expect(card).toEqual({ key: 'card', label: 'Message card', lostOnReturn: true });
+    expect(gift).toEqual({
+      key: expect.stringMatching(/^[a-z][a-z0-9]+$/),
+      label: 'Gift box',
+      lostOnReturn: true,
+    });
+    expect(categories?.[0]).toMatchObject({ prefix: 'RNG', extras: { card: 100, [gift!.key]: 0 } });
+    expect(categories?.[2]).toEqual({
+      prefix: 'WHS',
+      label: 'Watches',
+      type: 'Watches',
+      packaging: 0,
+      shipping: 0,
+      extras: { card: 0, [gift!.key]: 40 },
+    });
+  });
+
+  it('takes a cost out of every product', async () => {
+    const sent = serve();
+    await open('/costing/rules');
+    await press('Take out Message card');
+    await press('Save rules');
+    await waitFor(() => expect(sent).toHaveLength(1));
+    expect(sent[0]?.body).toMatchObject({ costFields: [], categories: [{ extras: {} }, {}] });
+  });
+
+  it('opens the kind that is not right yet', async () => {
+    const sent = serve();
+    await open('/costing/rules');
+    await press('Add a kind');
+    await screen.findByTestId('category-label');
+    await press('New kind');
+    await waitFor(() => expect(screen.queryByTestId('category-label')).toBeNull());
+    await type('Costs up to', '');
+    await press('Save rules');
+    expect(await screen.findByText(/^Enter 2 to 5 letters/)).toBeOnTheScreen();
+    expect(sent).toEqual([]);
+  });
+
+  it('is not for staff', async () => {
+    serve();
+    server.use(get('/api/me', reply({ ...me, store: { ...me.store, role: 'staff' } })));
+    await open('/costing/rules');
+    expect(await screen.findByText('Only for the owner and managers')).toBeOnTheScreen();
+  });
+});

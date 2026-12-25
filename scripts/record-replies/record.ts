@@ -286,6 +286,20 @@ async function noteExpenses() {
   await record('expense deleted', `/api/expenses/${added.id}`, {}, { method: 'DELETE' });
 }
 
+async function keepCosts() {
+  const cost = '/api/costing/items/RING-G';
+  const gift = { key: 'gift', label: 'Gift box', lostOnReturn: false };
+  const { rules } = await record('costing without costs', '/api/costing');
+  const costFields = [...rules.costFields, gift];
+  await record('cost rules', '/api/costing/rules', { ...rules, costFields }, { method: 'PUT' });
+  const details = { purchase: 850.5, packaging: 300, shipping: 245, extras: { gift: 40 } };
+  const priced = { ...details, markup: null, note: '', applyPrice: true, price: 2999 };
+  await record('cost saved', cost, { ...priced, compareAtPrice: null }, { method: 'PUT' });
+  await record('costing', '/api/costing');
+  await record('costs sent', '/api/costing/sync-costs', {});
+  await record('cost removed', cost, {}, { method: 'DELETE' });
+}
+
 async function countSupplies() {
   const details = { name: 'Mailer bag', usePer: 'parcel', qtyPer: 1, unitCost: 3.5, lowAt: 50 };
   const added = await recordOnce('supply added', '/api/supplies', { ...details, onHand: 100 });
@@ -336,6 +350,7 @@ try {
   await checkMoney(tell);
   await buyLabel(unclear);
   await changeProduct();
+  await keepCosts();
   await countSupplies();
   await noteExpenses();
   await readStats();
