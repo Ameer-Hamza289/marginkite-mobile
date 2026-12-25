@@ -1,4 +1,4 @@
-import { Linking } from 'react-native';
+import { Alert, Linking } from 'react-native';
 import { focusManager } from '@tanstack/react-query';
 import { HttpResponse } from 'msw';
 
@@ -423,6 +423,14 @@ describe('one product', () => {
     await openRing();
     await press('Open in Shopify');
     expect(openUrl).toHaveBeenCalledWith(ring.adminUrl);
+  });
+
+  it('says so when the phone cannot open Shopify', async () => {
+    jest.spyOn(Linking, 'openURL').mockRejectedValue(new Error('no app'));
+    const alert = jest.spyOn(Alert, 'alert');
+    await openRing();
+    await press('Open in Shopify');
+    await waitFor(() => expect(alert).toHaveBeenCalledWith('Could not open', expect.any(String)));
   });
 
   it('says so when it is no longer in Shopify', async () => {
